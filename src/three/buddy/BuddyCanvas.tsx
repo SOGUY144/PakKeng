@@ -1,10 +1,11 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
+import * as THREE from "three";
 import { lowerAutoTier, publishGfxStats, reportGfxFailure, type Tier } from "../gfx";
 import { KitProvider } from "../KitProvider";
-import { FitCamera, Lights } from "../parts";
+import { Lights } from "../parts";
 import type { BuddyController } from "./buddyController";
-import { BUDDY_LOOKS, type BuddyWho } from "./buddyLook";
+import { BUDDY_LOOKS, buddyFraming, type BuddyShot, type BuddyWho } from "./buddyLook";
 import { TalkingBuddy } from "./TalkingBuddy";
 
 /**
@@ -18,6 +19,27 @@ function Driver({ ctl }: { ctl: BuddyController }) {
   useFrame((_, dt) => {
     ctl.tick(dt, performance.now());
   });
+  return null;
+}
+
+const FOV = 30;
+/** Slightly from above, like a child looking at a friend standing next to them. */
+const VIEW_DIR = new THREE.Vector3(0, 0.1, 1).normalize();
+
+/** Whole buddy in view, a little left of centre, open space on the right for the air (buddyFraming, tested). */
+function BuddyCamera({ shot }: { shot: BuddyShot }) {
+  const get = useThree((s) => s.get);
+  const w = useThree((s) => s.size.width);
+  const h = useThree((s) => s.size.height);
+  useLayoutEffect(() => {
+    const cam = get().camera as THREE.PerspectiveCamera;
+    const f = buddyFraming(shot, w / Math.max(1, h));
+    const d = f.height / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+    cam.fov = FOV;
+    cam.position.set(f.x + VIEW_DIR.x * d, f.y + VIEW_DIR.y * d, VIEW_DIR.z * d);
+    cam.lookAt(f.x, f.y, 0);
+    cam.updateProjectionMatrix();
+  }, [get, w, h, shot]);
   return null;
 }
 
@@ -55,11 +77,9 @@ export interface BuddyCanvasProps {
   who: BuddyWho;
   tier: Tier;
   active: boolean;
-  /** World rectangle (width × height) kept in view around the face. */
-  view: [number, number];
 }
 
-export default function BuddyCanvas({ ctl, who, tier, active, view }: BuddyCanvasProps) {
+export default function BuddyCanvas({ ctl, who, tier, active }: BuddyCanvasProps) {
   const look = BUDDY_LOOKS[who];
   return (
     <Canvas
@@ -72,7 +92,7 @@ export default function BuddyCanvas({ ctl, who, tier, active, view }: BuddyCanva
       flat
       frameloop={active ? "always" : "never"}
       gl={{ antialias: tier !== "low", alpha: true, powerPreference: "default", stencil: false }}
-      camera={{ fov: 30, near: 0.1, far: 40, position: [0, 1.2, 5] }}
+      camera={{ fov: FOV, near: 0.1, far: 40, position: [0, 1.2, 5] }}
       onCreated={({ gl }) => {
         const canvas = gl.domElement;
         canvas.addEventListener(
@@ -91,7 +111,7 @@ export default function BuddyCanvas({ ctl, who, tier, active, view }: BuddyCanva
         <Driver ctl={ctl} />
         <Probe tier={tier} />
         <Lights tier={tier} sun={[-2.5, 5, 6]} box={2.5} intensity={2.3} hemi={1.6} />
-        <FitCamera target={look.focus} dir={[0, 0.12, 1]} width={view[0]} height={view[1]} fov={30} />
+        <BuddyCamera shot={look.shot} />
         <TalkingBuddy key={who} ctl={ctl} who={who} tier={tier} />
       </KitProvider>
     </Canvas>

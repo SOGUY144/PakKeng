@@ -7,17 +7,19 @@ import type { BuddyController } from "./buddyController";
 import type { BuddyLook } from "./buddyLook";
 
 /**
- * ปากที่พูดได้ + จมูกชัด ๆ ของ “เพื่อนพูดเก่ง” (วางทับหน้าของโมเดลเดิมในกรอบของหัว ไม่แก้ไฟล์โมเดล)
+ * ปากที่พูดได้ + จมูกของ “เพื่อนพูดเก่ง” (วางบนหน้าของโมเดลเดิมในกรอบของหัว ไม่แก้ไฟล์โมเดล)
  * - ปากอ้าตาม mouthOpen: ช่องปากสีม่วงพลัม ลิ้นชมพู ฟันกระต่าย ขอบปากชมพู
  * - ป บ ม: ริมฝีปากเม้มเป็นแท่งชมพู แก้มป่องขึ้น (ลมดันอยู่ในปาก)
  * - ดีใจ: ปากยิ้มกว้างทรงครึ่งวงกลม
- * - ลองใหม่: จมูกเรืองแสงส้มอ่อน ๆ (ไม่ใช่สีแดง) บอกว่าลมออกทางนี้
+ * - จมูกกระต่าย: หัวใจสีชมพูเล็ก ๆ (ไม่มีรูจมูกตอนปกติ) · มีลมรั่วออกจมูก → รูจมูกจุดเล็ก ๆ โผล่ให้เห็นว่าลมออกตรงนี้
+ * - มีเสียง/ลมขึ้นจมูก → จมูกเรืองส้มจาง ๆ ตามระดับ · ลองใหม่ (ลมออกจมูก) → เรืองชัดขึ้น (ไม่ใช่สีแดง)
+ * - หมา: เส้นยิ้มหมึกเดิมซ่อนเฉพาะตอนปากเราอ้า/เม้ม/ยิ้มกว้าง (ปากเราอยู่ตรงตำแหน่งเดียวกัน)
  */
 const PLUM = "#5b2a48";
 const LIP = "#f6a3bd";
 const LIP_PRESS = "#ef8aad";
 const TONGUE = "#ff8fb0";
-const NOSTRIL = "#c0507a";
+const NOSTRIL = "#d0628a";
 const ARC = Math.PI * 0.75;
 
 function glowTexture(): THREE.CanvasTexture {
@@ -98,14 +100,19 @@ export function BuddyFace({ ctl, look }: { ctl: BuddyController; look: BuddyLook
       ch.scale.set(look.cheek.size[0] * puff, look.cheek.size[1] * puff, look.cheek.size[2] * puff);
       ch.position.z = look.cheek.at[2] + 0.012 * lips;
     }
-    // nostrils flare a little when air leaks out of the nose
-    if (nostrils.current) nostrils.current.scale.setScalar(1 + 0.6 * o.nasalMist);
+    // two tiny nostril points appear only while air leaks out of the nose (where the smoke comes from)
+    const nz = nostrils.current;
+    if (nz) {
+      nz.visible = o.nasalMist > 0.04;
+      nz.scale.setScalar(0.6 + 0.6 * o.nasalMist);
+    }
     const g = glow.current;
     if (g) {
       const pulse = o.staticFx ? 0.5 : 0.5 + 0.5 * Math.sin(ctl.fxTime * 3);
-      g.visible = o.noseGlow > 0.01;
-      g.material.opacity = o.noseGlow * (0.6 + 0.3 * pulse);
-      g.scale.setScalar(0.2 * (1 + 0.12 * pulse));
+      const level = Math.max(o.noseGlow, 0.5 * Math.max(o.nasalRings, o.nasalMist));
+      g.visible = level > 0.01;
+      g.material.opacity = level * (0.6 + 0.3 * pulse);
+      g.scale.setScalar(0.17 * (1 + 0.12 * pulse));
     }
   });
 
@@ -114,20 +121,24 @@ export function BuddyFace({ ctl, look }: { ctl: BuddyController; look: BuddyLook
   return (
     <>
       {n ? (
-        <group>
-          <mesh geometry={kit.sphere()} material={kit.clay(n.color)} position={n.at} scale={n.size} />
-          <mesh geometry={kit.sphereLo()} material={kit.clay(C.white)} position={[n.at[0] + n.size[0] * 0.32, n.at[1] + n.size[1] * 0.38, n.at[2] + n.size[2] * 0.82]} scale={0.0095} />
-          {n.nostrils ? (
-            <group ref={nostrils} position={[n.at[0], n.at[1] - n.size[1] * 0.32, n.at[2] + n.size[2] * 0.82]}>
-              <mesh geometry={kit.sphereLo()} material={kit.clay(NOSTRIL)} position={[-n.size[0] * 0.34, 0, 0]} scale={[0.0115, 0.0075, 0.006]} rotation={[0, 0, 0.35]} />
-              <mesh geometry={kit.sphereLo()} material={kit.clay(NOSTRIL)} position={[n.size[0] * 0.34, 0, 0]} scale={[0.0115, 0.0075, 0.006]} rotation={[0, 0, -0.35]} />
-            </group>
-          ) : null}
+        // small heart-shaped bunny nose: two round lobes and a soft point
+        <group position={n.at} scale={n.size}>
+          <mesh geometry={kit.sphere()} material={kit.clay(n.color)} position={[-0.0115, 0.004, 0]} scale={[0.0165, 0.014, 0.012]} />
+          <mesh geometry={kit.sphere()} material={kit.clay(n.color)} position={[0.0115, 0.004, 0]} scale={[0.0165, 0.014, 0.012]} />
+          <mesh geometry={kit.sphere()} material={kit.clay(n.color)} position={[0, -0.003, 0.001]} scale={[0.016, 0.0125, 0.011]} />
+          <mesh geometry={kit.sphere()} material={kit.clay(n.color)} position={[0, -0.011, 0]} scale={[0.0085, 0.0095, 0.009]} />
+          <mesh geometry={kit.sphereLo()} material={kit.clay(C.white)} position={[-0.012, 0.009, 0.0105]} scale={0.0048} />
         </group>
       ) : (
         // the dog keeps its own ink nose; a small shine makes it read as a nose at phone size
         <mesh geometry={kit.sphereLo()} material={kit.clay(C.white)} position={[look.noseAt[0] + 0.016, look.noseAt[1] + 0.012, look.noseAt[2] - 0.002]} scale={0.009} />
       )}
+      {n ? (
+        <group ref={nostrils} position={look.nostrils.at} visible={false}>
+          <mesh geometry={kit.sphereLo()} material={kit.clay(NOSTRIL)} position={[-look.nostrils.dx, 0, 0]} scale={[0.0062, 0.0042, 0.004]} />
+          <mesh geometry={kit.sphereLo()} material={kit.clay(NOSTRIL)} position={[look.nostrils.dx, 0, 0]} scale={[0.0062, 0.0042, 0.004]} />
+        </group>
+      ) : null}
       <sprite ref={glow} material={glowMat} position={[look.noseAt[0], look.noseAt[1], look.noseAt[2] + 0.04]} visible={false} />
       <mesh ref={cheekL} geometry={kit.sphere()} material={kit.clay(C.blush)} position={[-ck.at[0], ck.at[1], ck.at[2]]} rotation={[0, -ck.yaw, 0]} visible={false} />
       <mesh ref={cheekR} geometry={kit.sphere()} material={kit.clay(C.blush)} position={ck.at} rotation={[0, ck.yaw, 0]} visible={false} />

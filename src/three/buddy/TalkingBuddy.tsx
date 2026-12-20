@@ -7,30 +7,46 @@ import { useKit } from "../kitContext";
 import { Bunny } from "../models/Bunny";
 import { bunnyDrive, type BunnyDrive } from "../models/drives";
 import { Friend, type FriendPose } from "../models/Friends";
-import { C } from "../palette";
 import type { BuddyController } from "./buddyController";
 import { BuddyEffects } from "./BuddyEffects";
 import { BuddyFace } from "./BuddyFace";
-import { BUDDY_LOOKS, BUDDY_YAW, type BuddyWho } from "./buddyLook";
-import { findJoint } from "./buddyRig";
+import { BUDDY_LOOKS, BUDDY_YAW, mouthBusy, type BuddyWho } from "./buddyLook";
+import { findJoint, findPart } from "./buddyRig";
 
 /**
- * “เพื่อนพูดเก่ง” ในฉาก 3D: โมเดลเดิม (กระต่าย หรือ ลูกหมาจากเกมเรียกเพื่อน) นั่งบนเบาะ หันมาทางน้องครึ่งหนึ่ง
+ * “เพื่อนพูดเก่ง” ในฉาก 3D: โมเดลเดิม (กระต่าย หรือ ลูกหมาจากเกมเรียกเพื่อน) ยืนเต็มตัวบนแผ่นกลมสีชมพู
+ * หันสามในสี่ไปทางฝั่งของน้อง (ทางกรอบคำพูด) ลมจึงพุ่งไปทางที่ว่างของจอ
  * ปาก/จมูก/ลม ถูก portal เข้าไปในข้อต่อหัวของโมเดล (ขยับตามหัว) — ไม่แก้ไฟล์โมเดลเดิม
+ * จมูกกลมเดิมของกระต่ายถูกซ่อนในสำเนานี้ (เราวาดจมูกรูปหัวใจเล็ก ๆ แทน) · เส้นยิ้มหมึกของหมาซ่อนเฉพาะตอนปากเราขยับ
  * ท่าทาง: ฟัง = เอนเข้าหาน้องเล็กน้อย (หมาหูตั้ง), สำเร็จ = ท่าดีใจของโมเดลเอง + กระโดดเบา ๆ, ลองใหม่ = เอียงหัวสงสัย (ไม่เศร้า)
  */
+const DISC = "#ffd9e6";
+const DISC_EDGE = "#f8bfd3";
+
 export function TalkingBuddy({ ctl, who, tier }: { ctl: BuddyController; who: BuddyWho; tier: Tier }) {
   const kit = useKit();
   const look = BUDDY_LOOKS[who];
   const model = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
   const [joint, setJoint] = useState<THREE.Object3D | null>(null);
+  const mouthPart = useRef<THREE.Object3D | null>(null);
   const bunny = useRef<BunnyDrive>(bunnyDrive({ reduced: ctl.c.reduced }));
   const pose = useRef<FriendPose>({ listening: false, happy: 0, asking: 0, reduced: ctl.c.reduced });
   const st = useRef({ cheer: ctl.cheer, ask: ctl.ask, lean: 0, tilt: 0 });
 
   useLayoutEffect(() => {
-    setJoint(model.current ? findJoint(model.current, look.joint, look.jointInner) : null);
+    const j = model.current ? findJoint(model.current, look.joint, look.jointInner) : null;
+    // swap parts on this copy only, before anything of ours is portalled into the joint
+    const nose = j && look.modelNose ? findPart(j, look.modelNose) : null;
+    if (nose) nose.visible = false;
+    const mouth = j && look.modelMouth ? findPart(j, look.modelMouth) : null;
+    mouthPart.current = mouth;
+    setJoint(j);
+    return () => {
+      if (nose) nose.visible = true;
+      if (mouth) mouth.visible = true;
+      mouthPart.current = null;
+    };
   }, [look]);
 
   useFrame((_, dtRaw) => {
@@ -50,6 +66,9 @@ export function TalkingBuddy({ ctl, who, tier }: { ctl: BuddyController; who: Bu
       s.ask = ctl.ask;
       pose.current.asking += 1;
     }
+    // the dog's ink smile steps aside while our mouth (drawn in the same place) is open, pressed or grinning
+    const mm = mouthPart.current;
+    if (mm) mm.visible = !mouthBusy(o.mouthOpen, o.lips, o.happy);
     const motion = reduced ? CALM.amp : 1;
     s.lean = damp(s.lean, o.listening, 6, dt);
     s.tilt = damp(s.tilt, o.state === "tryAgain" ? 1 : 0, 5, dt);
@@ -73,10 +92,10 @@ export function TalkingBuddy({ ctl, who, tier }: { ctl: BuddyController; who: Bu
 
   return (
     <group rotation={[0, BUDDY_YAW, 0]}>
-      {/* soft cushion: the buddy sits beside the child */}
-      <mesh geometry={kit.sphere()} material={kit.clay(C.lilac)} position={[0, 0.06, 0]} scale={[0.62, 0.11, 0.55]} receiveShadow />
-      <mesh geometry={kit.torus(0.5, 0.075)} material={kit.clay(C.lilacDeep)} position={[0, 0.08, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1.1, 1, 1]} />
-      <group ref={body} position={[0, 0.1, 0]}>
+      {/* soft pink disc the buddy stands on, beside the child */}
+      <mesh geometry={kit.sphere()} material={kit.clay(DISC_EDGE)} position={[0, -0.015, 0]} scale={[0.6, 0.05, 0.6]} receiveShadow />
+      <mesh geometry={kit.sphere()} material={kit.clay(DISC)} position={[0, 0.0, 0]} scale={[0.54, 0.045, 0.54]} receiveShadow />
+      <group ref={body} position={[0, 0.035, 0]}>
         <group ref={model} scale={look.scale}>
           {who === "bunny" ? <Bunny drive={bunny} /> : <Friend kind="dog" pose={pose} />}
         </group>

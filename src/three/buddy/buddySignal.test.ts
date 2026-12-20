@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { SignalSample } from "../../signal/types";
 import { BUDDY_TUNE } from "./buddyDrive";
-import { liveFromSample } from "./buddySignal";
+import { BuddySignalReader, liveFromSample, type AirSample, type BatchSource } from "./buddySignal";
 
 const NOW = 10_000;
 /** Readings shaped like the demo source sends them (levels in dBFS). */
-const sample = (p: Partial<SignalSample> & Record<string, unknown> = {}): SignalSample =>
-  ({ nasalPercent: 20, speechDetected: true, nasalDb: -36, oralDb: -24, t: NOW - 20, ...p }) as SignalSample;
+const sample = (p: Partial<AirSample> & Record<string, unknown> = {}): AirSample =>
+  ({ nasalPercent: 20, speechDetected: true, nasalDb: -36, oralDb: -24, t: NOW - 20, ...p }) as AirSample;
 
 describe("buddySignal: reading the device for the buddy", () => {
   it("a normal speaking voice is above the buddy's minimum loudness", () => {
@@ -46,9 +45,74 @@ describe("buddySignal: reading the device for the buddy", () => {
     expect(liveFromSample(sample({ nasalPercent: Number.NaN }), "connected", NOW).fresh).toBe(false);
   });
 
-  it("reads nasal airflow when the device sends it (0..1 or a percentage), otherwise reports it as missing", () => {
-    expect(liveFromSample(sample(), "connected", NOW)).toMatchObject({ hasAirflow: false, live: { airflow: 0 } });
-    expect(liveFromSample(sample({ airflow: 0.4 }), "connected", NOW)).toMatchObject({ hasAirflow: true, live: { airflow: 0.4 } });
-    expect(liveFromSample(sample({ nasalAirflow: 60 }), "connected", NOW).live.airflow).toBeCloseTo(0.6, 5);
+  it("reads exactly `airflow` (protocol v2); other field names are ignored", () => {
+    expect(liveFromSample(sample({ airflow: 40, airflowUnit: "raw" }), "connected", NOW)).toMatchObject({ hasAirflow: true, live: { airflow: 0.4 } });
+    expect(liveFromSample(sample({ nasalAirflow: 60, nasalFlow: 60, airflowPercent: 60 }), "connected", NOW)).toMatchObject({
+      hasAirflow: false,
+      live: { airflow: 0 },
+    });
+  });
+
+  it("no airflow field is not the same as zero airflow", () => {
+    expect(liveFromSample(sample(), "connected", NOW).hasAirflow).toBe(false);
+    const zero = liveFromSample(sample({ airflow: 0 }), "connected", NOW);
+    expect(zero.hasAirflow).toBe(true);
+    expect(zero.live.airflow).toBe(0);
+  });
+
+  it("negative or non-numeric airflow is not used (protocol: ignore)", () => {
+    expect(liveFromSample(sample({ airflow: -3 }), "connected", NOW).hasAirflow).toBe(false);
+    expect(liveFromSample(sample({ airflow: Number.NaN }), "connected", NOW).hasAirflow).toBe(false);
+  });
+
+  it("scales by the unit the device reports: raw 0–100, ml/s against a full scale of 150 ml/s", () => {
+    expect(liveFromSample(sample({ airflow: 75, airflowUnit: "ml/s" }), "connected", NOW).live.airflow).toBeCloseTo(0.5, 5);
+    expect(liveFromSample(sample({ airflow: 250, airflowUnit: "raw" }), "connected", NOW).live.airflow).toBe(1);
+  });
+
+  it("the reader keeps the unit the device announced once, until the link drops", () => {
+    let latest: AirSample | null = sample({ airflow: 30, airflowUnit: "ml/s" });
+    let conn: "connected" | "disconnected" = "connected";
+    const src: BatchSource = { latest: () => latest, connection: () => conn };
+    const r = new BuddySignalReader(src);
+    expect(r.read(NOW).live.airflow).toBeCloseTo(0.2, 5);
+    latest = sample({ airflow: 30 });
+    expect(r.read(NOW).live.airflow).toBeCloseTo(0.2, 5);
+    conn = "disconnected";
+    r.read(NOW);
+    conn = "connected";
+    expect(r.read(NOW).live.airflow).toBeCloseTo(0.3, 5);
+  });
+
+  it("takes every packet since the last frame once: a short nose puff between two frames is not missed", () => {
+    let pending: AirSample[] = [];
+    const last = sample({ airflow: 5 });
+    const src: BatchSource = {
+      latest: () => last,
+      connection: () => "connected",
+      samplesSince: (cursor: number) => {
+        const out = { samples: cursor === Infinity ? [] : pending, next: 1 };
+        pending = [];
+        return out;
+      },
+    };
+    const r = new BuddySignalReader(src);
+    expect(r.read(NOW).live.airflow).toBeCloseTo(0.05, 5);
+    pending = [sample({ airflow: 80 }), sample({ airflow: 20 }), last];
+    expect(r.read(NOW).live.airflow).toBeCloseTo(0.8, 5);
+    expect(r.read(NOW).live.airflow).toBeCloseTo(0.05, 5);
+  });
+
+  it("stale packets in the batch do not count", () => {
+    let pending: AirSample[] = [];
+    const src: BatchSource = {
+      latest: () => sample({ airflow: 0 }),
+      connection: () => "connected",
+      samplesSince: (cursor: number) => ({ samples: cursor === Infinity ? [] : pending, next: 1 }),
+    };
+    const r = new BuddySignalReader(src);
+    r.read(NOW);
+    pending = [sample({ airflow: 90, t: NOW - 5000 })];
+    expect(r.read(NOW).live.airflow).toBe(0);
   });
 });

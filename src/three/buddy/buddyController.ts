@@ -1,7 +1,7 @@
 import { buddyDrive, emptyBuddyOut, type AirHint, type BuddyInput, type BuddyLive, type BuddyOut, type BuddyState, type ScriptFrame } from "./buddyDrive";
 import type { BuddyWho } from "./buddyLook";
 import { scriptFor, sampleScript } from "./buddyScript";
-import { emptyLiveRead, readBuddyLive, type LiveRead } from "./buddySignal";
+import { BuddySignalReader, emptyLiveRead, type LiveRead } from "./buddySignal";
 
 /**
  * ตัวกลางของ “เพื่อนพูดเก่ง”: เก็บค่าที่หน้าทดลองตั้ง แล้วทุกเฟรมคำนวณ buddyDrive ลงวัตถุเดิม (ไม่จองหน่วยความจำใหม่)
@@ -80,9 +80,10 @@ export class BuddyController {
   private readonly inp: BuddyInput;
   private readonly read: (now: number, into: LiveRead) => LiveRead;
 
-  constructor(controls: Partial<BuddyControls> = {}, read: (now: number, into: LiveRead) => LiveRead = readBuddyLive) {
+  constructor(controls: Partial<BuddyControls> = {}, read?: (now: number, into: LiveRead) => LiveRead) {
     this.c = { ...DEFAULT_CONTROLS, ...controls };
-    this.read = read;
+    const reader = new BuddySignalReader();
+    this.read = read ?? ((now, into) => reader.read(now, into));
     this.inp = { state: this.c.state, stateTime: 0, dt: 0, live: this.live, script: null, hint: null, reduced: false };
     if (this.c.state === "success") this.cheer++;
     if (this.c.state === "tryAgain") this.ask++;
@@ -116,7 +117,7 @@ export class BuddyController {
       const r = this.read(now, this.device);
       this.live.loudness = r.live.loudness;
       this.live.nasalance = r.live.nasalance;
-      // the current device protocol has no airflow channel yet: the lab slider stands in (labelled on screen)
+      // a device without an airflow sensor sends no `airflow` field: the lab slider stands in (labelled on screen)
       this.live.airflow = r.hasAirflow ? r.live.airflow : c.air;
     } else {
       this.live.loudness = c.loud * (c.rhythm ? rhythmEnvelope(this.fxTime) : 1);

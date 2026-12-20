@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { BUDDY_LOOKS } from "./buddyLook";
-import { findJoint } from "./buddyRig";
+import { findJoint, findPart } from "./buddyRig";
 
 /** A tree shaped like Bunny.tsx: root group → rig → feet, arms, head (at 0, 1.03, 0.03). */
 function bunnyLike() {
@@ -53,5 +53,36 @@ describe("buddyRig.findJoint: attach the talking face to the existing model's he
     const { root } = bunnyLike();
     expect(findJoint(root, [9, 9, 9], false)).toBeNull();
     expect(findJoint(new THREE.Group(), BUDDY_LOOKS.dog.joint, true)).toBeNull();
+  });
+});
+
+describe("buddyRig.findPart: the model's own nose / mouth line we swap on our copy", () => {
+  it("finds the bunny's nose mesh in the head by its rest position", () => {
+    const { head } = bunnyLike();
+    const nose = new THREE.Mesh();
+    nose.position.set(0, -0.012, 0.325);
+    const eye = new THREE.Mesh();
+    eye.position.set(-0.125, 0.035, 0.285);
+    head.add(eye, nose);
+    expect(findPart(head, BUDDY_LOOKS.bunny.modelNose as [number, number, number])).toBe(nose);
+  });
+
+  it("finds the dog's ink smile nested under the hinge's offset group", () => {
+    const { inner } = dogLike();
+    const offset = new THREE.Group();
+    offset.position.set(0, -0.5, -0.03);
+    const smile = new THREE.Mesh();
+    smile.position.set(0, 0.575, 0.28);
+    offset.add(smile);
+    inner.add(offset);
+    expect(findPart(inner, BUDDY_LOOKS.dog.modelMouth as [number, number, number])).toBe(smile);
+  });
+
+  it("ignores groups at that position and returns null when the part is gone", () => {
+    const { head } = bunnyLike();
+    const g = new THREE.Group();
+    g.position.set(0, -0.012, 0.325);
+    head.add(g);
+    expect(findPart(head, [0, -0.012, 0.325])).toBeNull();
   });
 });

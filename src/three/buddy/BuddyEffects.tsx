@@ -19,7 +19,7 @@ import { BUDDY_YAW, type BuddyLook } from "./buddyLook";
  * ระดับ low ใช้จำนวนน้อยลง (FX_COUNT) · ลดการเคลื่อนไหว: เครื่องหมายนิ่ง ไม่มีลมพุ่ง ไม่มีประกายระเบิด
  */
 const MIST = "#f6a274";
-const RING_ARC = 0.85;
+const RING_ARC = 0.75;
 const PUFF_POOL = FX_POOL.puffs + FX_POOL.bursts;
 
 function hideAll(m: THREE.InstancedMesh | null, n: number, d: THREE.Object3D) {
@@ -149,7 +149,7 @@ export function BuddyEffects({ ctl, look, tier }: { ctl: BuddyController; look: 
         </group>
       </group>
       <group position={look.noseAt} rotation={face}>
-        {/* nasal resonance: sound-wave arcs ")))" centred on ringDir */}
+        {/* nasal resonance: sound-wave arcs ")))" from the nose, centred on ringDir */}
         <group rotation={[0, 0, fx.ringDir - RING_ARC / 2]} scale={fx.scale}>
           {ringMats.map((mat, i) => (
             <mesh
@@ -164,7 +164,9 @@ export function BuddyEffects({ ctl, look, tier }: { ctl: BuddyController; look: 
             />
           ))}
         </group>
-        {/* nasal air leak: smoke puffs drifting up out of the nostrils */}
+      </group>
+      {/* nasal air leak: smoke puffs out of the nostril points, drifting up once clear of the face */}
+      <group position={look.nostrils.at} rotation={face}>
         <group rotation={[0, 0, fx.mistDir]} scale={fx.scale}>
           <instancedMesh ref={mist} args={[kit.sphere(), kit.basic(MIST, 0.78), FX_POOL.mist]} frustumCulled={false} renderOrder={3} />
         </group>

@@ -95,9 +95,9 @@ export function starSlot(i: number, n: number, t: number, level: number, staticF
 }
 
 const STATIC_RING = [
-  [0.11, 0.0, 1],
-  [0.17, 0.34, 0.85],
-  [0.23, 0.67, 0.7],
+  [0.13, 0.0, 1],
+  [0.19, 0.34, 0.85],
+  [0.25, 0.67, 0.7],
 ] as const;
 
 /** Nasal resonance: sound-wave arcs growing out of the nose (radius = s, opacity = a). */
@@ -109,7 +109,8 @@ export function ringSlot(i: number, n: number, t: number, level: number, staticF
     return set(o, 0, 0, 0, r[0], level * r[2]);
   }
   const u = frac(t * 1.1 + i / n);
-  return set(o, 0, 0, 0, 0.09 + 0.24 * u, level * Math.min(1, u * 6) * (1 - u));
+  // starts just past the cheek and eye beside the nose, so the waves never sit on the face itself
+  return set(o, 0, 0, 0, 0.12 + 0.22 * u, level * Math.min(1, u * 6) * (1 - u));
 }
 
 const STATIC_MIST = [

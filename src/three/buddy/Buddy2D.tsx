@@ -6,7 +6,9 @@ import { BUDDY_LOOKS, type BuddyWho } from "./buddyLook";
 
 /**
  * ภาพสำรอง 2D (SVG) ของ “เพื่อนพูดเก่ง” เมื่อเครื่องใช้ WebGL ไม่ได้ — ใช้ buddyDrive และตำแหน่งอนุภาค (buddyFx) ชุดเดียวกับ 3D
- * หน้าตรง ปากและจมูกใหญ่ชัด ลมไหลไปทางขวาของหน้า · อัปเดต attribute ผ่าน ref ทุกเฟรม (ไม่ render React ซ้ำ)
+ * จัดภาพแบบเดียวกับ 3D: ยืนเต็มตัวบนแผ่นกลมสีชมพู ค่อนไปทางซ้าย หน้าหันสามในสี่ไปทางขวา (ทางกรอบคำพูด)
+ * จมูกและปากจึงอยู่ใกล้ขอบหน้าด้านขวา: คลื่นเสียงจมูกออกไปทางขวาระหว่างตากับแก้ม ควันลมจมูกลอยใต้ตา ไม่ทับแก้ม
+ * อัปเดต attribute ผ่าน ref ทุกเฟรม (ไม่ render React ซ้ำ)
  */
 const LINE = "#3a3f55";
 const INK = "#2b2433";
@@ -20,66 +22,112 @@ const NASAL = "#e8692a";
 const MIST = "#f6a274";
 const GOLD = "#f5c542";
 const BUTTER = "#ffd877";
-/** px per world unit (head radius 0.36 ≈ 105 px, the same proportions as the 3D buddy). */
-const U = 290;
+const NOSE = "#ff9cbc";
+const NOSTRIL = "#d0628a";
+const DISC = "#ffd9e6";
+const DISC_EDGE = "#f8bfd3";
+/** px per world unit (head radius 0.36 ≈ 100 px, the same proportions as the 3D buddy). */
+const U = 280;
+/** Sound waves leave the nose to the right, between the far eye (above) and the far cheek (below). */
+const RING_DIR_2D = 0.12;
 const RING_ARC_2D = 0.62;
-/** In the front view the nose sits mid-face: send short waves sideways, under the eye. */
-const RING_DIR_2D = 0.08;
+/** Leak smoke leaves the nostrils sideways (under the far eye), rising once clear of the face. */
+const MIST_DIR_2D = -0.05;
 const N = FX_COUNT.low;
 
+type P = [number, number];
 interface Face2D {
-  head: [number, number];
-  mouth: [number, number];
-  nose: [number, number];
-  mouthEmit: [number, number];
+  head: P;
+  mouth: P;
+  /** Sound rings start here (centre of the nose). */
+  nose: P;
+  /** Leak smoke starts here (the nostrils). */
+  nostrils: P;
+  mouthEmit: P;
+  /** Cheeks that puff while the lips are pressed: near (big) and far (small, at the head's edge). */
+  cheeks: [P, P];
 }
 
 const FACE: Record<BuddyWho, Face2D> = {
-  bunny: { head: [150, 196], mouth: [158, 246], nose: [160, 212], mouthEmit: [176, 250] },
-  dog: { head: [150, 196], mouth: [158, 262], nose: [160, 226], mouthEmit: [176, 266] },
+  bunny: { head: [140, 205], mouth: [180, 241], nose: [184, 211], nostrils: [185, 218], mouthEmit: [194, 247], cheeks: [[126, 230], [221, 241]] },
+  dog: { head: [140, 207], mouth: [190, 244], nose: [190, 212], nostrils: [191, 219], mouthEmit: [204, 251], cheeks: [[124, 236], [232, 246]] },
 };
 
 /** Local (along the emitter direction θ) → SVG px. */
-function px(o: [number, number], s: Slot, theta: number, k: number): [number, number] {
+function px(o: P, s: Slot, theta: number): P {
   const c = Math.cos(theta);
   const n = Math.sin(theta);
-  return [o[0] + U * k * (s.x * c - s.y * n), o[1] - U * k * (s.x * n + s.y * c)];
+  return [o[0] + U * (s.x * c - s.y * n), o[1] - U * (s.x * n + s.y * c)];
 }
 
-function BunnyHead() {
+function Disc() {
   return (
-    <g stroke={LINE} strokeWidth="4" strokeLinejoin="round">
-      <ellipse cx="150" cy="372" rx="104" ry="78" fill="#fffaf2" />
-      <g transform="rotate(-10 112 90)">
-        <ellipse cx="112" cy="70" rx="30" ry="78" fill="#fffaf2" />
-        <ellipse cx="112" cy="76" rx="15" ry="56" fill="#ffc9d8" stroke="none" />
-      </g>
-      <g transform="rotate(12 196 86)">
-        <ellipse cx="196" cy="66" rx="30" ry="78" fill="#fffaf2" />
-        <ellipse cx="196" cy="72" rx="15" ry="56" fill="#ffc9d8" stroke="none" />
-      </g>
-      <ellipse cx="150" cy="196" rx="116" ry="104" fill="#fffaf2" />
-      <ellipse cx="112" cy="182" rx="11" ry="13" fill={INK} stroke="none" />
-      <ellipse cx="196" cy="182" rx="11" ry="13" fill={INK} stroke="none" />
-      <circle cx="116" cy="177" r="3.5" fill="#fff" stroke="none" />
-      <circle cx="200" cy="177" r="3.5" fill="#fff" stroke="none" />
+    <g>
+      <ellipse cx="140" cy="416" rx="124" ry="22" fill={DISC_EDGE} />
+      <ellipse cx="140" cy="411" rx="112" ry="17" fill={DISC} />
     </g>
   );
 }
 
-function DogHead() {
+function BunnyBody() {
+  const fur = "#fffaf2";
   return (
     <g stroke={LINE} strokeWidth="4" strokeLinejoin="round">
-      <ellipse cx="150" cy="372" rx="100" ry="78" fill="#f2e8c4" />
-      <ellipse cx="150" cy="196" rx="112" ry="100" fill="#f2e8c4" />
-      <ellipse cx="50" cy="196" rx="28" ry="62" fill="#946660" transform="rotate(14 50 160)" />
-      <ellipse cx="250" cy="196" rx="28" ry="62" fill="#946660" transform="rotate(-14 250 160)" />
-      <ellipse cx="200" cy="176" rx="30" ry="28" fill="#946660" stroke="none" />
-      <ellipse cx="158" cy="248" rx="58" ry="40" fill="#fffaf2" />
-      <ellipse cx="114" cy="180" rx="11" ry="13" fill={INK} stroke="none" />
-      <ellipse cx="200" cy="180" rx="11" ry="13" fill={INK} stroke="none" />
-      <circle cx="118" cy="175" r="3.5" fill="#fff" stroke="none" />
-      <circle cx="204" cy="175" r="3.5" fill="#fff" stroke="none" />
+      <ellipse cx="108" cy="402" rx="27" ry="12" fill={fur} />
+      <ellipse cx="172" cy="404" rx="27" ry="12" fill={fur} />
+      <ellipse cx="138" cy="338" rx="76" ry="70" fill={fur} />
+      <ellipse cx="152" cy="350" rx="44" ry="46" fill="#fff1ea" stroke="none" />
+      <ellipse cx="206" cy="326" rx="15" ry="31" fill={fur} transform="rotate(-20 206 326)" />
+      <ellipse cx="72" cy="326" rx="15" ry="31" fill={fur} transform="rotate(16 72 326)" />
+      {/* ears behind the head: the far one tilts away */}
+      <g transform="rotate(16 176 96)">
+        <ellipse cx="176" cy="74" rx="25" ry="70" fill={fur} />
+        <ellipse cx="176" cy="80" rx="12" ry="50" fill="#ffc9d8" stroke="none" />
+      </g>
+      <g transform="rotate(-6 112 96)">
+        <ellipse cx="112" cy="76" rx="27" ry="72" fill={fur} />
+        <ellipse cx="114" cy="82" rx="13" ry="52" fill="#ffc9d8" stroke="none" />
+      </g>
+      <ellipse cx="140" cy="205" rx="100" ry="90" fill={fur} />
+      <ellipse cx="140" cy="190" rx="11" ry="13.5" fill={INK} stroke="none" />
+      <ellipse cx="206" cy="186" rx="9" ry="12.5" fill={INK} stroke="none" />
+      <circle cx="144" cy="184" r="3.6" fill="#fff" stroke="none" />
+      <circle cx="209" cy="181" r="3" fill="#fff" stroke="none" />
+      <ellipse cx="126" cy="230" rx="19" ry="11" fill={BLUSH} stroke="none" />
+      <ellipse cx="221" cy="241" rx="8" ry="7" fill={BLUSH} stroke="none" />
+      {/* small heart nose */}
+      <path d="M184 221 C177 216 172 211 173 206.5 C174 201.5 180 200.5 184 205 C188 200.5 194 201.5 195 206.5 C196 211 191 216 184 221 Z" fill={NOSE} strokeWidth="2.5" />
+      <circle cx="178.5" cy="205" r="2.4" fill="#fff" stroke="none" />
+    </g>
+  );
+}
+
+function DogBody() {
+  const fur = "#f2e8c4";
+  const spot = "#946660";
+  return (
+    <g stroke={LINE} strokeWidth="4" strokeLinejoin="round">
+      <ellipse cx="110" cy="402" rx="26" ry="12" fill={fur} />
+      <ellipse cx="172" cy="404" rx="26" ry="12" fill={fur} />
+      <ellipse cx="138" cy="340" rx="74" ry="66" fill={fur} />
+      <ellipse cx="152" cy="352" rx="42" ry="42" fill="#fffaf2" stroke="none" />
+      <ellipse cx="206" cy="330" rx="15" ry="30" fill={fur} transform="rotate(-20 206 330)" />
+      <ellipse cx="72" cy="330" rx="15" ry="30" fill={fur} transform="rotate(16 72 330)" />
+      <ellipse cx="140" cy="284" rx="64" ry="12" fill="#f27aa0" />
+      <circle cx="168" cy="296" r="9" fill="#ffd877" />
+      <ellipse cx="140" cy="207" rx="96" ry="86" fill={fur} />
+      <ellipse cx="206" cy="182" rx="24" ry="22" fill={spot} stroke="none" />
+      {/* floppy ears hang over the head's sides */}
+      <ellipse cx="60" cy="214" rx="24" ry="56" fill={spot} transform="rotate(14 60 170)" />
+      <ellipse cx="232" cy="200" rx="17" ry="48" fill={spot} transform="rotate(-16 232 160)" />
+      <ellipse cx="140" cy="190" rx="11" ry="13.5" fill={INK} stroke="none" />
+      <ellipse cx="206" cy="186" rx="9" ry="12.5" fill={INK} stroke="none" />
+      <circle cx="144" cy="184" r="3.6" fill="#fff" stroke="none" />
+      <circle cx="209" cy="181" r="3" fill="#fff" stroke="none" />
+      <ellipse cx="186" cy="234" rx="40" ry="28" fill="#fffaf2" />
+      <ellipse cx="124" cy="236" rx="15" ry="9" fill={BLUSH} stroke="none" />
+      <ellipse cx="190" cy="212" rx="14" ry="10" fill={INK} stroke="none" />
+      <ellipse cx="194" cy="208" rx="4" ry="2.5" fill="#fff" stroke="none" />
     </g>
   );
 }
@@ -110,8 +158,8 @@ export function Buddy2D({ ctl, who, active }: { ctl: BuddyController; who: Buddy
     const t = ctl.fxTime;
     const st = o.staticFx;
     const showOpen = o.mouthOpen > 0.04 && o.happy < 0.5;
-    const w = 19 * (1 - 0.38 * o.round);
-    const h = 2 + 22 * o.mouthOpen;
+    const w = 17 * (1 - 0.38 * o.round);
+    const h = 2 + 20 * o.mouthOpen;
     cavity.current?.setAttribute("rx", String(w));
     cavity.current?.setAttribute("ry", String(h));
     cavity.current?.setAttribute("cy", String(h * 0.75));
@@ -126,7 +174,8 @@ export function Buddy2D({ ctl, who, active }: { ctl: BuddyController; who: Buddy
       teeth.current.setAttribute("y", String(h * 0.75 - h + 1));
       teeth.current.setAttribute("visibility", look.mouth.teeth && showOpen && o.mouthOpen > 0.22 ? "visible" : "hidden");
     }
-    smile.current?.setAttribute("visibility", !showOpen && o.happy < 0.5 && o.lips < 0.3 ? "visible" : "hidden");
+    // the closed mouth line (bunny "w", the dog's ink smile) steps aside while the mouth moves
+    smile.current?.setAttribute("visibility", !showOpen && o.happy < 0.5 && o.lips < 0.04 ? "visible" : "hidden");
     grin.current?.setAttribute("visibility", o.happy >= 0.5 ? "visible" : "hidden");
     if (press.current) {
       press.current.setAttribute("visibility", o.lips > 0.04 ? "visible" : "hidden");
@@ -136,11 +185,15 @@ export function Buddy2D({ ctl, who, active }: { ctl: BuddyController; who: Buddy
       cheeks.current.setAttribute("visibility", o.lips > 0.05 ? "visible" : "hidden");
       cheeks.current.style.setProperty("--puff", String(1 + 0.55 * o.lips));
     }
-    nostrils.current?.setAttribute("transform", `translate(${f.nose[0]} ${f.nose[1]}) scale(${1 + 0.6 * o.nasalMist})`);
+    if (nostrils.current) {
+      nostrils.current.setAttribute("visibility", o.nasalMist > 0.04 ? "visible" : "hidden");
+      nostrils.current.setAttribute("transform", `translate(${f.nostrils[0]} ${f.nostrils[1] - 3}) scale(${0.7 + 0.6 * o.nasalMist})`);
+    }
     if (glow.current) {
       const pulse = st ? 0.5 : 0.5 + 0.5 * Math.sin(t * 3);
-      glow.current.setAttribute("opacity", String(o.noseGlow * (0.6 + 0.3 * pulse)));
-      glow.current.setAttribute("r", String(40 * (1 + 0.12 * pulse)));
+      const level = Math.max(o.noseGlow, 0.5 * Math.max(o.nasalRings, o.nasalMist));
+      glow.current.setAttribute("opacity", String(level * (0.6 + 0.3 * pulse)));
+      glow.current.setAttribute("r", String(30 * (1 + 0.12 * pulse)));
     }
     mouthG.current?.setAttribute("transform", `translate(${f.mouth[0]} ${f.mouth[1]})`);
 
@@ -152,7 +205,7 @@ export function Buddy2D({ ctl, who, active }: { ctl: BuddyController; who: Buddy
         if (i < N.puffs) puffSlot(i, N.puffs, t, o.oralPuff, st, slot);
         else slot.on = false;
       } else burstSlot(i - FX_POOL.puffs, o.burst, slot);
-      const [x, y] = px(f.mouthEmit, slot, fx.mouthDir, 1);
+      const [x, y] = px(f.mouthEmit, slot, fx.mouthDir);
       el.setAttribute("cx", String(x));
       el.setAttribute("cy", String(y));
       el.setAttribute("r", String(slot.on ? U * slot.s : 0));
@@ -162,7 +215,7 @@ export function Buddy2D({ ctl, who, active }: { ctl: BuddyController; who: Buddy
       if (!el) continue;
       if (i < N.stars) starSlot(i, N.stars, t, o.cleanOral * o.oralPuff, st, slot);
       else slot.on = false;
-      const [x, y] = px(f.mouthEmit, slot, fx.mouthDir, 1);
+      const [x, y] = px(f.mouthEmit, slot, fx.mouthDir);
       el.setAttribute("transform", `translate(${x} ${y}) scale(${slot.on ? U * slot.s * 1.3 : 0})`);
     }
     for (let i = 0; i < FX_POOL.mist; i++) {
@@ -170,7 +223,7 @@ export function Buddy2D({ ctl, who, active }: { ctl: BuddyController; who: Buddy
       if (!el) continue;
       if (i < N.mist) mistSlot(i, N.mist, t, o.nasalMist, st, slot);
       else slot.on = false;
-      const [x, y] = px(f.nose, slot, fx.mistDir, 1);
+      const [x, y] = px(f.nostrils, slot, MIST_DIR_2D);
       el.setAttribute("cx", String(x));
       el.setAttribute("cy", String(y));
       el.setAttribute("r", String(slot.on ? U * slot.s : 0));
@@ -208,7 +261,7 @@ export function Buddy2D({ ctl, who, active }: { ctl: BuddyController; who: Buddy
   }, active);
 
   return (
-    <svg className="buddy2d" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <svg className="buddy2d" viewBox="0 0 360 440" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
       <defs>
         <radialGradient id="buddy2d-glow">
           <stop offset="0" stopColor="#ffb06e" stopOpacity="0.95" />
@@ -216,42 +269,37 @@ export function Buddy2D({ ctl, who, active }: { ctl: BuddyController; who: Buddy
           <stop offset="1" stopColor="#ffa060" stopOpacity="0" />
         </radialGradient>
       </defs>
-      <ellipse cx="150" cy="392" rx="150" ry="26" fill="#dcd0fb" />
-      {who === "bunny" ? <BunnyHead /> : <DogHead />}
+      <Disc />
+      {who === "bunny" ? <BunnyBody /> : <DogBody />}
       <g ref={cheeks} visibility="hidden" className="buddy2d__cheeks">
-        <ellipse cx={who === "bunny" ? 92 : 96} cy="226" rx="20" ry="13" fill={BLUSH} />
-        <ellipse cx={who === "bunny" ? 216 : 214} cy="226" rx="20" ry="13" fill={BLUSH} />
+        <ellipse cx={f.cheeks[0][0]} cy={f.cheeks[0][1]} rx="20" ry="13" fill={BLUSH} />
+        <ellipse cx={f.cheeks[1][0]} cy={f.cheeks[1][1]} rx="10" ry="9" fill={BLUSH} />
       </g>
+      <circle ref={glow} cx={f.nose[0]} cy={f.nose[1]} r="30" fill="url(#buddy2d-glow)" opacity="0" />
       {who === "bunny" ? (
-        <g>
-          <ellipse cx="92" cy="226" rx="17" ry="10" fill={BLUSH} />
-          <ellipse cx="216" cy="226" rx="17" ry="10" fill={BLUSH} />
-          <ellipse cx={f.nose[0]} cy={f.nose[1] - 4} rx="17" ry="12" fill="#ff9cbc" stroke={LINE} strokeWidth="3" />
-          <path d={`M${f.nose[0]} ${f.nose[1] + 8} V${f.mouth[1] - 4}`} stroke={INK} strokeWidth="3" strokeLinecap="round" />
+        <g ref={nostrils} visibility="hidden">
+          <ellipse cx="-4.5" cy="0" rx="2.3" ry="1.7" fill={NOSTRIL} />
+          <ellipse cx="4.5" cy="0" rx="2.3" ry="1.7" fill={NOSTRIL} />
         </g>
-      ) : (
-        <g>
-          <ellipse cx="100" cy="226" rx="15" ry="9" fill={BLUSH} />
-          <ellipse cx="212" cy="226" rx="15" ry="9" fill={BLUSH} />
-          <ellipse cx={f.nose[0]} cy={f.nose[1] - 4} rx="22" ry="15" fill={INK} />
-          <ellipse cx={f.nose[0] + 7} cy={f.nose[1] - 9} rx="5" ry="3" fill="#fff" />
-        </g>
-      )}
-      <g ref={nostrils}>
-        <ellipse cx="-6" cy="0" rx="3.4" ry="2.4" fill={who === "bunny" ? "#c0507a" : "#5a4a5e"} />
-        <ellipse cx="6" cy="0" rx="3.4" ry="2.4" fill={who === "bunny" ? "#c0507a" : "#5a4a5e"} />
-      </g>
-      <circle ref={glow} cx={f.nose[0]} cy={f.nose[1] - 2} r="40" fill="url(#buddy2d-glow)" opacity="0" />
+      ) : null}
       <g ref={mouthG}>
-        <path ref={smile} d="M-13 0 q13 12 26 0" fill="none" stroke={INK} strokeWidth="3.5" strokeLinecap="round" />
-        <ellipse ref={cavity} cx="0" cy="0" rx="18" ry="4" fill={PLUM} stroke={LIP} strokeWidth="4" visibility="hidden" />
+        <path
+          ref={smile}
+          d={who === "bunny" ? "M-11 -2 q5.5 7 11 0 q5.5 7 11 0" : "M-14 -4 q7 9 14 0 q7 9 14 0"}
+          fill="none"
+          stroke={INK}
+          strokeWidth="3.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <ellipse ref={cavity} cx="0" cy="0" rx="17" ry="4" fill={PLUM} stroke={LIP} strokeWidth="4" visibility="hidden" />
         <ellipse ref={tongue} cx="0" cy="0" rx="10" ry="4" fill={TONGUE} visibility="hidden" />
-        <rect ref={teeth} x="-8" y="0" width="16" height="9" rx="3" fill="#fff" visibility="hidden" />
+        <rect ref={teeth} x="-7" y="0" width="14" height="8" rx="3" fill="#fff" visibility="hidden" />
         <g ref={grin} visibility="hidden">
-          <path d="M-22 -2 h44 a22 22 0 0 1 -44 0 z" fill={PLUM} stroke={LIP} strokeWidth="4" strokeLinejoin="round" />
-          <ellipse cx="0" cy="12" rx="11" ry="5" fill={TONGUE} />
+          <path d="M-20 -2 h40 a20 20 0 0 1 -40 0 z" fill={PLUM} stroke={LIP} strokeWidth="4" strokeLinejoin="round" />
+          <ellipse cx="0" cy="11" rx="10" ry="4.5" fill={TONGUE} />
         </g>
-        <rect ref={press} x="-20" y="-6" width="40" height="12" rx="6" fill={LIP_PRESS} visibility="hidden" />
+        <rect ref={press} x="-18" y="-5.5" width="36" height="11" rx="5.5" fill={LIP_PRESS} visibility="hidden" />
       </g>
       {Array.from({ length: FX_POOL.puffs + FX_POOL.bursts }, (_, i) => (
         <circle

@@ -26,6 +26,15 @@ const STATE_LABEL: Record<BuddyState, string> = {
 };
 const STATES = Object.keys(STATE_LABEL) as BuddyState[];
 
+/** Under the big round mic button (the child's side of the screen). */
+const DOCK_LABEL: Record<BuddyState, string> = {
+  idle: "ตาหนูพูด",
+  modelSpeaking: "ฟังก่อนนะ",
+  listening: "กำลังฟัง…",
+  success: "เก่งมาก!",
+  tryAgain: "ลองอีกทีนะ",
+};
+
 interface Preset {
   id: string;
   label: string;
@@ -76,24 +85,18 @@ function Slider({ label, value, min, max, step, unit, mark, onChange, note }: { 
   );
 }
 
-/** Speech bubble beside the buddy: picture + word (+ the child's-turn / result line). */
-function Bubble({ ctl, state, word, hint, onHear }: { ctl: BuddyController; state: BuddyState; word: string; hint: AirHint; onHear: () => void }) {
+/** Speech bubble beside the buddy: picture + word (kept compact so it never covers the buddy's face). */
+function Bubble({ state, word, onHear }: { state: BuddyState; word: string; onHear: () => void }) {
   const info = wordInfo(word);
-  const quiet = useRef<HTMLSpanElement>(null);
-  useGameLoop(() => {
-    const el = quiet.current;
-    if (el) el.dataset.on = ctl.out.tooQuiet ? "1" : "0";
-  }, state === "listening");
   return (
-    <div className={`buddy-bubble buddy-bubble--${state}`} role="status" aria-live="polite">
+    <div className={`buddy-bubble buddy-bubble--${state}`}>
       <div className="buddy-bubble__main">
         <span className="buddy-bubble__pic">
+          {info ? <WordPicture id={info.picture} size={56} /> : null}
           {state === "success" ? (
-            <svg viewBox="0 0 24 24" width="64" height="64" aria-hidden="true">
+            <svg className="buddy-bubble__badge" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
               <path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5L2.6 9.3l6.5-.9z" fill="#ffc93c" stroke="#e0a400" strokeWidth="1.4" strokeLinejoin="round" />
             </svg>
-          ) : info ? (
-            <WordPicture id={info.picture} size={64} />
           ) : null}
         </span>
         <span className="buddy-bubble__word" lang="th">
@@ -103,42 +106,61 @@ function Bubble({ ctl, state, word, hint, onHear }: { ctl: BuddyController; stat
           <Icon name="speaker" size={22} />
         </button>
       </div>
-      {state === "listening" ? (
-        <p className="buddy-bubble__line buddy-bubble__line--turn">
-          <span className="buddy-ear" aria-hidden="true">
-            <Icon name="ear" size={22} />
-          </span>
-          <span>ตาหนูพูดแล้ว</span>
-          <span ref={quiet} className="buddy-bubble__quiet" data-on="0">
-            ดังขึ้นอีกนิดนะ
-          </span>
-        </p>
-      ) : state === "success" ? (
-        <p className="buddy-bubble__line buddy-bubble__line--yay">เก่งมาก! ลมออกทางปากเลย</p>
-      ) : state === "tryAgain" ? (
-        <p className="buddy-bubble__line buddy-bubble__line--again">
-          {hint === "nose" ? (
-            <>
-              <span className="buddy-hint-nose" aria-hidden="true">
-                <Icon name="nose" size={20} />
-              </span>
-              ลมแอบออกจมูกนิดหนึ่ง ลองให้ลมออกทางปากนะ
-            </>
-          ) : hint === "quiet" ? (
-            <>
-              <span className="buddy-ear" aria-hidden="true">
-                <Icon name="ear" size={20} />
-              </span>
-              พูดดังขึ้นอีกนิด แล้วลองอีกทีนะ
-            </>
-          ) : (
-            "ลองอีกทีนะ ฟังเพื่อนพูดก่อนก็ได้"
-          )}
-        </p>
-      ) : state === "modelSpeaking" ? (
-        <p className="buddy-bubble__line">ฟังเพื่อนพูดนะ</p>
-      ) : null}
     </div>
+  );
+}
+
+/** What the buddy says, as one short line at the top of the child's dock (read aloud by screen readers). */
+function Caption({ ctl, state, hint, name }: { ctl: BuddyController; state: BuddyState; hint: AirHint; name: string }) {
+  const quiet = useRef<HTMLSpanElement>(null);
+  useGameLoop(() => {
+    const el = quiet.current;
+    if (el) el.dataset.on = ctl.out.tooQuiet ? "1" : "0";
+  }, state === "listening");
+  let icon: ReactNode = (
+    <span className="buddy-cap__icon" aria-hidden="true">
+      <Icon name="speaker" size={16} />
+    </span>
+  );
+  let line: ReactNode = `${name}: ฟังแล้วพูดตามนะ`;
+  if (state === "modelSpeaking") line = `${name}: ฟังนะ…`;
+  else if (state === "listening") {
+    icon = (
+      <span className="buddy-ear" aria-hidden="true">
+        <Icon name="ear" size={18} />
+      </span>
+    );
+    line = (
+      <>
+        ตาหนูพูดแล้ว {name}ฟังอยู่
+        <span ref={quiet} className="buddy-bubble__quiet" data-on="0">
+          ดังขึ้นอีกนิดนะ
+        </span>
+      </>
+    );
+  } else if (state === "success") line = `${name}: เก่งมาก! ลมออกทางปากเลย`;
+  else if (state === "tryAgain") {
+    if (hint === "nose") {
+      icon = (
+        <span className="buddy-hint-nose" aria-hidden="true">
+          <Icon name="nose" size={18} />
+        </span>
+      );
+      line = `${name}: ลมแอบออกจมูกนิดหนึ่ง ลองให้ลมออกทางปากนะ`;
+    } else if (hint === "quiet") {
+      icon = (
+        <span className="buddy-ear" aria-hidden="true">
+          <Icon name="ear" size={18} />
+        </span>
+      );
+      line = `${name}: พูดดังขึ้นอีกนิด แล้วลองอีกทีนะ`;
+    } else line = `${name}: ลองอีกทีนะ ฟังก่อนก็ได้`;
+  }
+  return (
+    <p className={`buddy-cap buddy-cap--${state}`} role="status" aria-live="polite">
+      {icon}
+      <span>{line}</span>
+    </p>
   );
 }
 
@@ -237,7 +259,6 @@ export function BuddyLabScreen() {
   const [ctl] = useState(() => new BuddyController({ ...query.controls, reduced }));
   const [ui, setUi] = useState<BuddyControls>(() => ctl.c);
   const [force2d, setForce2d] = useState(query.force2d);
-  const [wide, setWide] = useState(() => window.matchMedia("(min-width: 980px)").matches);
 
   const set = (patch: Partial<BuddyControls>) => {
     ctl.set(patch);
@@ -260,19 +281,17 @@ export function BuddyLabScreen() {
     };
   }, [ctl]);
 
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 980px)");
-    const on = () => setWide(mq.matches);
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
-
   /** “พูดให้ฟัง”: the buddy says the word once (mouth timeline + device voice), then it is the child's turn. */
   const playModel = () => {
     set({ state: "modelSpeaking", loopModel: false, hold: null });
     void playExample(ctl.c.word);
   };
   const hear = () => void playExample(ctl.c.word);
+  const nextWord = () => {
+    const i = BUDDY_WORDS.findIndex((w) => w.word === ctl.c.word);
+    stopExample();
+    set({ word: BUDDY_WORDS[(i + 1) % BUDDY_WORDS.length].word, state: "idle", hold: null });
+  };
   const script = scriptFor(ui.word);
   const look = BUDDY_LOOKS[ui.who];
 
@@ -289,17 +308,32 @@ export function BuddyLabScreen() {
 
         <div className="buddy-lab__grid">
           <div className="buddy-lab__play">
-            <section className={`buddy-stage buddy-stage--${ui.state}`} aria-label={`${look.name} นั่งข้างหนู`}>
-              <BuddyStage ctl={ctl} who={ui.who} force2d={force2d} active view={wide ? [1.75, 1.42] : [1.08, 1.0]} />
-              <Bubble ctl={ctl} state={ui.state} word={ui.word} hint={ui.hint} onHear={hear} />
+            <section className={`buddy-stage buddy-stage--${ui.state}`} aria-label={`${look.name} ยืนข้างหนู`}>
+              <BuddyStage ctl={ctl} who={ui.who} force2d={force2d} active />
+              <Bubble state={ui.state} word={ui.word} onHear={hear} />
             </section>
-            <div className="buddy-kid-actions">
-              <button type="button" className="btn btn--primary btn--lg buddy-kid-actions__model" onClick={playModel}>
-                <Icon name="speaker" size={24} /> พูดให้ฟัง
-              </button>
-              <button type="button" className="btn btn--secondary btn--lg" onClick={() => set({ state: "listening", hold: null })} aria-pressed={ui.state === "listening"}>
-                <Icon name="mic" size={22} /> ตาหนูพูด
-              </button>
+            <div className={`buddy-dock buddy-dock--${ui.state}`}>
+              <Caption ctl={ctl} state={ui.state} hint={ui.hint} name={look.name} />
+              <div className="buddy-dock__side">
+                <button type="button" className="buddy-round" onClick={playModel} aria-label={`ให้${look.name}พูดคำว่า ${ui.word} ให้ฟัง`}>
+                  <Icon name="speaker" size={26} />
+                </button>
+                <span aria-hidden="true">พูดให้ฟัง</span>
+              </div>
+              <div className="buddy-dock__main">
+                <button type="button" className="buddy-mic" onClick={() => set({ state: "listening", hold: null })} aria-pressed={ui.state === "listening"} aria-label="ถึงตาหนูพูด">
+                  <Icon name={ui.state === "success" ? "star" : "mic"} size={40} />
+                </button>
+                <span className="buddy-dock__label" aria-live="polite">
+                  {DOCK_LABEL[ui.state]}
+                </span>
+              </div>
+              <div className="buddy-dock__side">
+                <button type="button" className="buddy-round" onClick={nextWord} aria-label="คำต่อไป">
+                  <Icon name="next" size={26} />
+                </button>
+                <span aria-hidden="true">คำต่อไป</span>
+              </div>
             </div>
             <Legend />
           </div>
@@ -339,7 +373,7 @@ export function BuddyLabScreen() {
               step={0.01}
               mark={BUDDY_TUNE.airMin}
               onChange={(v) => set({ air: v })}
-              note={ui.source === "device" ? "อุปกรณ์ยังไม่ส่งค่าลม ใช้แถบนี้แทนไปก่อน" : undefined}
+              note={ui.source === "device" ? "ใช้แถบนี้แทน เมื่ออุปกรณ์ไม่ส่งช่อง airflow (เครื่องที่ยังไม่มีเซนเซอร์ลม)" : undefined}
             />
             <label className="buddy-check">
               <input type="checkbox" checked={ui.rhythm} onChange={(e) => set({ rhythm: e.target.checked })} /> พูดเป็นจังหวะ (ปากขยับ ลมเป็นช่วง)
