@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { GAME_NAME } from "./data/copy";
 import { Icon } from "./components/Icon";
 import { ToastRegion } from "./components/Toast";
@@ -21,6 +21,9 @@ import { BakeryScreen } from "./screens/BakeryScreen";
 import { ReportScreen } from "./screens/ReportScreen";
 import { WelcomeScreen } from "./screens/WelcomeScreen";
 
+// prototype (#/buddy, not linked from any menu): its own chunk, so the app's first load does not grow
+const BuddyLabScreen = lazy(() => import("./screens/BuddyLabScreen"));
+
 const TITLES: Record<Route, string> = {
   welcome: "ยินดีต้อนรับ",
   home: "หน้าหลัก",
@@ -38,6 +41,7 @@ const TITLES: Record<Route, string> = {
   island: "เกาะของฉัน",
   dashboard: "แดชบอร์ดนักแก้ไขการพูด",
   report: "รายงานรอบฝึก",
+  buddy: "เพื่อนพูดเก่ง (ต้นแบบ)",
 };
 
 /** A game the teacher has not enabled for this child cannot be opened by URL either. */
@@ -104,6 +108,12 @@ function Screen({ route }: { route: Route }) {
       return <DashboardScreen />;
     case "report":
       return <ReportScreen />;
+    case "buddy":
+      return (
+        <Suspense fallback={null}>
+          <BuddyLabScreen />
+        </Suspense>
+      );
   }
 }
 

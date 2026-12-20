@@ -1,0 +1,463 @@
+/* #/buddy — “เพื่อนพูดเก่ง” prototype (brief 4.3). All classes are buddy-* so no other screen changes look.
+   Blue stays for mouth air and orange for the nose only; feedback colours are soft (no strong red anywhere). */
+
+.buddy-lab__frame {
+  width: 100%;
+  min-width: 0;
+  max-width: 1240px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px 40px;
+}
+
+.buddy-lab__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.buddy-lab__title {
+  font-size: 1.35rem;
+}
+
+.buddy-lab__tag {
+  margin-left: auto;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  background: var(--candy-lilac-soft);
+  color: var(--candy-lilac-ink);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.buddy-lab__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.buddy-lab__play {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+@media (min-width: 980px) {
+  .buddy-lab__frame {
+    padding: 18px 24px 48px;
+  }
+  .buddy-lab__grid {
+    grid-template-columns: minmax(0, 1fr) 390px;
+    align-items: start;
+  }
+}
+
+/* ---------- the stage: a cosy corner, the buddy on a cushion beside the child ---------- */
+.buddy-stage {
+  position: relative;
+  height: clamp(390px, 56dvh, 540px);
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  border: 3px solid #fff;
+  box-shadow: var(--shadow-2);
+  background:
+    radial-gradient(14rem 10rem at 12% 8%, rgba(255, 255, 255, 0.85) 0%, transparent 70%),
+    radial-gradient(18rem 12rem at 96% 96%, #fde7f0 0%, transparent 70%),
+    linear-gradient(180deg, #efe9ff 0%, #f7efff 46%, #fff3e8 74%, #fbe8d8 100%);
+}
+
+@media (min-width: 980px) {
+  .buddy-stage {
+    height: clamp(460px, calc(100dvh - 230px), 660px);
+  }
+}
+
+.buddy-canvas,
+.buddy2d {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.buddy2d__cheeks ellipse {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(var(--puff, 1));
+}
+
+/* ---------- speech bubble ---------- */
+.buddy-bubble {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  right: 12px;
+  max-width: min(54%, 320px);
+  padding: 10px 12px 10px 10px;
+  border-radius: 26px;
+  border: 3px solid #e4dcfb;
+  background: #fff;
+  box-shadow: 0 12px 26px -14px rgba(34, 31, 59, 0.45);
+  transition: border-color var(--dur-2, 0.2s);
+}
+
+/* tail toward the buddy's mouth (down-left) */
+.buddy-bubble::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  bottom: -14px;
+  width: 22px;
+  height: 22px;
+  background: #fff;
+  border-right: 3px solid;
+  border-bottom: 3px solid;
+  border-color: inherit;
+  border-radius: 0 0 6px 0;
+  transform: rotate(35deg) skewX(12deg);
+}
+
+.buddy-bubble__main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.buddy-bubble__pic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+}
+
+.buddy-bubble__word {
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 9.5vw, 3rem);
+  font-weight: 600;
+  line-height: 1.05;
+  color: var(--ink);
+}
+
+.buddy-bubble__hear {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  border: 0;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary-text);
+  cursor: pointer;
+}
+
+.buddy-bubble__hear:hover {
+  background: var(--candy-lilac);
+}
+
+.buddy-bubble__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+
+.buddy-bubble--listening {
+  border-color: var(--candy-lilac);
+}
+
+.buddy-bubble__line--turn {
+  color: var(--candy-lilac-ink);
+}
+
+.buddy-bubble__quiet {
+  display: none;
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  background: var(--candy-lilac-soft);
+}
+
+.buddy-bubble__quiet[data-on="1"] {
+  display: inline-block;
+}
+
+.buddy-ear {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--candy-lilac-soft);
+  color: var(--candy-lilac-ink);
+  animation: buddy-ear 1.4s ease-in-out infinite;
+}
+
+@keyframes buddy-ear {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(199, 181, 255, 0.7);
+  }
+  60% {
+    box-shadow: 0 0 0 9px rgba(199, 181, 255, 0);
+  }
+}
+
+.buddy-bubble--success {
+  border-color: var(--star);
+}
+
+.buddy-bubble__line--yay {
+  color: var(--ok-text);
+}
+
+.buddy-bubble--tryAgain {
+  border-color: var(--candy-lemon);
+}
+
+.buddy-hint-nose {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffd9bd 0%, #fff1e8 70%);
+  color: var(--nasal-text);
+}
+
+/* ---------- the child's two big buttons ---------- */
+.buddy-kid-actions {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 10px;
+}
+
+.buddy-kid-actions .btn {
+  gap: 8px;
+}
+
+/* ---------- adult panel ---------- */
+.buddy-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--r-lg);
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.buddy-panel__title {
+  font-size: var(--fs-h2);
+}
+
+.buddy-panel__sub {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1.5px dashed var(--line);
+  font-size: 1rem;
+  color: var(--ink-2);
+}
+
+.buddy-panel__two {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 520px) {
+  .buddy-panel__two {
+    grid-template-columns: auto 1fr;
+  }
+}
+
+.buddy-panel__note {
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+
+.buddy-seg {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.buddy-seg legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.buddy-seg__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.buddy-seg__btn {
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.buddy-seg__btn[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+
+.buddy-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.buddy-chip {
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: var(--r-pill);
+  border: 1.5px solid var(--line-strong);
+  background: var(--surface-muted);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.buddy-chip:hover {
+  border-color: var(--primary);
+}
+
+.buddy-slider label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.buddy-slider output {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.buddy-slider__track {
+  position: relative;
+}
+
+.buddy-slider input {
+  width: 100%;
+  accent-color: var(--primary);
+}
+
+.buddy-slider__mark {
+  position: absolute;
+  left: var(--mark);
+  top: -2px;
+  bottom: -2px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--ink-3);
+  pointer-events: none;
+}
+
+.buddy-slider__note {
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+
+.buddy-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.buddy-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--primary);
+}
+
+.buddy-readout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 12px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--surface-muted);
+  font-size: var(--fs-xs);
+}
+
+.buddy-readout div {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.buddy-readout dt {
+  color: var(--ink-3);
+}
+
+.buddy-readout dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ---------- legend (for adults) ---------- */
+.buddy-legend {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 14px;
+  list-style: none;
+  border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, 0.75);
+  border: 1.5px solid var(--line);
+  font-size: var(--fs-small);
+  color: var(--ink-2);
+}
+
+.buddy-legend li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.buddy-legend svg {
+  flex: none;
+  overflow: visible;
+}
+
+[data-motion="reduce"] .buddy-ear,
+.buddy-lab.is-reduced .buddy-ear {
+  animation: none;
+  box-shadow: 0 0 0 4px rgba(199, 181, 255, 0.55);
+}
