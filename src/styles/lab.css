@@ -1,0 +1,850 @@
+/* ===================== ห้องแล็บ (#/lab) — adult accuracy-test tool =====================
+   A plain working page for adults: white cards on the lavender paper, the app's fonts and tokens,
+   blue = oral and orange = nasal as everywhere. One column on phones; the recording card beside the
+   source panel from 1024px. Nothing here is shared with the child screens. */
+
+.lab {
+  min-height: 100dvh;
+  padding: var(--sp-4) var(--sp-3) var(--sp-10);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.lab > * {
+  max-width: 1200px;
+  margin-inline: auto;
+}
+
+/* ---------- header + disclaimer ---------- */
+.lab-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+
+.lab-head > .btn {
+  flex: none;
+  white-space: nowrap;
+}
+
+.lab-head__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.lab-head__eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--primary-text);
+  font-family: var(--font-display);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+
+.lab-head__title {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 600;
+  line-height: var(--lh-tight);
+}
+
+.lab-head__sub {
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+}
+
+.lab-disclaimer {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--bw) solid #d6cdfa;
+  border-radius: var(--r-md);
+  background: var(--info-soft);
+  color: #3d2f85;
+  font-weight: 600;
+}
+
+.lab-disclaimer svg {
+  flex: none;
+}
+
+/* ---------- layout ---------- */
+.lab-layout {
+  display: grid;
+  gap: var(--sp-4);
+  align-items: start;
+}
+
+.lab-main,
+.lab-side {
+  display: grid;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .lab {
+    padding: var(--sp-6) var(--sp-6) var(--sp-10);
+  }
+  .lab-head__title {
+    font-size: 1.75rem;
+  }
+  .lab-layout {
+    grid-template-columns: minmax(0, 1fr) 380px;
+    gap: var(--sp-6);
+  }
+  .lab-side {
+    position: sticky;
+    top: var(--sp-4);
+    max-height: calc(100dvh - 2 * var(--sp-4));
+    overflow: auto;
+    border-radius: var(--r-lg);
+  }
+}
+
+/* ---------- cards ---------- */
+.lab-card {
+  display: grid;
+  gap: var(--sp-4);
+  padding: var(--sp-4);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-clay);
+  min-width: 0;
+}
+
+@media (min-width: 600px) {
+  .lab-card {
+    padding: var(--sp-6);
+  }
+}
+
+.lab-card__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  font-family: var(--font-display);
+  font-size: var(--fs-h2);
+  font-weight: 600;
+  line-height: var(--lh-tight);
+}
+
+.lab-card__title--sm {
+  font-size: 1.1rem;
+}
+
+.lab-h3 {
+  margin-top: var(--sp-2);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+
+.lab-muted {
+  color: var(--ink-3);
+  font-size: var(--fs-small);
+}
+
+.lab-howto {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding-left: 1.4rem;
+  color: var(--ink-2);
+  list-style: decimal;
+}
+
+.lab-howto--small {
+  font-size: var(--fs-small);
+}
+
+/* ---------- forms ---------- */
+.lab-form {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.lab-form__row {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+@media (min-width: 480px) {
+  .lab-form__row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 720px) {
+  .lab-form__row--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.lab-num .input {
+  font-variant-numeric: tabular-nums;
+}
+
+.lab-details {
+  border-top: var(--bw) solid var(--line);
+  padding-top: var(--sp-2);
+}
+
+.lab-details > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: var(--fs-small);
+}
+
+/* summary is a flex row, which hides the browser's own marker: draw one */
+.lab-details > summary {
+  list-style: none;
+  gap: var(--sp-2);
+}
+
+.lab-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.lab-details > summary::after {
+  content: "+";
+  margin-left: auto;
+  color: var(--primary-text);
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.lab-details[open] > summary::after {
+  content: "−";
+}
+
+.lab-details[open] > summary {
+  margin-bottom: var(--sp-3);
+}
+
+.lab-sentences {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+@media (min-width: 480px) {
+  .lab-sentences {
+    grid-template-columns: 1fr 1fr;
+  }
+  .lab-sentences > .lab-muted {
+    grid-column: 1 / -1;
+  }
+}
+
+.lab-sentences ol {
+  margin: var(--sp-2) 0 0;
+  padding-left: 1.4rem;
+  list-style: decimal;
+}
+
+/* ---------- step indicator ---------- */
+.lab-take__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.lab-step {
+  color: var(--primary-text);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+
+.lab-fdots,
+.lab-chips {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab-fdots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lab-fdot {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: var(--bw-strong) solid var(--line-strong);
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+
+.lab-fdot.is-done {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+  color: var(--ok-text);
+}
+
+.lab-fdot.is-current {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-ink);
+}
+
+.lab-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lab-chipbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-pill);
+  border: var(--bw-strong) solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.lab-chipbtn--oral.is-done {
+  border-color: var(--oral-tint);
+  background: var(--oral-soft);
+  color: var(--oral-text);
+}
+
+.lab-chipbtn--nasal.is-done {
+  border-color: var(--nasal-tint);
+  background: var(--nasal-soft);
+  color: var(--nasal-text);
+}
+
+.lab-chipbtn.is-low {
+  border-color: #f1d798;
+  background: var(--warn-soft);
+  color: var(--warn-text);
+}
+
+.lab-chipbtn--oral.is-current {
+  border-color: var(--oral);
+  background: var(--oral);
+  color: #fff;
+}
+
+.lab-chipbtn--nasal.is-current {
+  border-color: var(--nasal-text);
+  background: var(--nasal-text);
+  color: #fff;
+}
+
+.lab-chipbtn:disabled {
+  opacity: 0.55;
+}
+
+/* ---------- the sentence ---------- */
+.lab-type {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+
+.lab-type--oral {
+  background: var(--oral-soft);
+  color: var(--oral-text);
+}
+
+.lab-type--nasal {
+  background: var(--nasal-soft);
+  color: var(--nasal-text);
+}
+
+.lab-sentence {
+  padding: var(--sp-5) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--surface-muted);
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 8vw, 3.25rem);
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- live meter ---------- */
+.lab-meter {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--bw) solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.lab-meter__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.lab-meter__label {
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.lab-meter__value {
+  color: var(--nasal-text);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.lab-meter__track {
+  position: relative;
+  height: 14px;
+  border-radius: var(--r-pill);
+  background: var(--oral-soft);
+  overflow: hidden;
+}
+
+.lab-meter__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: var(--r-pill);
+  background: var(--nasal);
+}
+
+.lab-meter__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lab-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: var(--r-pill);
+  background: var(--surface-muted);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.lab-chip--on {
+  background: var(--ok-soft);
+  color: var(--ok-text);
+}
+
+.lab-chip--warn {
+  background: var(--warn-soft);
+  color: var(--warn-text);
+}
+
+.lab-meter__rec {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--primary-text);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.lab-rec-dot {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--primary);
+  animation: lab-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes lab-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+:root[data-motion="reduce"] .lab-rec-dot {
+  animation: none;
+}
+
+/* ---------- actions + messages ---------- */
+.lab-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+
+.lab-actions__main {
+  flex: 1 1 220px;
+}
+
+.lab-live:empty {
+  display: none;
+}
+
+.lab-live {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.lab-note {
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--surface-muted);
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+}
+
+.lab-note--warn {
+  margin-bottom: var(--sp-4);
+  background: var(--warn-soft);
+  color: var(--warn-text);
+  font-weight: 600;
+}
+
+.lab-result {
+  display: grid;
+  gap: 4px;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  border: var(--bw) solid #b9e4d3;
+  background: var(--ok-soft);
+  color: var(--ok-text);
+  font-size: var(--fs-small);
+}
+
+.lab-result--low {
+  border-color: #f1d798;
+  background: var(--warn-soft);
+  color: var(--warn-text);
+}
+
+.lab-fit p {
+  color: var(--ink-2);
+}
+
+/* ---------- summary ---------- */
+.lab-verdict {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border-radius: var(--r-md);
+  border: var(--bw-strong) solid transparent;
+}
+
+.lab-verdict svg {
+  flex: none;
+  margin-top: 4px;
+}
+
+.lab-verdict__title {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: var(--lh-tight);
+}
+
+.lab-verdict__reasons {
+  display: grid;
+  gap: 4px;
+  margin: var(--sp-2) 0 0;
+  padding-left: 1.2rem;
+  list-style: disc;
+}
+
+/* not passed: warm amber, calm — never a loud red */
+.lab-verdict--hold {
+  border-color: #f1d798;
+  background: var(--warn-soft);
+  color: var(--warn-text);
+}
+
+.lab-verdict--hold .lab-verdict__title {
+  color: #6b3f00;
+}
+
+.lab-verdict--demo {
+  border-color: #d6cdfa;
+  background: var(--info-soft);
+  color: #3d2f85;
+}
+
+.lab-verdict--pass {
+  border-color: #b9e4d3;
+  background: var(--ok-soft);
+  color: var(--ok-text);
+}
+
+.lab-demo-flag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  color: #4c3a99;
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.lab-table-wrap {
+  overflow-x: auto;
+}
+
+.lab-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.lab-table th,
+.lab-table td {
+  padding: var(--sp-2) var(--sp-2);
+  border-bottom: var(--bw) solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.lab-table thead th {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+
+.lab-table .is-oral {
+  color: var(--oral-text);
+}
+
+.lab-table .is-nasal {
+  color: var(--nasal-text);
+}
+
+.lab-table tr.is-superseded td {
+  color: var(--ink-3);
+  text-decoration: line-through;
+  text-decoration-color: var(--line-strong);
+}
+
+.lab-table--takes td:nth-child(2) {
+  min-width: 10rem;
+}
+
+/* strip chart: each fitting's two means on one 0–100% line */
+.lab-strip {
+  margin: 0;
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--surface-muted);
+}
+
+.lab-strip__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.lab-strip__key::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.lab-strip__key--oral {
+  color: var(--oral-text);
+}
+
+.lab-strip__key--oral::before {
+  background: var(--oral);
+}
+
+.lab-strip__key--nasal {
+  color: var(--nasal-text);
+}
+
+.lab-strip__key--nasal::before {
+  background: var(--nasal);
+}
+
+.lab-strip__row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.lab-strip__label {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.lab-strip__axis {
+  position: relative;
+  height: 22px;
+  margin: 0 8px;
+  background: linear-gradient(var(--line-strong), var(--line-strong)) center / 100% 2px no-repeat;
+}
+
+.lab-strip__gap {
+  position: absolute;
+  top: 8px;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--line-strong);
+}
+
+.lab-strip__dot {
+  position: absolute;
+  top: 3px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.lab-strip__dot--oral {
+  background: var(--oral);
+}
+
+.lab-strip__dot--nasal {
+  background: var(--nasal);
+}
+
+.lab-strip__scale {
+  position: relative;
+  height: 1.4em;
+  margin: 0 8px;
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* each tick label centred on its own value */
+.lab-strip__scale > span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+}
+
+.lab-strip__scale > span:nth-child(2) {
+  left: 50%;
+}
+
+.lab-strip__scale > span:nth-child(3) {
+  left: 100%;
+}
+
+.lab-export {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.lab-cols h4 {
+  margin: var(--sp-2) 0;
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+
+.lab-cols dl {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+  font-size: var(--fs-xs);
+}
+
+.lab-cols dl > div {
+  display: grid;
+  grid-template-columns: minmax(9rem, auto) 1fr;
+  gap: var(--sp-2);
+}
+
+.lab-cols dd {
+  margin: 0;
+}
+
+.lab-cols code {
+  color: var(--primary-text);
+  font-size: var(--fs-xs);
+}
+
+.lab-clear {
+  padding-top: var(--sp-3);
+  border-top: var(--bw) solid var(--line);
+}
+
+.lab-confirm {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--warn-soft);
+  color: var(--warn-text);
+  font-weight: 600;
+}
+
+/* ---------- side panel ---------- */
+.lab-source p {
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+}
+
+.lab-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+/* ---------- footer ---------- */
+.lab-foot {
+  display: grid;
+  gap: 4px;
+  margin-top: var(--sp-6);
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+}
+
+.lab-foot strong {
+  color: var(--ink-2);
+}

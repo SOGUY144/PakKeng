@@ -18,6 +18,7 @@ import { TowerScreen } from "./screens/TowerScreen";
 import { TrainScreen } from "./screens/TrainScreen";
 import { PlaneScreen } from "./screens/PlaneScreen";
 import { BakeryScreen } from "./screens/BakeryScreen";
+import { LabScreen } from "./screens/LabScreen";
 import { ReportScreen } from "./screens/ReportScreen";
 import { WelcomeScreen } from "./screens/WelcomeScreen";
 
@@ -38,6 +39,7 @@ const TITLES: Record<Route, string> = {
   island: "เกาะของฉัน",
   dashboard: "แดชบอร์ดนักแก้ไขการพูด",
   report: "รายงานรอบฝึก",
+  lab: "ห้องแล็บทดสอบเครื่อง",
 };
 
 /** A game the teacher has not enabled for this child cannot be opened by URL either. */
@@ -104,6 +106,8 @@ function Screen({ route }: { route: Route }) {
       return <DashboardScreen />;
     case "report":
       return <ReportScreen />;
+    case "lab":
+      return <LabScreen />;
   }
 }
 
