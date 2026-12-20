@@ -5,7 +5,7 @@ import { Disclaimer, ViewSwitch } from "../components/Chrome";
 import { GAME_NAME } from "../data/copy";
 import { Icon, type IconName } from "../components/Icon";
 import { showToast } from "../lib/toast";
-import { childSessions, REVIEW_RULES, reviewStatus, weeklyBuckets, type ReviewStatus, type RuleState, type WeekBucket } from "../data/analytics";
+import { childSessions, REVIEW_RULES, reviewStatus, SOURCE_LABEL, weeklyBuckets, type ReviewStatus, type RuleState, type WeekBucket } from "../data/analytics";
 import { CALL_WORDS, callGroupNasal, RESONANCE_LABEL } from "../data/callWords";
 import { fmtDayMonth, fmtDuration, fmtPct, fmtRange, fmtTime } from "../data/format";
 import { PLAN_LIMITS, planToDraft, validatePlan, wordError, type PlanDraft, type PlanErrors } from "../data/plan";
@@ -487,7 +487,7 @@ export function DashboardScreen() {
   const today = dayKey(now.getTime());
   const deviceToday = attemptsOnDay(db, child.id, "device", today);
   const demoToday = attemptsOnDay(db, child.id, "demo", today);
-  const week = lastSevenDays(childSessions(db, child.id), now);
+  const week = lastSevenDays(childSessions(db, child.id, wk.source ?? undefined), now);
 
   const openKidView = () => {
     setActiveChild(child.id);
@@ -574,7 +574,7 @@ export function DashboardScreen() {
               <Icon name="target" size={18} /> แก้แผน
             </button>
           </div>
-          <p className="dash-note">ตัวเลขรวมข้อมูลตัวอย่างกับรอบที่เล่นในเดโม (โหมดสาธิตและอุปกรณ์) ใช้ดูแนวโน้มการฝึกเท่านั้น ไม่ใช้วินิจฉัย</p>
+          <p className="dash-note">{wk.source ? `ตัวเลขและกราฟนี้มาจาก${SOURCE_LABEL[wk.source]} อย่างเดียว ไม่รวมกับแหล่งอื่น` : "ยังไม่มีรอบที่บันทึก"} · ใช้ดูแนวโน้มการฝึกเท่านั้น ไม่ใช้วินิจฉัย</p>
         </header>
 
         {flagRule ? (

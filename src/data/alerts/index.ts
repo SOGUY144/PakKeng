@@ -1,0 +1,150 @@
+import type { Collection } from "../local/collection";
+import { alertsTable, defaultOutbox } from "../local/tables";
+import { ofSource, type DataSource } from "../sources";
+import { SYNC_SOURCES } from "../sync/types";
+import { localDay } from "../weeks";
+import type { AlertKind, AlertRecord, CheckFailure } from "./types";
+
+export * from "./types";
+
+export interface StepBackInput {
+  childId: string;
+  source: DataSource;
+  at: string;
+  deviceId?: string | null;
+  fromStep: string;
+  toStep: string;
+  itemId?: string | null;
+  consecutiveFails: number;
+  sessionId?: string | null;
+  /** Stable id of the event from the lesson flow; otherwise derived from child, time and item. */
+  eventId?: string;
+}
+
+export interface DailyCheckInput {
+  childId: string;
+  source: DataSource;
+  at: string;
+  deviceId?: string | null;
+  reason: CheckFailure;
+  humNasalance?: number | null;
+  papaNasalance?: number | null;
+}
+
+export type RaiseResult = { ok: true; status: "added" | "duplicate"; alert: AlertRecord } | { ok: false; error: string };
+
+export interface AlertQuery {
+  childId?: string;
+  source?: DataSource;
+  kinds?: AlertKind[];
+  /** Inclusive / exclusive bounds on `at`. */
+  from?: Date;
+  to?: Date;
+  unacknowledgedOnly?: boolean;
+}
+
+const REASON_TEXT: Record<CheckFailure, string> = {
+  "not-separated": "ค่า “มมม” กับ “ปาปา” ไม่แยกกันอย่างที่ควร (ลองใส่เครื่องใหม่ หรือวันนี้คัดจมูก)",
+  "no-signal": "ไม่ได้รับสัญญาณจากเครื่อง",
+  "too-quiet": "เสียงเบาเกินไปจนใช้ค่าไม่ได้",
+  other: "เช็กไม่ผ่าน",
+};
+
+const fmt = (v: number | null | undefined) => (typeof v === "number" ? `${Math.round(v)}%` : "—");
+
+export function createAlertLog(deps: { table: Collection<AlertRecord>; onWrite?: (a: AlertRecord) => void; now?: () => Date }) {
+  const now = deps.now ?? (() => new Date());
+  const insert = (a: AlertRecord): RaiseResult => {
+    const existing = deps.table.get(a.id);
+    if (existing) return { ok: true, status: "duplicate", alert: existing };
+    deps.table.insert(a);
+    deps.onWrite?.(a);
+    return { ok: true, status: "added", alert: a };
+  };
+  const when = (iso: string) => {
+    const t = Date.parse(iso);
+    return Number.isFinite(t) ? new Date(t) : null;
+  };
+  return {
+    /** The lesson flow stepped the child back (brief 4.4: three fails in a row). One alert per event. */
+    raiseStepBack(i: StepBackInput): RaiseResult {
+      const at = when(i.at);
+      if (!at || !i.childId || !i.fromStep || !i.toStep) return { ok: false, error: "childId, at, fromStep and toStep are required" };
+      const id = i.eventId ? `al-step-${i.eventId}` : `al-step-${i.source}-${i.childId}-${at.getTime().toString(36)}-${i.itemId ?? "none"}`;
+      return insert({
+        id,
+        childId: i.childId,
+        kind: "step-back",
+        source: i.source,
+        at: at.toISOString(),
+        day: localDay(at),
+        deviceId: i.deviceId ?? null,
+        detail: { fromStep: i.fromStep, toStep: i.toStep, itemId: i.itemId ?? null, consecutiveFails: i.consecutiveFails, sessionId: i.sessionId ?? null },
+        message: `ถอยจากขั้น ${i.fromStep} ไปขั้น ${i.toStep} หลังไม่ผ่าน ${i.consecutiveFails} ครั้งติด${i.itemId ? ` (คำ ${i.itemId})` : ""}`,
+        acknowledgedAt: null,
+      });
+    },
+    /** The daily check failed (brief 4.8). One alert per child, source and local day; a repeat that day is a duplicate. */
+    raiseDailyCheckFailed(i: DailyCheckInput): RaiseResult {
+      const at = when(i.at);
+      if (!at || !i.childId || !REASON_TEXT[i.reason]) return { ok: false, error: "childId, at and a known reason are required" };
+      const day = localDay(at);
+      return insert({
+        id: `al-check-${i.source}-${i.childId}-${day}`,
+        childId: i.childId,
+        kind: "daily-check-failed",
+        source: i.source,
+        at: at.toISOString(),
+        day,
+        deviceId: i.deviceId ?? null,
+        detail: { reason: i.reason, humNasalance: i.humNasalance ?? null, papaNasalance: i.papaNasalance ?? null },
+        message: `เช็กก่อนเล่นไม่ผ่าน: ${REASON_TEXT[i.reason]} · มมม ${fmt(i.humNasalance)} · ปาปา ${fmt(i.papaNasalance)} · ข้อมูลวันนี้ติดป้ายไว้`,
+        acknowledgedAt: null,
+      });
+    },
+    /** Newest first. */
+    list(q: AlertQuery = {}): AlertRecord[] {
+      const from = q.from?.getTime() ?? -Infinity;
+      const to = q.to?.getTime() ?? Infinity;
+      const all = q.source ? ofSource(deps.table.all(), q.source) : deps.table.all().slice();
+      return all
+        .filter((a) => {
+          if (q.childId !== undefined && a.childId !== q.childId) return false;
+          if (q.kinds && !q.kinds.includes(a.kind)) return false;
+          if (q.unacknowledgedOnly && a.acknowledgedAt !== null) return false;
+          const t = Date.parse(a.at);
+          return t >= from && t < to;
+        })
+        .sort((a, b) => b.at.localeCompare(a.at));
+    },
+    /** The therapist has seen it (kept, only marked). */
+    acknowledge(id: string): AlertRecord | undefined {
+      const cur = deps.table.get(id);
+      if (!cur || cur.acknowledgedAt) return cur;
+      const next = deps.table.update(id, (a) => ({ ...a, acknowledgedAt: now().toISOString() }));
+      if (next) deps.onWrite?.(next);
+      return next;
+    },
+  };
+}
+
+export type AlertLog = ReturnType<typeof createAlertLog>;
+
+let log: AlertLog | null = null;
+function defaultLog(): AlertLog {
+  if (!log) {
+    log = createAlertLog({
+      table: alertsTable(),
+      onWrite: (a) => {
+        if (SYNC_SOURCES.includes(a.source)) defaultOutbox().enqueue("alert", a.id);
+      },
+    });
+  }
+  return log;
+}
+
+export const raiseStepBack = (i: StepBackInput) => defaultLog().raiseStepBack(i);
+export const raiseDailyCheckFailed = (i: DailyCheckInput) => defaultLog().raiseDailyCheckFailed(i);
+export const listAlerts = (q?: AlertQuery) => defaultLog().list(q);
+export const acknowledgeAlert = (id: string) => defaultLog().acknowledge(id);
+export const subscribeAlerts = (l: () => void) => alertsTable().subscribe(l);

@@ -108,8 +108,9 @@ export function gameRows(s: Session): ReportRow[] {
 
 /** This child's rounds up to and including `s`, oldest first, at most `n` (this round last). */
 export function trendSessions(all: Session[], s: Session, n = 8): Session[] {
+  // same source only: a device round's trend never shows sample or demo rounds next to it (and the other way round)
   return all
-    .filter((x) => x.childId === s.childId && x.startedAt <= s.startedAt)
+    .filter((x) => x.childId === s.childId && x.source === s.source && x.startedAt <= s.startedAt)
     .sort((a, b) => a.startedAt.localeCompare(b.startedAt))
     .slice(-n);
 }

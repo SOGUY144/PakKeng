@@ -1,0 +1,60 @@
+import type { DataSource } from "../sources";
+
+/**
+ * Alerts for the therapist's dashboard (brief 4.9 "แจ้งเตือนเมื่อน้องถูกถอยด่าน หรือเช็กก่อนเล่นไม่ผ่าน").
+ * Data only: they are raised by the lesson flow / daily check, stored here and listed for a dashboard.
+ * They point at what to look at first; they are not a diagnosis.
+ */
+export type AlertKind = "step-back" | "daily-check-failed";
+
+/** Why the daily 15-second check failed (brief 4.8). */
+export type CheckFailure = "not-separated" | "no-signal" | "too-quiet" | "other";
+
+export interface StepBackDetail {
+  /** Step / level ids of the plan (or of the lesson flow when there is no monthly plan). */
+  fromStep: string;
+  toStep: string;
+  itemId: string | null;
+  /** Fails in a row that triggered the step back (brief 4.4: 3). */
+  consecutiveFails: number;
+  sessionId: string | null;
+}
+
+export interface DailyCheckDetail {
+  reason: CheckFailure;
+  /** Nasalance of the hummed "มมม" and of "ปาปา" (null when not measured). */
+  humNasalance: number | null;
+  papaNasalance: number | null;
+}
+
+export interface AlertRecord {
+  id: string;
+  childId: string;
+  kind: AlertKind;
+  source: DataSource;
+  /** When it happened, and its local calendar day (YYYY-MM-DD). */
+  at: string;
+  day: string;
+  deviceId: string | null;
+  detail: StepBackDetail | DailyCheckDetail;
+  /** Thai, therapist-facing, one line. */
+  message: string;
+  acknowledgedAt: string | null;
+}
+
+const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
+
+export function isAlertRecord(x: unknown): x is AlertRecord {
+  return (
+    isObj(x) &&
+    typeof x.id === "string" &&
+    typeof x.childId === "string" &&
+    (x.kind === "step-back" || x.kind === "daily-check-failed") &&
+    (x.source === "sample" || x.source === "demo" || x.source === "device") &&
+    typeof x.at === "string" &&
+    typeof x.day === "string" &&
+    isObj(x.detail) &&
+    typeof x.message === "string" &&
+    (x.acknowledgedAt === null || typeof x.acknowledgedAt === "string")
+  );
+}
