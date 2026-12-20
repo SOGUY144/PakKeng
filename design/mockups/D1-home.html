@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>D1 · หน้าแรก: จุดนับครั้งที่พูด + แก้แถว “เกมอื่น” (ภาพร่าง)</title>
+    <link rel="stylesheet" href="assets/mock.css" />
+    <style>
+      body {
+        background: radial-gradient(60% 50% at 100% 0%, #fde8f1 0%, transparent 60%), var(--paper);
+      }
+      .home {
+        display: grid;
+        gap: 14px;
+        max-width: 480px;
+        margin: 0 auto;
+        padding: 14px 16px 24px;
+      }
+      .home__top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .mode-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 32px;
+        padding: 0 12px;
+        border-radius: 999px;
+        background: var(--primary-soft);
+        color: var(--primary-text);
+        font-size: var(--fs-xs);
+        font-weight: 600;
+      }
+      .mode-chip::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--primary);
+      }
+      .teacher-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 44px;
+        padding: 0 4px;
+        color: var(--ink-2);
+        font-size: var(--fs-small);
+        font-weight: 600;
+      }
+      .hello {
+        display: grid;
+        grid-template-columns: 64px minmax(0, 1fr);
+        align-items: center;
+        gap: 12px;
+      }
+      .hello__face {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: var(--candy-mint-soft);
+        overflow: hidden;
+      }
+      .hello__face img {
+        width: 100%;
+        transform: translateY(4px) scale(1.15);
+      }
+      .hello h1 {
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 1.6rem;
+        line-height: 1.25;
+      }
+      .hello__chips {
+        display: flex;
+        gap: 8px;
+        margin-top: 4px;
+      }
+      .chip-star {
+        background: var(--candy-lemon);
+        color: var(--candy-lemon-ink);
+        font-family: var(--font-display);
+      }
+      .chip-days {
+        background: var(--candy-mint-soft);
+        color: var(--candy-mint-ink);
+        font-family: var(--font-display);
+      }
+
+      /* ===== การ์ด "วันนี้": จุดนับครั้งที่พูด แถวละหนึ่งรอบ (ไม่มีนาที) ===== */
+      .today {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 64px;
+        gap: 10px 12px;
+        align-items: center;
+        padding: 16px 16px 18px 18px;
+        border-radius: var(--r-lg);
+        background: var(--primary);
+        color: #fff;
+        box-shadow: 0 6px 0 var(--primary-deep), 0 16px 30px -14px rgba(76, 45, 191, 0.7);
+      }
+      .today__head {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+      }
+      .today__head h2 {
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 1.35rem;
+      }
+      .today__count {
+        font-size: var(--fs-xs);
+        opacity: 0.85;
+      }
+      .rounds {
+        display: grid;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .round {
+        display: grid;
+        grid-template-columns: 26px minmax(0, 1fr) 22px;
+        align-items: center;
+        gap: 8px;
+      }
+      .round__no {
+        display: grid;
+        place-items: center;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.18);
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 0.8rem;
+      }
+      .round.is-now .round__no {
+        background: #fff;
+        color: var(--primary-text);
+      }
+      .dots {
+        display: flex;
+        justify-content: space-between;
+        gap: 4px;
+      }
+      .dot {
+        width: 20px;
+        height: 20px;
+        flex: none;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.2);
+        box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.28);
+      }
+      .dot.on {
+        background: #fff;
+        box-shadow: inset 0 -3px 0 rgba(108, 75, 244, 0.18), 0 2px 0 rgba(34, 31, 59, 0.15);
+      }
+      .dot.next {
+        box-shadow: inset 0 0 0 3px #fff;
+        animation: dotPulse 1.4s var(--ease-out) infinite;
+      }
+      @keyframes dotPulse {
+        50% {
+          box-shadow: inset 0 0 0 3px #fff, 0 0 0 4px rgba(255, 255, 255, 0.25);
+        }
+      }
+      .round__end {
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        color: rgba(255, 255, 255, 0.35);
+      }
+      .round.is-done .round__end {
+        color: var(--star);
+      }
+      .today__chest {
+        grid-row: 2;
+        grid-column: 2;
+        width: 64px;
+        filter: drop-shadow(0 6px 8px rgba(34, 31, 59, 0.3));
+      }
+
+      /* ===== เส้นทางวันนี้ (คงแบบเดิม) ===== */
+      .trail {
+        position: relative;
+        height: 500px;
+        border-radius: var(--r-lg);
+      }
+      .trail svg.road {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .node {
+        position: absolute;
+        display: grid;
+        justify-items: center;
+        gap: 4px;
+        transform: translateX(-50%);
+        color: var(--ink-2);
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 0.9rem;
+      }
+      .node__btn {
+        display: grid;
+        place-items: center;
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: var(--surface-sunken);
+        color: var(--ink-3);
+        box-shadow: 0 5px 0 #d6d1ea;
+      }
+      .node--mic .node__btn {
+        width: 56px;
+        height: 56px;
+        background: var(--surface);
+        color: var(--primary-text);
+        box-shadow: var(--shadow-clay);
+      }
+      .node--now .node__btn {
+        width: 92px;
+        height: 92px;
+        background: var(--primary);
+        color: #fff;
+        box-shadow: 0 6px 0 var(--primary-deep), 0 0 0 12px rgba(108, 75, 244, 0.12);
+      }
+      .node--now {
+        color: var(--primary-text);
+      }
+      .node__tag {
+        position: absolute;
+        top: -34px;
+        padding: 2px 12px;
+        border-radius: 12px;
+        background: var(--surface);
+        color: var(--primary-text);
+        box-shadow: var(--shadow-1);
+        white-space: nowrap;
+      }
+      .node--chest .node__btn {
+        background: var(--surface);
+        box-shadow: var(--shadow-clay);
+      }
+      .node--chest img {
+        width: 56px;
+      }
+      .trail__bunny {
+        position: absolute;
+        left: 8%;
+        top: 120px;
+        width: 108px;
+      }
+
+      /* ===== คอลัมน์เลือกเกม (จอกว้าง) ===== */
+      .choose {
+        display: none;
+      }
+      .foot {
+        display: grid;
+        gap: 4px;
+        padding-top: 12px;
+        border-top: 1px dashed var(--line-strong);
+        color: var(--ink-3);
+        font-size: var(--fs-xs);
+        line-height: 1.5;
+      }
+      .foot b {
+        color: var(--ink-2);
+      }
+      .foot a {
+        color: var(--ink-2);
+        font-weight: 600;
+      }
+
+      @media (min-width: 900px) and (orientation: landscape) {
+        .home {
+          max-width: none;
+          height: 100vh;
+          grid-template-columns: clamp(320px, 28vw, 410px) minmax(0, 1fr);
+          grid-template-rows: auto auto minmax(0, 1fr) auto;
+          column-gap: clamp(24px, 4vw, 90px);
+          row-gap: 12px;
+          padding: 18px 32px 14px;
+        }
+        .hello {
+          grid-column: 1;
+          grid-row: 1;
+        }
+        .today {
+          grid-column: 1;
+          grid-row: 2;
+        }
+        .trail {
+          grid-column: 1;
+          grid-row: 3;
+          height: auto;
+          min-height: 420px;
+          background: rgba(255, 255, 255, 0.55);
+        }
+        .home__top {
+          grid-column: 2;
+          grid-row: 1;
+        }
+        .choose {
+          grid-column: 2;
+          grid-row: 2 / span 2;
+          display: grid;
+          grid-template-rows: auto minmax(0, 1fr) auto auto;
+          align-content: start;
+          gap: clamp(10px, 1.6vh, 18px);
+          min-height: 0;
+        }
+        .foot {
+          grid-column: 1 / -1;
+          grid-row: 4;
+          grid-template-columns: 1fr auto;
+          column-gap: 24px;
+        }
+        .foot .right {
+          text-align: right;
+        }
+      }
+      .choose h2 {
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 1.6rem;
+      }
+      .plays {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: clamp(12px, 1.2vw, 20px);
+        align-content: center;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .play-card {
+        position: relative;
+        display: grid;
+        grid-template-rows: auto auto;
+        gap: 8px;
+        padding: 10px 10px 14px;
+        border-radius: 26px;
+        background: var(--bg);
+        color: var(--ink2, var(--ink));
+        box-shadow: var(--shadow-clay), inset 0 -5px 0 rgba(34, 31, 59, 0.06);
+        text-align: center;
+      }
+      .play-card__pic {
+        aspect-ratio: 360 / 252;
+        min-height: 0;
+        border-radius: 18px;
+        overflow: hidden;
+        background: #fff;
+      }
+      .play-card__pic img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: 50% 60%;
+      }
+      .play-card__verb {
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: clamp(1.05rem, 0.7rem + 0.6vw, 1.45rem);
+        line-height: 1.3;
+      }
+      .new-badge {
+        position: absolute;
+        left: 14px;
+        top: -8px;
+        z-index: 1;
+        padding: 0 10px;
+        border-radius: 10px;
+        background: var(--candy-lemon);
+        color: var(--candy-lemon-ink);
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 0.75rem;
+        line-height: 1.8;
+      }
+      .rename-flag {
+        position: absolute;
+        right: 10px;
+        top: -10px;
+        z-index: 1;
+        padding: 0 8px;
+        border-radius: 10px;
+        background: var(--ink);
+        color: #fff;
+        font-size: 0.7rem;
+        font-weight: 600;
+        line-height: 1.9;
+      }
+
+      /* ===== แก้แถว "เกมอื่น": การ์ดเล็กแบบรูปบน คำล่าง (container query) ===== */
+      .more h3 {
+        margin-bottom: 6px;
+        color: var(--ink-2);
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 1.05rem;
+      }
+      .minis {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 10px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .minis li {
+        container-type: inline-size;
+      }
+      .mini {
+        display: grid;
+        grid-template-columns: 56px minmax(0, 1fr);
+        align-items: center;
+        gap: 8px;
+        height: 100%;
+        min-height: 68px;
+        padding: 6px 10px 6px 6px;
+        border-radius: 20px;
+        background: var(--bg);
+        color: var(--ink2, var(--ink));
+        box-shadow: var(--shadow-clay);
+      }
+      .mini__pic {
+        aspect-ratio: 1;
+        border-radius: 14px;
+        overflow: hidden;
+        background: #fff;
+      }
+      .mini__pic img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .mini__verb {
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 0.95rem;
+        line-height: 1.25;
+      }
+      /* ถ้าการ์ดแคบกว่า 150px (คอม 1200–1380px): รูปอยู่บน คำอยู่ล่าง ไม่เกิน 2 บรรทัด ไม่ล้น */
+      @container (max-width: 150px) {
+        .mini {
+          grid-template-columns: none;
+          grid-template-rows: auto auto;
+          justify-items: stretch;
+          gap: 4px;
+          padding: 6px 6px 8px;
+          text-align: center;
+        }
+        .mini__pic {
+          aspect-ratio: 16 / 10;
+        }
+        .mini__verb {
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+          font-size: 0.85rem;
+          overflow-wrap: anywhere;
+        }
+      }
+      .extras {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      .extra {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 72px;
+        padding: 10px 16px;
+        border-radius: 20px;
+        background: var(--surface);
+        box-shadow: var(--shadow-1);
+      }
+      .extra b {
+        display: block;
+        font-family: var(--font-display);
+        font-weight: 600;
+      }
+      .extra small {
+        color: var(--ink-3);
+        font-size: var(--fs-xs);
+      }
+      .extra img {
+        width: 48px;
+      }
+      .callout {
+        outline: 3px dashed var(--primary);
+        outline-offset: 6px;
+      }
+      .clean .callout {
+        outline: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="home">
+      <div class="home__top">
+        <span class="mode-chip">โหมดสาธิต</span>
+        <span class="teacher-link"><i data-icon="user" data-size="18"></i>สำหรับครู</span>
+      </div>
+
+      <header class="hello">
+        <span class="hello__face"><img src="assets/avatar-bunny.webp" alt="" /></span>
+        <div>
+          <h1>สวัสดีจ้า!</h1>
+          <div class="hello__chips">
+            <span class="chip chip-star"><i data-icon="star" data-size="16"></i>48</span>
+            <span class="chip chip-days"><i data-icon="flag" data-size="16"></i>ฝึก 6/7 วัน</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- เดิม: "วันนี้ 0 / 3 รอบ · เวลาฝึกที่บันทึก 0 นาที · ครูตั้งไว้ 10 นาที (3 รอบ)" -->
+      <section class="today callout" aria-label="วันนี้พูดไปแล้ว 11 จาก 24 ครั้ง">
+        <div class="today__head">
+          <h2>วันนี้</h2>
+          <span class="today__count">พูดแล้ว 11 / 24 ครั้ง</span>
+        </div>
+        <ol class="rounds">
+          <li class="round is-done">
+            <span class="round__no">1</span>
+            <span class="dots"><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i></span>
+            <span class="round__end" data-icon="star" data-size="20"></span>
+          </li>
+          <li class="round is-now">
+            <span class="round__no">2</span>
+            <span class="dots"><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot next"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i></span>
+            <span class="round__end" data-icon="star" data-size="20"></span>
+          </li>
+          <li class="round">
+            <span class="round__no">3</span>
+            <span class="dots"><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i></span>
+            <span class="round__end" data-icon="star" data-size="20"></span>
+          </li>
+        </ol>
+        <img class="today__chest" src="assets/chest-closed.webp" alt="หีบรางวัลเมื่อพูดครบวันนี้" />
+      </section>
+
+      <section class="trail" aria-label="เส้นทางวันนี้">
+        <svg class="road" viewBox="0 0 400 470" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M210 40 C 210 90, 250 110, 250 170 S 290 260, 270 300 S 230 360, 230 400" fill="none" stroke="#ddd4fb" stroke-width="16" stroke-linecap="round" />
+          <path d="M210 40 C 210 90, 250 110, 250 170" fill="none" stroke="#b9a7f8" stroke-width="16" stroke-linecap="round" />
+        </svg>
+        <img class="trail__bunny" src="assets/hero-bunny.webp" alt="" />
+        <div class="node node--mic" style="left: 52%; top: 1%"><span class="node__btn" data-icon="mic" data-size="26"></span>เช็กเครื่อง</div>
+        <div class="node" style="left: 62%; top: 21%; color: var(--ok-text)"><span class="node__btn" style="background: var(--candy-mint); color: var(--candy-mint-ink); box-shadow: 0 5px 0 #5fc48e" data-icon="check" data-size="28"></span>รอบ 1</div>
+        <div class="node node--now" style="left: 68%; top: 49%"><span class="node__tag">ต่อเลย!</span><span class="node__btn" data-icon="play" data-size="38"></span>รอบ 2</div>
+        <div class="node" style="left: 55%; top: 79%"><span class="node__btn" data-icon="lock" data-size="22"></span>รอบ 3</div>
+      </section>
+
+      <section class="choose" aria-label="เลือกเกม">
+        <h2>รอบนี้เล่นอะไรดี?</h2>
+        <ul class="plays">
+          <li><span class="play-card" style="--bg: var(--candy-lilac-soft); --ink2: var(--candy-lilac-ink)"><span class="new-badge">ใหม่</span><span class="play-card__pic"><img src="assets/thumb-tower.webp" alt="" /></span><span class="play-card__verb">ปีนหอคอย</span></span></li>
+          <li><span class="play-card callout" style="--bg: #c9f0dd; --ink2: var(--candy-mint-ink)"><span class="new-badge">ใหม่</span><span class="rename-flag">ชื่อใหม่</span><span class="play-card__pic"><img src="assets/thumb-plane-crop.png" alt="" /></span><span class="play-card__verb">บินพาเมฆยิ้ม</span></span></li>
+          <li><span class="play-card" style="--bg: #ffd3d8; --ink2: var(--candy-pink-ink)"><span class="new-badge">ใหม่</span><span class="play-card__pic"><img src="assets/thumb-bakery-crop.png" alt="" /></span><span class="play-card__verb">ทำขนมให้เพื่อน</span></span></li>
+        </ul>
+        <div class="more">
+          <h3>เกมอื่น</h3>
+          <ul class="minis callout">
+            <li><span class="mini" style="--bg: #f3e4c4"><span class="mini__pic"><img src="assets/thumb-train.webp" alt="" /></span><span class="mini__verb">ส่งของด้วยรถไฟ</span></span></li>
+            <li><span class="mini" style="--bg: var(--candy-lime); --ink2: var(--candy-lime-ink)"><span class="mini__pic"><img src="assets/thumb-kick.webp" alt="" /></span><span class="mini__verb">ยิงจุดโทษ</span></span></li>
+            <li><span class="mini" style="--bg: var(--candy-mint); --ink2: var(--candy-mint-ink)"><span class="mini__pic"><img src="assets/thumb-frog.webp" alt="" /></span><span class="mini__verb">เรียกเพื่อน</span></span></li>
+            <li><span class="mini" style="--bg: var(--candy-pink); --ink2: var(--candy-pink-ink)"><span class="mini__pic"><img src="assets/thumb-balloon.webp" alt="" /></span><span class="mini__verb">พาบอลลูนไปส่ง</span></span></li>
+            <li><span class="mini" style="--bg: var(--candy-lemon); --ink2: var(--candy-lemon-ink)"><span class="mini__pic"><img src="assets/thumb-runner.webp" alt="" /></span><span class="mini__verb">เลือกทางวิ่ง</span></span></li>
+            <li><span class="mini" style="--bg: var(--candy-lilac); --ink2: var(--candy-lilac-ink)"><span class="mini__pic"><img src="assets/door-flower.webp" alt="" style="object-position: 50% 30%" /></span><span class="mini__verb">เปิดประตู</span></span></li>
+          </ul>
+        </div>
+        <div class="extras">
+          <span class="extra"><span><b>ของสะสม</b><small>อีก 12 ดาว ได้ผ้าพันคอ</small></span></span>
+          <span class="extra"><img src="assets/hero-dog.webp" alt="" /><span><b>เกาะของฉัน</b><small>เลือกสัตว์เลี้ยงตัวแรกได้เลย</small></span></span>
+        </div>
+      </section>
+
+      <!-- ข้อความกำกับ: แถวผู้ใหญ่ท้ายหน้า ใช้ข้อความตามที่กำหนดทุกตัวอักษร -->
+      <footer class="foot callout">
+        <span>รหัสเด็ก C-014 · เป้าวันนี้ 24 ครั้ง (หมอตั้ง) · เวลาและรายละเอียดอยู่หน้า “สำหรับครู”</span>
+        <span class="right"><b>ต้นแบบเพื่อการวิจัย ไม่ใช่เพื่อการวินิจฉัยหรือรักษา</b> · เครื่องมือฝึกเสริมที่บ้าน ภายใต้คำแนะนำของนักแก้ไขการพูด · <a href="#">หลักการทำงานของเครื่อง</a></span>
+      </footer>
+    </main>
+    <script src="assets/mock.js"></script>
+  </body>
+</html>

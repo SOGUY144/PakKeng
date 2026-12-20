@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>D2 · Dashboard: แท็บบนมือถือ + ที่วางข้อความกำกับ (ภาพร่าง)</title>
+    <link rel="stylesheet" href="assets/mock.css" />
+    <style>
+      body {
+        background: var(--surface);
+      }
+      .dash {
+        display: grid;
+      }
+      .side {
+        display: grid;
+        gap: 12px;
+        padding: 18px 16px 16px;
+        border-bottom: 1px solid var(--line);
+        background: var(--surface);
+      }
+      .brand {
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 1.5rem;
+        color: var(--primary-text);
+        line-height: 1.2;
+      }
+      .brand small {
+        display: block;
+        color: var(--ink-2);
+        font-family: var(--font-sans);
+        font-size: var(--fs-small);
+        font-weight: 400;
+      }
+      .viewswitch {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        font-size: var(--fs-xs);
+        color: var(--ink-3);
+      }
+      .viewswitch span.pill {
+        display: inline-flex;
+        align-items: center;
+        min-height: 36px;
+        padding: 0 14px;
+        border: 1.5px solid var(--line-strong);
+        border-radius: 999px;
+        color: var(--ink);
+        font-weight: 600;
+        font-size: var(--fs-small);
+      }
+      .viewswitch span.pill.on {
+        border-color: var(--primary);
+        background: var(--primary);
+        color: #fff;
+      }
+      .kids {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(150px, calc((100% - 16px) / 2.2));
+        gap: 8px;
+        overflow: hidden;
+      }
+      .kid-tile {
+        display: grid;
+        grid-template-columns: 36px minmax(0, 1fr);
+        gap: 2px 8px;
+        padding: 10px 12px;
+        border: 2px solid var(--line);
+        border-radius: 16px;
+        font-size: var(--fs-xs);
+      }
+      .kid-tile.on {
+        border-color: var(--primary);
+        background: var(--primary-soft);
+      }
+      .kid-tile img {
+        grid-row: span 2;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: var(--candy-mint-soft);
+      }
+      .kid-tile b {
+        font-family: var(--font-display);
+        font-size: 1.05rem;
+      }
+      .main {
+        display: grid;
+        gap: 14px;
+        padding: 16px;
+        background: var(--paper);
+      }
+      .child-head {
+        display: grid;
+        grid-template-columns: 64px minmax(0, 1fr);
+        align-items: center;
+        gap: 12px;
+      }
+      .child-head img {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: var(--candy-mint-soft);
+        box-shadow: 0 0 0 4px #fff;
+      }
+      .child-head h1 {
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 2rem;
+        line-height: 1.1;
+      }
+      .head-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      /* ข้อความกำกับ: แถบข้อมูลใต้ชื่อเด็ก ทุกหน้าในฝั่งหมอ ข้อความตรงตามที่กำหนด */
+      .notice {
+        display: grid;
+        grid-template-columns: 20px minmax(0, 1fr);
+        gap: 8px;
+        padding: 10px 12px;
+        border-radius: 14px;
+        background: var(--info-soft);
+        color: var(--ink-2);
+        font-size: var(--fs-xs);
+        line-height: 1.5;
+      }
+      .notice b {
+        color: var(--ink);
+      }
+
+      /* ===== แท็บแบบใหม่บนมือถือ: แถบเดียว 4 ช่องเท่ากัน ไอคอนบน คำสั้นล่าง ติดด้านบนเวลาเลื่อน ===== */
+      .tabs {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 4px;
+        padding: 4px;
+        border-radius: 18px;
+        background: var(--surface-sunken);
+        box-shadow: 0 0 0 6px var(--paper);
+      }
+      .tab {
+        display: grid;
+        justify-items: center;
+        align-content: center;
+        gap: 2px;
+        min-height: 56px;
+        padding: 4px 2px;
+        border: 0;
+        border-radius: 14px;
+        background: transparent;
+        color: var(--ink-2);
+        font-family: var(--font-sans);
+        font-weight: 600;
+        font-size: 0.82rem;
+        line-height: 1.2;
+        white-space: nowrap;
+      }
+      .tab[aria-selected="true"] {
+        background: var(--surface);
+        color: var(--primary-text);
+        box-shadow: var(--shadow-1), inset 0 -3px 0 var(--primary);
+      }
+      .card {
+        display: grid;
+        gap: 12px;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        background: var(--surface);
+      }
+      .card h2 {
+        font-size: 0.95rem;
+        font-weight: 700;
+      }
+      .week {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 6px;
+        text-align: center;
+        font-size: var(--fs-xs);
+        color: var(--ink-3);
+      }
+      .week span {
+        display: grid;
+        place-items: center;
+        aspect-ratio: 1;
+        border-radius: 12px;
+        background: var(--candy-mint);
+        color: var(--candy-mint-ink);
+      }
+      .week span.today {
+        background: #fff;
+        box-shadow: inset 0 0 0 2px var(--primary);
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--line);
+      }
+      .stats small {
+        display: block;
+        color: var(--ink-3);
+        font-size: var(--fs-xs);
+        font-weight: 600;
+      }
+      .stats b {
+        font-family: var(--font-display);
+        font-size: 1.8rem;
+        line-height: 1.2;
+      }
+      .stats b span {
+        font-family: var(--font-sans);
+        font-size: 0.85rem;
+        font-weight: 400;
+        color: var(--ink-2);
+      }
+      .callout {
+        outline: 3px dashed var(--primary);
+        outline-offset: 5px;
+      }
+      .clean .callout {
+        outline: none;
+      }
+
+      /* ===== คอม: แท็บแบบเส้นใต้เหมือนเดิม (ใช้ได้ดีอยู่แล้ว) ===== */
+      @media (min-width: 1024px) {
+        .dash {
+          grid-template-columns: 280px minmax(0, 1fr);
+          min-height: 100vh;
+        }
+        .side {
+          align-content: start;
+          border-right: 1px solid var(--line);
+          border-bottom: 0;
+          padding: 24px 16px;
+        }
+        .kids {
+          grid-auto-flow: row;
+          grid-auto-columns: auto;
+        }
+        .main {
+          align-content: start;
+          gap: 18px;
+          padding: 22px 40px;
+        }
+        .child-head {
+          grid-template-columns: 80px minmax(0, 1fr) auto;
+        }
+        .child-head img {
+          width: 80px;
+          height: 80px;
+        }
+        .child-head h1 {
+          font-size: 2.4rem;
+        }
+        .head-actions {
+          grid-column: 3;
+          grid-row: 1;
+          display: flex;
+        }
+        .tabs {
+          display: flex;
+          gap: 28px;
+          padding: 0;
+          border-radius: 0;
+          background: none;
+          box-shadow: inset 0 -1px 0 var(--line-strong);
+        }
+        .tab {
+          display: inline-flex;
+          gap: 8px;
+          min-height: 48px;
+          padding: 0 2px;
+          border-radius: 0;
+          font-size: 1rem;
+        }
+        .tab[aria-selected="true"] {
+          background: none;
+          box-shadow: inset 0 -3px 0 var(--primary);
+        }
+        .cards {
+          display: grid;
+          grid-template-columns: 1.6fr 1fr 1fr;
+          gap: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="dash">
+      <aside class="side">
+        <p class="brand">ปากเก่ง<small>สำหรับนักแก้ไขการพูด</small></p>
+        <div class="viewswitch">ต้นแบบเดโม · มุมมอง <span class="pill">ฝั่งเด็ก</span><span class="pill on">นักแก้ไขการพูด</span></div>
+        <div class="kids">
+          <span class="kid-tile on"><img src="assets/avatar-bunny.webp" alt="" /><b>C-014</b><span style="color: var(--ok-text)">ไม่มีแจ้งเตือน</span></span>
+          <span class="kid-tile"><img src="assets/avatar-bunny.webp" alt="" /><b>C-021</b><span style="color: var(--warn-text)">ควรทบทวน</span></span>
+          <span class="kid-tile"><img src="assets/avatar-bunny.webp" alt="" /><b>C-009</b><span>ข้อมูลยังไม่พอ</span></span>
+        </div>
+      </aside>
+      <main class="main">
+        <header class="child-head">
+          <img src="assets/avatar-bunny.webp" alt="" />
+          <div>
+            <h1>C-014</h1>
+            <span class="chip chip--ok">ไม่มีแจ้งเตือน</span>
+          </div>
+          <div class="head-actions">
+            <span class="btn btn--secondary">เปิดหน้าเด็ก</span>
+            <span class="btn btn--primary">แก้แผน</span>
+          </div>
+        </header>
+        <p class="notice callout"><i data-icon="info" data-size="18"></i><span><b>ต้นแบบเพื่อการวิจัย ไม่ใช่เพื่อการวินิจฉัยหรือรักษา</b> · ตัวเลขรวมข้อมูลตัวอย่าง ใช้ดูแนวโน้มการฝึกเท่านั้น</span></p>
+        <nav class="tabs callout" role="tablist" aria-label="ข้อมูลของ C-014">
+          <button class="tab" role="tab" aria-selected="true" type="button"><i data-icon="chart" data-size="20"></i>ภาพรวม</button>
+          <button class="tab" role="tab" aria-selected="false" type="button"><i data-icon="clock" data-size="20"></i>ประวัติ</button>
+          <button class="tab" role="tab" aria-selected="false" type="button"><i data-icon="target" data-size="20"></i>แผนฝึก</button>
+          <button class="tab" role="tab" aria-selected="false" type="button"><i data-icon="save" data-size="20"></i>เครื่อง</button>
+        </nav>
+        <div class="cards">
+          <section class="card">
+            <h2>การฝึก 7 วันล่าสุด</h2>
+            <div class="week">
+              <div>จ<span data-icon="check" data-size="16"></span></div>
+              <div>อ<span data-icon="check" data-size="16"></span></div>
+              <div>พ<span data-icon="check" data-size="16"></span></div>
+              <div>พฤ<span data-icon="check" data-size="16"></span></div>
+              <div>ศ<span data-icon="check" data-size="16"></span></div>
+              <div>ส<span data-icon="check" data-size="16"></span></div>
+              <div style="color: var(--primary-text); font-weight: 600">วันนี้<span class="today"></span></div>
+            </div>
+            <div class="stats">
+              <div><small>วันที่ฝึก</small><b>6 <span>จาก 7 วัน</span></b></div>
+              <div><small>ครั้งที่พูด (สัปดาห์นี้)</small><b>139 <span>ครั้ง</span></b></div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+    <script src="assets/mock.js"></script>
+  </body>
+</html>

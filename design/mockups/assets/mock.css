@@ -1,0 +1,997 @@
+/*
+ * ปากเก่ง · ชุดภาพร่าง (mockup) สำหรับให้ปาล์มอนุมัติ — ไม่ใช่โค้ดจริงของแอป
+ * ใช้ token ของจริงจาก src/styles/tokens.css และฟอนต์ของจริง (Mitr / Noto Sans Thai)
+ * ฟอนต์: ลองจาก node_modules/@fontsource ก่อน ถ้าไม่มีใช้ไฟล์ที่อยู่ใน public/how-it-works/fonts (อยู่ใน git)
+ */
+@import url("../../../src/styles/tokens.css");
+
+@font-face {
+  font-family: "Mitr";
+  font-weight: 500;
+  font-display: block;
+  src: url("../../../node_modules/@fontsource/mitr/files/mitr-thai-500-normal.woff2") format("woff2"),
+    url("../../../public/how-it-works/fonts/mitr-thai-600-normal.woff2") format("woff2");
+  unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC;
+}
+@font-face {
+  font-family: "Mitr";
+  font-weight: 500;
+  font-display: block;
+  src: url("../../../node_modules/@fontsource/mitr/files/mitr-latin-500-normal.woff2") format("woff2"),
+    url("../../../public/how-it-works/fonts/mitr-latin-600-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-2199, U+2212;
+}
+@font-face {
+  font-family: "Mitr";
+  font-weight: 600;
+  font-display: block;
+  src: url("../../../public/how-it-works/fonts/mitr-thai-600-normal.woff2") format("woff2");
+  unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC;
+}
+@font-face {
+  font-family: "Mitr";
+  font-weight: 600;
+  font-display: block;
+  src: url("../../../public/how-it-works/fonts/mitr-latin-600-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-2199, U+2212;
+}
+@font-face {
+  font-family: "Noto Sans Thai";
+  font-weight: 400;
+  font-display: block;
+  src: url("../../../public/how-it-works/fonts/noto-sans-thai-thai-400-normal.woff2") format("woff2");
+  unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC;
+}
+@font-face {
+  font-family: "Noto Sans Thai";
+  font-weight: 400;
+  font-display: block;
+  src: url("../../../public/how-it-works/fonts/noto-sans-thai-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-2199, U+2212;
+}
+@font-face {
+  font-family: "Noto Sans Thai";
+  font-weight: 600;
+  font-display: block;
+  src: url("../../../public/how-it-works/fonts/noto-sans-thai-thai-600-normal.woff2") format("woff2");
+  unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC;
+}
+@font-face {
+  font-family: "Noto Sans Thai";
+  font-weight: 600;
+  font-display: block;
+  src: url("../../../public/how-it-works/fonts/noto-sans-thai-latin-600-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-2199, U+2212;
+}
+@font-face {
+  font-family: "Noto Sans Thai";
+  font-weight: 700;
+  font-display: block;
+  src: url("../../../public/how-it-works/fonts/noto-sans-thai-thai-700-normal.woff2") format("woff2");
+  unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC;
+}
+@font-face {
+  font-family: "Noto Sans Thai";
+  font-weight: 700;
+  font-display: block;
+  src: url("../../../public/how-it-works/fonts/noto-sans-thai-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-2199, U+2212;
+}
+
+/* ข้อเสนอ token ใหม่ (ยังไม่อยู่ใน tokens.css): สีลมสำหรับภาพที่เด็กเห็น — อ่อนลงจากความหมายเดิม ปาก=น้ำเงิน จมูก=ส้ม */
+:root {
+  --air-mouth: #dbe6ff;
+  --air-mouth-line: #7ea4fb;
+  --air-nose: #fde1cf;
+  --air-nose-line: #f0a070;
+  --adult-zone: #f7f7fb;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+figure {
+  margin: 0;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- ปุ่ม (ตามของเดิมใน base.css) ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: var(--tap);
+  padding: 0 var(--sp-6);
+  border-radius: var(--r-pill);
+  border: var(--bw-strong) solid transparent;
+  background: none;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--fs-body);
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.btn svg {
+  flex: none;
+}
+.btn--primary {
+  background: var(--primary);
+  color: var(--primary-ink);
+  box-shadow: 0 5px 0 var(--primary-deep), 0 14px 24px -12px rgba(76, 45, 191, 0.7);
+}
+.btn--secondary {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--surface);
+  box-shadow: var(--shadow-clay);
+}
+.btn--ghost {
+  color: var(--ink-2);
+  padding: 0 var(--sp-3);
+}
+.btn--lg {
+  min-height: var(--tap-lg);
+  font-size: 1.2rem;
+}
+.btn--block {
+  width: 100%;
+}
+/* ปุ่มฝั่งผู้ใหญ่: ฟอนต์อ่าน ไม่ใช่ฟอนต์ของเล่น ไม่มีขอบล่างแบบของเล่น */
+.btn--adult {
+  min-height: 48px;
+  padding: 0 var(--sp-4);
+  border: 1.5px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.btn--adult-primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+
+.round-btn {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-clay);
+}
+.round-btn--lg {
+  width: 64px;
+  height: 64px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 2px 12px;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.chip--demo {
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+.chip--ok {
+  background: var(--ok-soft);
+  color: var(--ok-text);
+}
+.chip--warn {
+  background: var(--warn-soft);
+  color: var(--warn-text);
+}
+.chip--star {
+  background: var(--candy-lemon-soft);
+  color: var(--candy-lemon-ink);
+}
+
+/* ---------- เฟรมหน้าจอเด็ก (เต็มจอเหมือนเกม) ---------- */
+.kid {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100vh;
+  overflow: hidden;
+  background: radial-gradient(120% 60% at 50% 0%, var(--sky-top) 0%, transparent 70%),
+    linear-gradient(180deg, #efe9ff 0%, var(--sky-bottom) 100%);
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px 6px;
+  z-index: 3;
+}
+
+/* แถบความคืบหน้า: นับ "ครั้งที่พูด" ในชุดนี้ ไม่ใช่ดาวหรือนาที — ลองพูดแล้วไม่ผ่านก็เต็มหนึ่งช่องเหมือนกัน */
+.progress {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.progress__track {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--n, 8), minmax(0, 1fr));
+  gap: 4px;
+  height: 30px;
+  margin-right: -12px;
+  padding: 5px 18px 5px 5px;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: inset 0 2px 0 rgba(34, 31, 59, 0.06), var(--shadow-1);
+}
+.progress__seg {
+  border-radius: 7px;
+  background: var(--surface-sunken);
+}
+.progress__seg:first-child {
+  border-radius: 999px 7px 7px 999px;
+}
+.progress__seg.is-on {
+  background: var(--primary);
+  box-shadow: inset 0 5px 0 rgba(255, 255, 255, 0.28), inset 0 -2px 0 var(--primary-deep);
+}
+.progress__seg.is-next {
+  background: var(--primary-soft);
+  box-shadow: inset 0 0 0 2px var(--primary);
+  animation: segPulse 1.4s var(--ease-out) infinite;
+}
+.progress__seg.is-pop {
+  animation: segPop 0.5s var(--ease-spring) both;
+  position: relative;
+}
+.progress__chest {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  filter: drop-shadow(0 4px 6px rgba(76, 58, 153, 0.25));
+}
+
+@keyframes segPulse {
+  50% {
+    box-shadow: inset 0 0 0 2px var(--primary), 0 0 0 4px rgba(108, 75, 244, 0.18);
+  }
+}
+@keyframes segPop {
+  0% {
+    transform: scaleY(0.4);
+  }
+  60% {
+    transform: scaleY(1.35);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* ---------- กระต่ายพาพูด (สร้างจาก data-buddy ใน mock.js) ---------- */
+.bfig {
+  position: relative;
+  margin: 0;
+}
+.bfig img {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 14px 16px rgba(76, 58, 153, 0.18));
+}
+.bfig__face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.b-air-mouth path {
+  fill: none;
+  stroke: var(--air-mouth-line);
+  stroke-linecap: round;
+  stroke-dasharray: 34 10;
+  animation: bflow 0.9s linear infinite;
+}
+.b-air-mouth .b-under path {
+  stroke: #fff;
+  stroke-dasharray: none;
+  animation: none;
+  opacity: 0.85;
+}
+.b-air-mouth circle {
+  fill: var(--air-mouth);
+  stroke: var(--air-mouth-line);
+  stroke-width: 3;
+}
+.b-nose-ring path {
+  fill: none;
+  stroke: var(--air-nose-line);
+  stroke-width: 6;
+  stroke-linecap: round;
+  animation: bring 1.2s var(--ease-out) infinite;
+}
+.b-nose-mist circle {
+  fill: #fcd7c0;
+  stroke: var(--air-nose-line);
+  stroke-width: 4;
+}
+.b-nose-hint circle {
+  fill: rgba(253, 225, 207, 0.45);
+  stroke: var(--air-nose-line);
+  stroke-width: 5;
+  stroke-dasharray: 9 8;
+}
+.b-stars path {
+  fill: var(--star);
+  stroke: var(--star-deep);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.b-shh rect,
+.b-shh ellipse {
+  fill: #f6f0d2;
+  stroke: #cdbf8c;
+  stroke-width: 3;
+}
+.b-zz path {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@keyframes bflow {
+  to {
+    stroke-dashoffset: -44;
+  }
+}
+@keyframes bring {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* ---------- พื้นที่ผู้ใหญ่ ---------- */
+.adult-card {
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  box-shadow: var(--shadow-2);
+}
+.adult-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.disclaimer-line {
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+}
+
+/* ---------- บอร์ดเล่าเรื่อง (?board) ---------- */
+.board {
+  min-height: 100vh;
+  padding: 36px 40px 40px;
+  background: var(--paper);
+}
+.board__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  max-width: 1360px;
+  margin: 0 auto 24px;
+}
+.board__title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.75rem;
+  line-height: 1.3;
+}
+.board__lede {
+  max-width: 62ch;
+  margin-top: 6px;
+  color: var(--ink-2);
+  font-size: 0.95rem;
+}
+.board__meta {
+  flex: none;
+  text-align: right;
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+}
+.board__strip {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr));
+  gap: 20px;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.board__frame {
+  counter-increment: step;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+.board__device {
+  position: relative;
+  width: calc(var(--dw, 390px) * var(--scale, 0.55));
+  height: calc(var(--dh, 844px) * var(--scale, 0.55));
+  overflow: hidden;
+  border: 3px solid var(--surface);
+  border-radius: 26px;
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+}
+.board__device iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--dw, 390px);
+  height: var(--dh, 844px);
+  border: 0;
+  transform: scale(var(--scale, 0.55));
+  transform-origin: 0 0;
+}
+.board__cap h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.05rem;
+  line-height: 1.35;
+}
+.board__cap h2::before {
+  content: counter(step);
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  font-size: 0.8rem;
+}
+.board__cap dl {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.board__cap dt {
+  color: var(--ink-3);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.board__cap dd {
+  margin: 0;
+}
+.board__foot {
+  max-width: 1360px;
+  margin: 28px auto 0;
+  padding-top: 16px;
+  border-top: 1px dashed var(--line-strong);
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+}
+
+/* ---------- การลดการเคลื่อนไหว ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+:root[data-motion="reduce"] *,
+:root[data-motion="reduce"] *::before,
+:root[data-motion="reduce"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+}
+
+/* ---------- ฉากเด็กแบบเดียวกับหน้าบทเรียน (ใช้ใน B และ C) ---------- */
+.kid--scene {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.kid__main {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+}
+.scene {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+.scene__cloud {
+  position: absolute;
+  width: 120px;
+  height: 44px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+}
+.scene__cloud::before,
+.scene__cloud::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  background: inherit;
+}
+.scene__cloud::before {
+  width: 54px;
+  height: 54px;
+  left: 18px;
+  top: -26px;
+}
+.scene__cloud::after {
+  width: 40px;
+  height: 40px;
+  left: 58px;
+  top: -16px;
+}
+.scene__cloud--a {
+  left: -30px;
+  top: 70px;
+  transform: scale(0.8);
+}
+.scene__cloud--b {
+  right: -40px;
+  bottom: 150px;
+  transform: scale(0.65);
+  opacity: 0.8;
+}
+.scene__rug {
+  position: absolute;
+  left: -6%;
+  width: 74%;
+  bottom: 6px;
+  height: 84px;
+  border-radius: 50%;
+  background: radial-gradient(60% 60% at 50% 40%, #fbe3ef 0%, var(--candy-pink-soft) 60%, #f5cfe0 100%);
+  box-shadow: inset 0 -6px 0 rgba(138, 31, 79, 0.08);
+}
+.scene__buddy {
+  position: absolute;
+  left: -2px;
+  bottom: 26px;
+  width: 250px;
+  z-index: 2;
+}
+.sbubble {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 204px;
+  padding: 16px 14px 14px;
+  border-radius: 30px;
+  background: var(--surface);
+  box-shadow: var(--shadow-2), inset 0 -4px 0 rgba(34, 31, 59, 0.06);
+  text-align: center;
+}
+.sbubble::after {
+  content: "";
+  position: absolute;
+  left: 24px;
+  bottom: -24px;
+  width: 42px;
+  height: 28px;
+  background: var(--surface);
+  clip-path: polygon(30% 0, 100% 0, 0 100%);
+}
+.sbubble__word {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 56px;
+  line-height: 1.15;
+}
+.sbubble__word--md {
+  font-size: 34px;
+  line-height: 1.3;
+}
+.sbubble__pic {
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #fff 0%, var(--primary-soft) 70%);
+  color: var(--primary-text);
+}
+.sdock {
+  position: relative;
+  z-index: 4;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 14px 18px 22px;
+  border-radius: 32px 32px 0 0;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 -12px 30px -20px rgba(76, 58, 153, 0.45);
+}
+.sdock__label {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.3rem;
+  line-height: 1.3;
+  text-align: center;
+}
+.sdock__note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  text-align: center;
+}
+.say {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  text-align: center;
+}
+.say b {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.big-circle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  box-shadow: 0 6px 0 var(--primary-deep), 0 16px 26px -12px rgba(76, 45, 191, 0.7);
+}
+.big-circle--calm {
+  background: var(--surface);
+  color: var(--primary-text);
+  box-shadow: inset 0 0 0 3px var(--primary-soft), var(--shadow-clay);
+}
+.big-circle--ok {
+  background: var(--candy-mint);
+  color: var(--candy-mint-ink);
+  box-shadow: 0 6px 0 #5fc48e, 0 16px 26px -12px rgba(31, 157, 116, 0.6);
+}
+.big-circle__ring {
+  position: absolute;
+  inset: -14px;
+  width: calc(100% + 28px);
+  height: calc(100% + 28px);
+  transform: rotate(-90deg);
+}
+.big-circle__num {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 60px;
+  line-height: 1;
+}
+.steps {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  display: flex;
+  align-items: center;
+}
+.steps li + li::before {
+  content: "";
+  width: 14px;
+  height: 4px;
+  margin: 0 4px;
+  border-radius: 4px;
+  background: var(--line-strong);
+}
+.steps li.done + li::before,
+.steps li.done::before {
+  background: var(--primary);
+}
+.step-dot {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink-3);
+  box-shadow: var(--shadow-1);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+.steps .is-now .step-dot {
+  background: var(--primary);
+  color: #fff;
+  box-shadow: 0 4px 0 var(--primary-deep);
+}
+.steps .done .step-dot {
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+.sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
+  display: grid;
+  gap: 12px;
+  padding: 18px 18px 22px;
+  border-radius: 26px 26px 0 0;
+  background: var(--surface);
+  font-family: var(--font-sans);
+  box-shadow: 0 -18px 40px -16px rgba(34, 31, 59, 0.35);
+}
+.sheet__grab {
+  justify-self: center;
+  width: 44px;
+  height: 5px;
+  border-radius: 5px;
+  background: var(--line-strong);
+}
+.sheet h2 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.sheet p {
+  color: var(--ink-2);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.option {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 76px;
+  padding: 8px 14px 8px 8px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 18px;
+  background: var(--surface);
+  text-align: left;
+  font-family: var(--font-sans);
+}
+.option__pic {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  background: var(--surface-muted);
+  color: var(--ink-2);
+}
+.option b {
+  display: block;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+.option small {
+  display: block;
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
+.option--main {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+.scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: rgba(34, 31, 59, 0.28);
+}
+
+@media (min-width: 700px) and (orientation: portrait) {
+  .scene__buddy {
+    width: 400px;
+    left: 10px;
+    bottom: 40px;
+  }
+  .scene__rug {
+    height: 130px;
+  }
+  .sbubble {
+    top: 30px;
+    right: 34px;
+    width: 320px;
+    padding: 24px 22px 20px;
+    border-radius: 40px;
+  }
+  .sbubble__word {
+    font-size: 84px;
+  }
+  .sbubble__pic {
+    width: 150px;
+    height: 150px;
+  }
+  .big-circle {
+    width: 136px;
+    height: 136px;
+  }
+  .sheet {
+    left: 50%;
+    right: auto;
+    width: 560px;
+    transform: translateX(-50%);
+  }
+}
+
+@media (min-width: 1024px) and (orientation: landscape) {
+  .kid--scene {
+    padding: 0 32px 28px;
+  }
+  .kid--scene .topbar {
+    padding: 22px 0 18px;
+  }
+  .kid__main {
+    border-radius: 36px;
+    overflow: hidden;
+    background: radial-gradient(90% 70% at 30% 10%, rgba(255, 255, 255, 0.7) 0%, transparent 60%),
+      linear-gradient(180deg, #ece5ff 0%, var(--sky-bottom) 100%);
+    box-shadow: var(--shadow-2);
+  }
+  .scene__buddy {
+    width: 380px;
+    left: 14%;
+    bottom: 22px;
+  }
+  .scene__rug {
+    left: 7%;
+    width: 46%;
+    height: 110px;
+    bottom: 4px;
+  }
+  .sbubble {
+    top: 30px;
+    right: auto;
+    left: calc(14% + 380px + 70px);
+    width: 340px;
+    padding: 26px 24px 22px;
+    border-radius: 40px;
+  }
+  .sbubble::after {
+    left: -40px;
+    bottom: 150px;
+    width: 58px;
+    height: 54px;
+    clip-path: polygon(100% 0, 100% 70%, 0 100%);
+  }
+  .sbubble__word {
+    font-size: 84px;
+  }
+  .sbubble__pic {
+    width: 150px;
+    height: 150px;
+  }
+  .sdock {
+    border-radius: 0;
+    padding: 16px 40px 24px;
+    background: rgba(255, 255, 255, 0.78);
+  }
+  .sheet {
+    top: 24px;
+    bottom: 24px;
+    left: auto;
+    right: 24px;
+    width: 440px;
+    align-content: start;
+    border-radius: 28px;
+    overflow: auto;
+  }
+  .sheet__grab {
+    display: none;
+  }
+  .sbubble__word--md {
+    font-size: 56px;
+  }
+  /* มีแผ่นผู้ใหญ่ทางขวา: ขยับกระต่ายและลูกโป่งคำพูดไปซ้าย ไม่ให้ถูกบัง */
+  .kid__main:has(.sheet) .scene__buddy {
+    left: 6%;
+  }
+  .kid__main:has(.sheet) .scene__rug {
+    left: 0;
+  }
+  .kid__main:has(.sheet) .sbubble {
+    left: calc(6% + 380px + 50px);
+    width: 280px;
+  }
+}
