@@ -1,6 +1,7 @@
 import { isSameDay } from "./format";
 import { isDoorAlone } from "./resultCards";
 import type { GameId, Session } from "./schema";
+import { ofSource, viewSource, type DataSource } from "./sources";
 
 /**
  * "Today's path" on the kid's Home: mic check → round 1…N → chest.
@@ -96,14 +97,18 @@ function weekStart(now: Date): Date {
   return d;
 }
 
-/** Days this week (Mon–Sun) with at least one saved round. Not a streak: a missed day never resets it. */
-export function practiceDaysThisWeek(sessions: Session[], now: Date, childId?: string): number {
+/**
+ * Days this week (Mon–Sun) with at least one saved round. Not a streak: a missed day never resets it.
+ * Days of ONE source are counted (the one asked for, or viewSource(): device, else demo, else sample), so seeded
+ * sample days never add to days of real play.
+ */
+export function practiceDaysThisWeek(sessions: Session[], now: Date, childId?: string, source?: DataSource): number {
   const start = weekStart(now);
   const end = new Date(start);
   end.setDate(end.getDate() + 7);
   const days = new Set<string>();
-  for (const s of sessions) {
-    if (childId !== undefined && s.childId !== childId) continue;
+  const mine = sessions.filter((s) => childId === undefined || s.childId === childId);
+  for (const s of ofSource(mine, source ?? viewSource(mine))) {
     const t = new Date(s.startedAt);
     if (t >= start && t < end) days.add(`${t.getFullYear()}-${t.getMonth()}-${t.getDate()}`);
   }

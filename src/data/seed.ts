@@ -155,5 +155,5 @@ export function createSeed(today: Date): DemoDB {
     plan: { ...DEFAULT_PLAN, ...p.plan, games: { ...DEFAULT_PLAN.games, ...p.plan.games }, updatedAt: iso },
   }));
   const sessions = PROFILES.flatMap((p, i) => sessionsFor(p, children[i].plan, today));
-  return { version: 1, seededAt: iso, activeChildId: "C-014", children, sessions, calibrations: {} };
+  return { version: 2, seededAt: iso, activeChildId: "C-014", children, sessions, calibrations: {} };
 }

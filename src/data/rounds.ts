@@ -76,6 +76,8 @@ interface FinishArgs {
   endedEarly?: boolean;
   /** Signal source of the round (labelled demo vs real device): saved as the round's source; rewards keep them apart. */
   source: SignalKind;
+  /** Device that measured the round (from the signal layer's device info). Optional: callers that do not pass it save exactly as before. */
+  device?: { deviceId: string; fw: string | null } | null;
 }
 
 /** One id per round (game + start time): saving the same round twice (double tap, back and save again) keeps one session. */
@@ -126,6 +128,7 @@ export function finishRound(a: FinishArgs): Session {
     choice: a.choice ?? null,
     stars: a.stars,
     endedEarly: a.endedEarly ?? false,
+    ...(a.device ? { deviceId: a.device.deviceId, fw: a.device.fw } : {}),
   };
   addSession(session);
   writeJSON(LAST_KEY, session.id);

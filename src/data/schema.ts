@@ -1,3 +1,5 @@
+import type { ChildRegistration } from "./registration";
+
 export type GameId = "runner" | "balloon" | "frog" | "kick" | "tower" | "train" | "plane" | "bakery";
 export type Level = 1 | 2 | 3;
 
@@ -24,12 +26,18 @@ export interface Plan {
 }
 
 export interface Child {
+  /** The child's code (e.g. "C-014") — never a name. */
   id: string;
   /** Placeholder only — never a real name. */
   nickname: string;
   plan: Plan;
   /** Stars from the seeded sample history (demo rounds add on top). */
   sampleStars: number;
+  /**
+   * Clinical registration (velopharyngeal closure, fistula, goals, consent) — see registration.ts. Absent = not
+   * registered yet (the seeded sample children and every child saved by v1 data): nothing is ever invented for them.
+   */
+  registration?: ChildRegistration;
 }
 
 export interface GateSummary {
@@ -192,6 +200,10 @@ export interface Session {
   stars: number;
   /** Ended early by the child/demo user ("จบรอบ"). */
   endedEarly: boolean;
+  /** Device that produced the round (schema v2; older rounds have none — never guessed). "mock-…" for the demo signal. */
+  deviceId?: string | null;
+  /** Firmware version reported by that device (null when unknown). */
+  fw?: string | null;
 }
 
 export interface Calibration {
@@ -238,8 +250,25 @@ export interface RewardState {
   ledgers: Partial<Record<SignalKind, RewardLedger>>;
 }
 
+/** Bookkeeping of the stored data (schema v2). */
+export interface DbMeta {
+  /** Set once when v1 data was migrated: where from, when, and what was carried over. */
+  migratedFrom?: {
+    version: number;
+    key: string;
+    at: string;
+    children: number;
+    sessions: number;
+    /** Rounds whose missing/unknown source was inferred from the id ("s-…" = sample, else demo). */
+    repairedSources: number;
+  };
+  /** Entries that failed validation when loaded: kept here as they were, never silently dropped or counted. */
+  invalid?: { children: unknown[]; sessions: unknown[] };
+}
+
 export interface DemoDB {
-  version: 1;
+  /** 2 = current schema. 1 = the legacy shape (read from older storage and migrated on load; tests may still build it). */
+  version: 1 | 2;
   seededAt: string;
   activeChildId: string;
   children: Child[];
@@ -247,6 +276,7 @@ export interface DemoDB {
   calibrations: Record<string, Calibration>;
   /** Per child id; absent in older saved data (= nothing chosen yet). */
   rewards?: Record<string, RewardState>;
+  meta?: DbMeta;
 }
 
 export const GAME_LABEL: Record<GameId, string> = {

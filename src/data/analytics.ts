@@ -1,6 +1,9 @@
 import { DAY_MS, dayDiff, isSameDay, startOfDay } from "./format";
 import { callGroupNasal } from "./callWords";
 import type { Child, DemoDB, Plan, Session } from "./schema";
+import { DATA_SOURCES, ofSource, viewSource, type DataSource } from "./sources";
+
+export { DATA_SOURCES, SOURCE_LABEL, viewSource, type DataSource } from "./sources";
 
 /** Nasal % on oral-target words and its weight; call rounds weigh only their usable oral-word attempts. */
 function oralPair(s: Session): [number | null, number] {
@@ -25,6 +28,8 @@ function nasalPair(s: Session): [number | null, number] {
 export interface WeekBucket {
   /** 1 = oldest, n = the 7 days ending today. */
   index: number;
+  /** The one source every number of this bucket comes from (null = no rounds at all). Never a mix. */
+  source: DataSource | null;
   start: Date;
   end: Date;
   practiceDays: number;
@@ -48,11 +53,23 @@ function weightedMean(pairs: [number | null, number][]): number | null {
   return w > 0 ? sum / w : null;
 }
 
-export function childSessions(d: DemoDB, childId: string): Session[] {
-  return d.sessions.filter((s) => s.childId === childId).sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+/**
+ * One child's rounds, oldest first. With a source: only that source. Without one: every round (a list where each row
+ * shows its own source label) — anything that adds rounds up must pick one source (see weeklyBuckets).
+ */
+export function childSessions(d: DemoDB, childId: string, source?: DataSource): Session[] {
+  return d.sessions
+    .filter((s) => s.childId === childId && (source === undefined || s.source === source))
+    .sort((a, b) => a.startedAt.localeCompare(b.startedAt));
 }
 
-export function weeklyBuckets(sessions: Session[], now: Date, weeks = 8): WeekBucket[] {
+/**
+ * Weekly numbers for the charts. They come from ONE source: the one asked for, or else viewSource() of the given rounds
+ * (device, else demo, else sample) — sample history is never averaged into real rounds, nor demo into device.
+ */
+export function weeklyBuckets(all: Session[], now: Date, weeks = 8, source?: DataSource | null): WeekBucket[] {
+  const src = source === undefined ? viewSource(all) : source;
+  const sessions = ofSource(all, src);
   const today = startOfDay(now);
   const buckets: WeekBucket[] = [];
   for (let i = 0; i < weeks; i++) {
@@ -66,6 +83,7 @@ export function weeklyBuckets(sessions: Session[], now: Date, weeks = 8): WeekBu
     const days = new Set(inWeek.map((s) => startOfDay(new Date(s.startedAt)).getTime()));
     buckets.push({
       index: i + 1,
+      source: src,
       start,
       end,
       practiceDays: days.size,
@@ -172,14 +190,35 @@ export function reviewStatus(weeks: WeekBucket[], plan: Plan): ReviewStatus {
 
 // ---------- kid-side helpers ----------
 
-export function practiceSecToday(d: DemoDB, childId: string, now: Date): number {
-  return d.sessions
-    .filter((s) => s.childId === childId && isSameDay(new Date(s.startedAt), now))
+/** Seconds practised today, of one source (the one asked for, or the child's view source). */
+export function practiceSecToday(d: DemoDB, childId: string, now: Date, source?: DataSource): number {
+  const mine = childSessions(d, childId);
+  return ofSource(mine, source ?? viewSource(mine))
+    .filter((s) => isSameDay(new Date(s.startedAt), now))
     .reduce((n, s) => n + s.durationSec, 0);
 }
 
-export function totalStars(d: DemoDB, child: Child): number {
-  return child.sampleStars + d.sessions.filter((s) => s.childId === child.id && s.source !== "sample").reduce((n, s) => n + s.stars, 0);
+/** Stars per source, never summed: sample = the seeded sample stars, demo / device = stars of rounds of that source. */
+export function starsBySource(d: DemoDB, child: Child): Record<DataSource, number> {
+  const out: Record<DataSource, number> = { device: 0, demo: 0, sample: child.sampleStars };
+  for (const s of d.sessions) if (s.childId === child.id && s.source !== "sample") out[s.source] += s.stars;
+  return out;
+}
+
+/**
+ * Stars of one source (the one asked for, or the child's view source). Note: the kid-side reward pools use
+ * starsFor() in rewards.ts, whose demo pool deliberately starts from the sample stars (DECISIONS.md) — that is a
+ * product choice for the demo, not a total of real practice.
+ */
+export function totalStars(d: DemoDB, child: Child, source?: DataSource): number {
+  const src = source ?? viewSource(childSessions(d, child.id)) ?? "sample";
+  return starsBySource(d, child)[src];
+}
+
+/** Sources that have at least one round of this child, in view order (for a source switch in a UI). */
+export function sourcesOf(d: DemoDB, childId: string): DataSource[] {
+  const mine = childSessions(d, childId);
+  return DATA_SOURCES.filter((s) => mine.some((x) => x.source === s));
 }
 
 export interface Collectible {
