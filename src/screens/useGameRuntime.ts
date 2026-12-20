@@ -3,8 +3,9 @@ import { haptics } from "../lib/haptics";
 import { useFrameRender, useGameLoop, useOnHidden } from "../lib/hooks";
 import { recordRenderDelay } from "../signal/latency";
 import { signalSource } from "../signal/mock";
+import { LivePipeline } from "../signal/pipeline";
 import { UNKNOWN_QUALITY } from "../signal/quality";
-import { SignalProcessor, type SignalFrame } from "../signal/SignalProcessor";
+import type { SignalFrame } from "../signal/SignalProcessor";
 
 export const IDLE_FRAME: SignalFrame = {
   status: "silent",
@@ -15,6 +16,7 @@ export const IDLE_FRAME: SignalFrame = {
   oral: null,
   quality: UNKNOWN_QUALITY,
   sampleT: null,
+  samples: [],
 };
 
 export type PauseReason = "user" | "hidden";
@@ -33,6 +35,7 @@ interface Interruptible {
 /**
  * Shared runtime for the game screens:
  * - one rAF loop; stops while paused or after the round ends (so nothing is scored then)
+ * - every device packet reaches the game exactly once, whatever the frame rate (frame.samples, LivePipeline)
  * - pausing interrupts the game (open speech segment is dropped, never scored)
  * - the tab becoming hidden auto-pauses
  * - restart builds a fresh game object (no listeners are re-attached)
@@ -47,7 +50,7 @@ export function useGameRuntime<G extends Interruptible>(
   createRef.current = create;
   const gameRef = useRef<G | null>(null);
   if (gameRef.current === null) gameRef.current = create();
-  const processorRef = useRef(new SignalProcessor());
+  const pipelineRef = useRef(new LivePipeline());
   const tokenRef = useRef<string | null>(null);
   if (tokenRef.current === null) tokenRef.current = nextRoundToken();
   const frameRef = useRef<SignalFrame>(IDLE_FRAME);
@@ -58,9 +61,9 @@ export function useGameRuntime<G extends Interruptible>(
 
   useGameLoop((now, dt) => {
     const src = signalSource();
-    const frame = processorRef.current.step(src.latest(), src.connection(), now);
+    const frame = pipelineRef.current.step(src, now);
     frameRef.current = frame;
-    if (frame.valid && frame.sampleT !== null) recordRenderDelay(now - frame.sampleT);
+    if (frame.valid && frame.sampleT !== null) recordRenderDelay(now - frame.sampleT, src.kind);
     const done = onFrame(gameRef.current as G, frame, now, dt, tokenRef.current as string);
     if (done) setEnded(true);
     render();
@@ -69,7 +72,7 @@ export function useGameRuntime<G extends Interruptible>(
   const pause = useCallback((reason: PauseReason = "user") => {
     haptics.cancel();
     gameRef.current?.interrupt();
-    processorRef.current.reset();
+    pipelineRef.current.reset(); // packets that arrive while paused never count
     setPaused((p) => p ?? reason);
   }, []);
 
@@ -83,7 +86,7 @@ export function useGameRuntime<G extends Interruptible>(
     haptics.cancel();
     gameRef.current = createRef.current();
     tokenRef.current = nextRoundToken();
-    processorRef.current.reset();
+    pipelineRef.current.reset();
     frameRef.current = IDLE_FRAME;
     setEnded(false);
     setPaused(null);
