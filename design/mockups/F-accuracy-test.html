@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="th" data-default="record">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>F · หน้าทดสอบความแม่นของเครื่อง 4.10 (wireframe)</title>
+    <link rel="stylesheet" href="assets/mock.css" />
+    <style>
+      /* wireframe: เทา-ขาว ตัวอักษรผู้ใหญ่ สีเฉพาะที่มีความหมาย (ฟ้า=ปาก ส้ม=จมูก พีช=ลม) */
+      body {
+        background: #f4f4f7;
+        color: var(--ink);
+        font-family: var(--font-sans);
+        font-size: 15px;
+      }
+      .page {
+        display: grid;
+        gap: 14px;
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 14px 14px 28px;
+      }
+      .bar {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        gap: 10px 12px;
+      }
+      .bar h1 {
+        font-size: 1.15rem;
+        font-weight: 700;
+        line-height: 1.35;
+      }
+      .bar h1 small {
+        display: block;
+        color: var(--ink-3);
+        font-size: 0.78rem;
+        font-weight: 400;
+      }
+      .status {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: 36px minmax(0, 1fr);
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 2px solid #2b2840;
+        border-radius: 14px;
+        background: #fff6d8;
+      }
+      .status b {
+        display: block;
+        font-size: 1rem;
+      }
+      .status small {
+        color: var(--ink-2);
+        font-size: 0.8rem;
+        line-height: 1.45;
+      }
+      .status__icon {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: #2b2840;
+        color: #fff6d8;
+      }
+      .status--pass {
+        border-color: #1f7a5a;
+        background: #e6f7ef;
+      }
+      .status--pass .status__icon {
+        background: #1f7a5a;
+        color: #fff;
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        grid-column: 1 / -1;
+      }
+      .meta span {
+        padding: 2px 10px;
+        border: 1px solid #d9d8e3;
+        border-radius: 999px;
+        background: #fff;
+        color: var(--ink-2);
+        font-size: 0.78rem;
+      }
+      .cols {
+        display: grid;
+        gap: 14px;
+      }
+      .box {
+        display: grid;
+        gap: 12px;
+        padding: 14px;
+        border: 1px solid #d9d8e3;
+        border-radius: 16px;
+        background: #fff;
+      }
+      .box h2 {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 0.95rem;
+        font-weight: 700;
+      }
+      .box h2 small {
+        color: var(--ink-3);
+        font-weight: 400;
+        font-size: 0.78rem;
+      }
+      /* ขั้นการใส่เครื่อง */
+      .fits {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .fit {
+        display: grid;
+        justify-items: center;
+        gap: 4px;
+        padding: 8px 4px;
+        border: 1.5px solid #d9d8e3;
+        border-radius: 12px;
+        color: var(--ink-3);
+        font-size: 0.75rem;
+        text-align: center;
+      }
+      .fit b {
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #eeedf3;
+        color: var(--ink-2);
+        font-size: 0.85rem;
+      }
+      .fit.done b {
+        background: #2b2840;
+        color: #fff;
+      }
+      .fit.now {
+        border-color: var(--primary);
+        border-width: 2px;
+        color: var(--primary-text);
+        font-weight: 700;
+      }
+      .fit.now b {
+        background: var(--primary);
+        color: #fff;
+      }
+      .fit.flag {
+        border-color: #c9932c;
+        border-style: dashed;
+        color: #8a5a00;
+      }
+      .fit.flag b {
+        background: #fff1c7;
+        color: #8a5a00;
+      }
+      .hint {
+        color: var(--ink-2);
+        font-size: 0.82rem;
+        line-height: 1.5;
+      }
+      /* ประโยค */
+      .sentence {
+        display: grid;
+        gap: 6px;
+        padding: 16px;
+        border-radius: 14px;
+        background: #f7f7fb;
+        text-align: center;
+      }
+      .sentence__type {
+        justify-self: center;
+        padding: 2px 10px;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 700;
+      }
+      .sentence__type--oral {
+        background: #e3ecff;
+        color: #2b4fb3;
+      }
+      .sentence__type--nasal {
+        background: #fff0e3;
+        color: #a2531b;
+      }
+      .sentence__text {
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 2rem;
+        line-height: 1.3;
+      }
+      .takes {
+        display: flex;
+        justify-content: center;
+        gap: 6px;
+        color: var(--ink-3);
+        font-size: 0.78rem;
+      }
+      .takes i {
+        width: 22px;
+        height: 8px;
+        border-radius: 4px;
+        background: #e3e2ea;
+      }
+      .takes i.on {
+        background: #2b2840;
+      }
+      .takes i.rec {
+        background: var(--primary);
+      }
+      /* มิเตอร์สด */
+      .meters {
+        display: grid;
+        gap: 10px;
+      }
+      .meter {
+        display: grid;
+        grid-template-columns: 110px minmax(0, 1fr) 56px;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.82rem;
+      }
+      .meter__track {
+        position: relative;
+        height: 14px;
+        border-radius: 7px;
+        background: #eeedf3;
+        overflow: hidden;
+      }
+      .meter__track i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: var(--v);
+        border-radius: 7px;
+        background: var(--c);
+      }
+      .meter b {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .quality {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .q {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 10px;
+        border-radius: 999px;
+        background: #e6f7ef;
+        color: #1f6b4f;
+        font-size: 0.75rem;
+        font-weight: 600;
+      }
+      .controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 8px;
+      }
+      .wbtn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 52px;
+        padding: 0 10px;
+        border: 2px solid #2b2840;
+        border-radius: 14px;
+        background: #fff;
+        color: var(--ink);
+        font-weight: 700;
+        font-size: 0.92rem;
+      }
+      .wbtn--main {
+        border-color: var(--primary);
+        background: var(--primary);
+        color: #fff;
+      }
+      .wbtn[disabled] {
+        border-color: #d9d8e3;
+        color: #a9a7b8;
+      }
+      .timer {
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+        color: var(--primary-text);
+        font-weight: 700;
+      }
+      .timer .dot {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        margin-right: 6px;
+        border-radius: 50%;
+        background: var(--primary);
+      }
+      /* ตารางสรุป */
+      .table-wrap {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.82rem;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        padding: 8px 6px;
+        border-bottom: 1px solid #ecebf2;
+        text-align: right;
+        white-space: nowrap;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      thead th {
+        color: var(--ink-2);
+        font-size: 0.72rem;
+        font-weight: 700;
+        vertical-align: bottom;
+      }
+      thead tr:first-child th {
+        border-bottom: 0;
+        padding-bottom: 0;
+      }
+      .th-oral {
+        color: #2b4fb3 !important;
+      }
+      .th-nasal {
+        color: #a2531b !important;
+      }
+      td.pending {
+        color: #b9b7c6;
+      }
+      tr.flag td {
+        background: #fff8e1;
+      }
+      tr.flag td:first-child {
+        box-shadow: inset 3px 0 0 #c9932c;
+      }
+      tr.now td:first-child {
+        box-shadow: inset 3px 0 0 var(--primary);
+      }
+      tfoot td {
+        border-bottom: 0;
+        font-weight: 700;
+      }
+      .verdicts {
+        display: grid;
+        gap: 8px;
+      }
+      .verdict {
+        display: grid;
+        grid-template-columns: 28px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1px solid #ecebf2;
+        border-radius: 12px;
+        font-size: 0.85rem;
+        line-height: 1.45;
+      }
+      .verdict small {
+        display: block;
+        color: var(--ink-3);
+        font-size: 0.75rem;
+      }
+      .verdict__mark {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: #eeedf3;
+        color: var(--ink-2);
+      }
+      .verdict--no .verdict__mark {
+        background: #2b2840;
+        color: #fff6d8;
+      }
+      .verdict--yes .verdict__mark {
+        background: #1f7a5a;
+        color: #fff;
+      }
+      .verdict__res {
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .export {
+        display: grid;
+        gap: 8px;
+      }
+      .export code {
+        display: block;
+        padding: 8px 10px;
+        border-radius: 10px;
+        background: #f7f7fb;
+        color: var(--ink-2);
+        font-size: 0.72rem;
+        line-height: 1.5;
+        white-space: normal;
+        word-break: break-all;
+      }
+      .redo-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .foot {
+        color: var(--ink-3);
+        font-size: 0.78rem;
+        line-height: 1.5;
+      }
+      .foot b {
+        color: var(--ink);
+      }
+      @media (min-width: 1024px) {
+        .page {
+          padding: 24px 32px 32px;
+          gap: 16px;
+        }
+        .bar {
+          grid-template-columns: auto minmax(0, 1fr) auto;
+        }
+        .status {
+          grid-column: 3;
+          grid-row: 1;
+          min-width: 420px;
+        }
+        .meta {
+          grid-column: 2 / -1;
+        }
+        .cols {
+          grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
+          align-items: start;
+          gap: 18px;
+        }
+        .sentence__text {
+          font-size: 2.4rem;
+        }
+        .wbtn {
+          min-height: 48px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ======== 1 · กำลังอัด ======== -->
+    <div class="page" data-screen="record">
+      <header class="bar">
+        <button class="round-btn" type="button" aria-label="กลับหน้าผู้ใหญ่" data-icon="back"></button>
+        <h1>ทดสอบความแม่นของเครื่อง<small>ข้อ 4.10 · สำหรับทีมและผู้ใหญ่เท่านั้น</small></h1>
+        <div class="status" role="status">
+          <span class="status__icon" data-icon="lock" data-size="20"></span>
+          <span><b>ยังไม่ผ่าน · ห้ามใช้กับเด็ก</b><small>เครื่องนี้ยังไม่มีผลทดสอบครบ เกมจะไม่ให้เด็กใช้ค่าจากเครื่องนี้</small></span>
+        </div>
+        <div class="meta"><span>เครื่อง PK-3F7A</span><span>เฟิร์มแวร์ 0.4</span><span>แผ่นกั้นรุ่น B</span><span>ผู้ทดสอบ: ผู้ใหญ่ T-02</span><span>20 ธ.ค. 2569</span></div>
+      </header>
+      <div class="cols">
+        <div style="display: grid; gap: 14px">
+          <section class="box" aria-label="การใส่เครื่อง">
+            <h2>ใส่เครื่องครั้งที่ 2 จาก 5 <small>ถอดแล้วใส่ใหม่ทุกครั้ง</small></h2>
+            <div class="fits">
+              <span class="fit done"><b data-icon="check" data-size="16"></b>ครั้งที่ 1</span>
+              <span class="fit now"><b>2</b>กำลังทำ</span>
+              <span class="fit"><b>3</b>ครั้งที่ 3</span>
+              <span class="fit"><b>4</b>ครั้งที่ 4</span>
+              <span class="fit"><b>5</b>ครั้งที่ 5</span>
+            </div>
+            <p class="hint">แต่ละครั้ง: อ่าน 2 ประโยค ประโยคละ 3 รอบ · ระหว่างครั้ง ถอดเครื่องออก แล้วใส่ใหม่ตามรูปในคู่มือ</p>
+          </section>
+
+          <section class="box" aria-label="ประโยคที่ต้องอ่าน">
+            <h2>อ่านประโยคนี้ด้วยเสียงปกติ <small>ประโยค 1 จาก 2</small></h2>
+            <div class="sentence">
+              <span class="sentence__type sentence__type--oral">ประโยคไม่มีเสียงนาสิก</span>
+              <span class="sentence__text">ปู่ไปตกปลา</span>
+              <span class="takes" aria-label="รอบที่ 2 จาก 3"><i class="on"></i><i class="rec"></i><i></i>&nbsp;รอบ 2 จาก 3</span>
+            </div>
+            <p class="hint">ประโยคถัดไป (ประโยคมีเสียงนาสิกมาก): “แม่มองแมวนอน” · ประโยคจริงให้หมอเลือก</p>
+          </section>
+
+          <section class="box" aria-label="ค่าสด">
+            <h2>ค่าสด <small>ปรับทุก 0.1 วินาที</small></h2>
+            <div class="meters">
+              <div class="meter"><span>เสียงออกจมูก</span><span class="meter__track" style="--v: 16%; --c: #f0a070"><i></i></span><b>16%</b></div>
+              <div class="meter"><span>ลมออกจมูก</span><span class="meter__track" style="--v: 8%; --c: #f5c4a2"><i></i></span><b>8</b></div>
+              <div class="meter"><span>ความดัง</span><span class="meter__track" style="--v: 58%; --c: #9a98ad"><i></i></span><b>พอดี</b></div>
+            </div>
+            <div class="quality"><span class="q"><i data-icon="check" data-size="14"></i>ครบสองไมค์</span><span class="q"><i data-icon="check" data-size="14"></i>ไม่ล้น</span><span class="q"><i data-icon="check" data-size="14"></i>เซนเซอร์ลมต่ออยู่</span></div>
+            <p class="timer"><span class="dot"></span>กำลังอัด 00:02.4</p>
+            <div class="controls">
+              <button class="wbtn" type="button" disabled><i data-icon="record" data-size="18"></i>เริ่ม</button>
+              <button class="wbtn wbtn--main" type="button"><i data-icon="stop" data-size="18"></i>หยุด</button>
+              <button class="wbtn" type="button"><i data-icon="refresh" data-size="18"></i>อัดใหม่</button>
+            </div>
+          </section>
+        </div>
+
+        <div style="display: grid; gap: 14px">
+          <section class="box" aria-label="ตารางสรุป">
+            <h2>สรุปผล <small>เติมเองหลังอัดแต่ละรอบ · ตัวเลขในภาพเป็นค่าสมมุติ</small></h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th></th><th colspan="2" class="th-oral">ประโยคไม่มีนาสิก</th><th colspan="2" class="th-nasal">ประโยคนาสิกมาก</th><th></th><th></th></tr>
+                  <tr><th>ใส่ครั้งที่</th><th>เสียงจมูก % เฉลี่ย</th><th>SD</th><th>เสียงจมูก % เฉลี่ย</th><th>SD</th><th>ห่างกัน (จุด)</th><th>ลมจมูก เฉลี่ย<br />(ไม่มีนาสิก / นาสิก)</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>1</td><td>14.2</td><td>1.1</td><td>52.0</td><td>2.3</td><td>37.8</td><td>6 / 9</td></tr>
+                  <tr class="now"><td>2 (กำลังทำ)</td><td>15.8</td><td>–</td><td class="pending">รอ</td><td class="pending">รอ</td><td class="pending">รอ</td><td class="pending">รอ</td></tr>
+                  <tr><td>3</td><td class="pending">รอ</td><td class="pending"></td><td class="pending">รอ</td><td class="pending"></td><td class="pending"></td><td class="pending"></td></tr>
+                  <tr><td>4</td><td class="pending">รอ</td><td class="pending"></td><td class="pending">รอ</td><td class="pending"></td><td class="pending"></td><td class="pending"></td></tr>
+                  <tr><td>5</td><td class="pending">รอ</td><td class="pending"></td><td class="pending">รอ</td><td class="pending"></td><td class="pending"></td><td class="pending"></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="verdicts">
+              <div class="verdict"><span class="verdict__mark" data-icon="clock" data-size="16"></span><span>แยกสองชนิดประโยคได้ทุกครั้ง<small>ห่างกันอย่างน้อย __ จุด ทุกครั้งที่ใส่ (ทีมกำหนด)</small></span><span class="verdict__res">รอครบ 5</span></div>
+              <div class="verdict"><span class="verdict__mark" data-icon="clock" data-size="16"></span><span>ใส่ซ้ำแล้วค่าใกล้เดิม<small>ค่าเฉลี่ยแต่ละครั้งต่างกันไม่เกิน __ จุด (ทีมกำหนด)</small></span><span class="verdict__res">รอครบ 5</span></div>
+            </div>
+            <button class="wbtn" type="button" disabled><i data-icon="download" data-size="18"></i>ส่งออก CSV (เมื่อครบ)</button>
+          </section>
+          <p class="foot"><b>ต้นแบบเพื่อการวิจัย ไม่ใช่เพื่อการวินิจฉัยหรือรักษา</b> · หน้านี้ใช้กับผู้ใหญ่ที่อาสาทดสอบเท่านั้น ไม่เก็บชื่อจริง ไม่เก็บไฟล์เสียง เก็บเฉพาะตัวเลขในตาราง</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======== 2 · สรุป: ยังไม่ผ่าน ======== -->
+    <div class="page" data-screen="summary-fail">
+      <header class="bar">
+        <button class="round-btn" type="button" aria-label="กลับหน้าผู้ใหญ่" data-icon="back"></button>
+        <h1>ทดสอบความแม่นของเครื่อง<small>ข้อ 4.10 · สำหรับทีมและผู้ใหญ่เท่านั้น</small></h1>
+        <div class="status" role="status">
+          <span class="status__icon" data-icon="lock" data-size="20"></span>
+          <span><b>ยังไม่ผ่าน · ห้ามใช้กับเด็ก</b><small>ครบ 5 ครั้งแล้ว แต่ผลยังไม่เข้าเกณฑ์ 1 ข้อ · ทำครั้งที่ 3 ใหม่ หรือเริ่มทั้งชุดใหม่</small></span>
+        </div>
+        <div class="meta"><span>เครื่อง PK-3F7A</span><span>เฟิร์มแวร์ 0.4</span><span>แผ่นกั้นรุ่น B</span><span>ผู้ทดสอบ: ผู้ใหญ่ T-02</span><span>20 ธ.ค. 2569</span></div>
+      </header>
+      <div class="cols">
+        <div style="display: grid; gap: 14px">
+          <section class="box" aria-label="การใส่เครื่อง">
+            <h2>ใส่ครบ 5 ครั้ง <small>ครั้งที่ 3 ดูผิดปกติ</small></h2>
+            <div class="fits">
+              <span class="fit done"><b data-icon="check" data-size="16"></b>ครั้งที่ 1</span>
+              <span class="fit done"><b data-icon="check" data-size="16"></b>ครั้งที่ 2</span>
+              <span class="fit flag"><b>!</b>ครั้งที่ 3</span>
+              <span class="fit done"><b data-icon="check" data-size="16"></b>ครั้งที่ 4</span>
+              <span class="fit done"><b data-icon="check" data-size="16"></b>ครั้งที่ 5</span>
+            </div>
+            <p class="hint">ครั้งที่ 3: ประโยคนาสิกได้ค่าต่ำกว่าครั้งอื่นมาก อาจใส่เครื่องหลวม หรือแผ่นกั้นเลื่อน · ระบบไม่ลบข้อมูลเดิม ทำใหม่แล้วเก็บทั้งสองชุด</p>
+            <div class="redo-row">
+              <button class="wbtn wbtn--main" type="button"><i data-icon="refresh" data-size="18"></i>ทำครั้งที่ 3 ใหม่</button>
+              <button class="wbtn" type="button">เริ่มทั้งชุดใหม่</button>
+            </div>
+          </section>
+          <section class="box">
+            <h2>ใครปลดล็อกให้ใช้กับเด็กได้</h2>
+            <p class="hint">แม้ผลจะผ่านเกณฑ์ ป้ายจะเปลี่ยนเป็น “ผ่านการทดสอบรอบนี้” เท่านั้น ต้องให้หมอ (นักแก้ไขการพูด) กดยืนยันในหน้า “เครื่องนี้” ก่อน เกมจึงใช้ค่าจากเครื่องนี้กับเด็ก</p>
+          </section>
+        </div>
+        <div style="display: grid; gap: 14px">
+          <section class="box" aria-label="ตารางสรุป">
+            <h2>สรุปผล <small>ตัวเลขในภาพเป็นค่าสมมุติ</small></h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th></th><th colspan="2" class="th-oral">ประโยคไม่มีนาสิก</th><th colspan="2" class="th-nasal">ประโยคนาสิกมาก</th><th></th><th></th></tr>
+                  <tr><th>ใส่ครั้งที่</th><th>เสียงจมูก % เฉลี่ย</th><th>SD</th><th>เสียงจมูก % เฉลี่ย</th><th>SD</th><th>ห่างกัน (จุด)</th><th>ลมจมูก เฉลี่ย<br />(ไม่มีนาสิก / นาสิก)</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>1</td><td>14.2</td><td>1.1</td><td>52.0</td><td>2.3</td><td>37.8</td><td>6 / 9</td></tr>
+                  <tr><td>2</td><td>15.9</td><td>0.8</td><td>49.4</td><td>1.9</td><td>33.5</td><td>7 / 8</td></tr>
+                  <tr class="flag"><td>3 ควรทำใหม่</td><td>30.6</td><td>4.2</td><td>38.1</td><td>5.0</td><td>7.5</td><td>21 / 19</td></tr>
+                  <tr><td>4</td><td>15.1</td><td>1.0</td><td>51.2</td><td>2.0</td><td>36.1</td><td>6 / 9</td></tr>
+                  <tr><td>5</td><td>16.8</td><td>1.4</td><td>50.3</td><td>2.6</td><td>33.5</td><td>8 / 10</td></tr>
+                </tbody>
+                <tfoot>
+                  <tr><td>ทุกครั้ง</td><td>18.5</td><td>6.9</td><td>48.2</td><td>5.6</td><td>น้อยสุด 7.5</td><td>–</td></tr>
+                </tfoot>
+              </table>
+            </div>
+            <div class="verdicts">
+              <div class="verdict verdict--no"><span class="verdict__mark" data-icon="close" data-size="16"></span><span>แยกสองชนิดประโยคได้ทุกครั้ง<small>ห่างกันอย่างน้อย __ จุด ทุกครั้ง · ครั้งที่ 3 ห่างแค่ 7.5</small></span><span class="verdict__res">ยังไม่ผ่าน</span></div>
+              <div class="verdict verdict--no"><span class="verdict__mark" data-icon="close" data-size="16"></span><span>ใส่ซ้ำแล้วค่าใกล้เดิม<small>ประโยคไม่มีนาสิก: ครั้งที่ 3 ต่างจากค่ากลาง 15 จุด</small></span><span class="verdict__res">ยังไม่ผ่าน</span></div>
+            </div>
+            <div class="export">
+              <button class="wbtn" type="button"><i data-icon="download" data-size="18"></i>ส่งออก CSV</button>
+              <code>pakkeng-accuracy_PK-3F7A_2026-12-20.csv · คอลัมน์: device_id, firmware, baffle, tester_code, fitting_no, sentence_type, take_no, nasal_pct, nasal_air, level_ok, clipped, redo_of, time</code>
+            </div>
+          </section>
+          <p class="foot"><b>ต้นแบบเพื่อการวิจัย ไม่ใช่เพื่อการวินิจฉัยหรือรักษา</b> · ผลนี้บอกแค่ว่าเครื่องนี้อ่านซ้ำได้ใกล้เดิมหรือไม่ ไม่ได้เทียบกับเครื่องมาตรฐาน (เช่น Nasometer)</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======== 3 · สรุป: ผ่านเกณฑ์รอบนี้ ======== -->
+    <div class="page" data-screen="summary-pass">
+      <header class="bar">
+        <button class="round-btn" type="button" aria-label="กลับหน้าผู้ใหญ่" data-icon="back"></button>
+        <h1>ทดสอบความแม่นของเครื่อง<small>ข้อ 4.10 · สำหรับทีมและผู้ใหญ่เท่านั้น</small></h1>
+        <div class="status status--pass" role="status">
+          <span class="status__icon" data-icon="check" data-size="20"></span>
+          <span><b>ผ่านการทดสอบรอบนี้ · รอหมอยืนยัน</b><small>ยังห้ามใช้กับเด็กจนกว่าหมอกดยืนยันในหน้า “เครื่องนี้”</small></span>
+        </div>
+        <div class="meta"><span>เครื่อง PK-3F7A</span><span>เฟิร์มแวร์ 0.4</span><span>แผ่นกั้นรุ่น B</span><span>ผู้ทดสอบ: ผู้ใหญ่ T-02</span><span>20 ธ.ค. 2569</span></div>
+      </header>
+      <div class="cols">
+        <div style="display: grid; gap: 14px">
+          <section class="box">
+            <h2>ใส่ครบ 5 ครั้ง</h2>
+            <div class="fits">
+              <span class="fit done"><b data-icon="check" data-size="16"></b>ครั้งที่ 1</span>
+              <span class="fit done"><b data-icon="check" data-size="16"></b>ครั้งที่ 2</span>
+              <span class="fit done"><b data-icon="check" data-size="16"></b>ครั้งที่ 3</span>
+              <span class="fit done"><b data-icon="check" data-size="16"></b>ครั้งที่ 4</span>
+              <span class="fit done"><b data-icon="check" data-size="16"></b>ครั้งที่ 5</span>
+            </div>
+            <p class="hint">ผลนี้ผูกกับเครื่อง PK-3F7A + เฟิร์มแวร์ 0.4 + แผ่นกั้นรุ่น B · ถ้าเปลี่ยนอย่างใดอย่างหนึ่ง ป้ายจะกลับเป็น “ยังไม่ผ่าน” จนกว่าจะทดสอบใหม่</p>
+          </section>
+        </div>
+        <div style="display: grid; gap: 14px">
+          <section class="box">
+            <h2>สรุปผล <small>ตัวเลขในภาพเป็นค่าสมมุติ</small></h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th></th><th colspan="2" class="th-oral">ประโยคไม่มีนาสิก</th><th colspan="2" class="th-nasal">ประโยคนาสิกมาก</th><th></th><th></th></tr>
+                  <tr><th>ใส่ครั้งที่</th><th>เสียงจมูก % เฉลี่ย</th><th>SD</th><th>เสียงจมูก % เฉลี่ย</th><th>SD</th><th>ห่างกัน (จุด)</th><th>ลมจมูก เฉลี่ย<br />(ไม่มีนาสิก / นาสิก)</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>1</td><td>14.2</td><td>1.1</td><td>52.0</td><td>2.3</td><td>37.8</td><td>6 / 9</td></tr>
+                  <tr><td>2</td><td>15.9</td><td>0.8</td><td>49.4</td><td>1.9</td><td>33.5</td><td>7 / 8</td></tr>
+                  <tr><td>3 (ทำใหม่)</td><td>15.4</td><td>1.2</td><td>50.7</td><td>2.1</td><td>35.3</td><td>6 / 9</td></tr>
+                  <tr><td>4</td><td>15.1</td><td>1.0</td><td>51.2</td><td>2.0</td><td>36.1</td><td>6 / 9</td></tr>
+                  <tr><td>5</td><td>16.8</td><td>1.4</td><td>50.3</td><td>2.6</td><td>33.5</td><td>8 / 10</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="verdicts">
+              <div class="verdict verdict--yes"><span class="verdict__mark" data-icon="check" data-size="16"></span><span>แยกสองชนิดประโยคได้ทุกครั้ง<small>ห่างกันน้อยสุด 33.5 จุด</small></span><span class="verdict__res">เข้าเกณฑ์</span></div>
+              <div class="verdict verdict--yes"><span class="verdict__mark" data-icon="check" data-size="16"></span><span>ใส่ซ้ำแล้วค่าใกล้เดิม<small>ค่าเฉลี่ยต่างกันไม่เกิน 2.6 จุด</small></span><span class="verdict__res">เข้าเกณฑ์</span></div>
+            </div>
+            <button class="wbtn" type="button"><i data-icon="download" data-size="18"></i>ส่งออก CSV</button>
+          </section>
+          <p class="foot"><b>ต้นแบบเพื่อการวิจัย ไม่ใช่เพื่อการวินิจฉัยหรือรักษา</b> · “เข้าเกณฑ์” หมายถึงเกณฑ์ของการทดสอบนี้เท่านั้น ไม่ได้แปลว่าเครื่องแม่นยำทางคลินิก</p>
+        </div>
+      </div>
+    </div>
+
+    <script type="application/json" id="board">
+      {
+        "title": "F · หน้าทดสอบความแม่นของเครื่อง (4.10) · wireframe",
+        "lede": "ผู้ใหญ่อาสาใส่เครื่อง 5 ครั้ง อ่าน 2 ประโยค ประโยคละ 3 รอบ ระบบเติมตารางและบอกว่าแยกประโยคได้ไหม ใส่ซ้ำได้ค่าใกล้เดิมไหม · ป้าย “ยังไม่ผ่าน · ห้ามใช้กับเด็ก” อยู่จนกว่าหมอยืนยัน",
+        "scale": 0.42,
+        "cols": 2,
+        "vw": 1440,
+        "vh": 900,
+        "frames": [
+          { "state": "record", "title": "กำลังอัด", "notes": [["เห็น", "ใส่ครั้งที่ x จาก 5 · ประโยค + ชนิด · รอบ 2 จาก 3 · ค่าสด 3 แถว · ป้ายคุณภาพสัญญาณ"], ["ปุ่ม", "เริ่ม / หยุด / อัดใหม่ (อัดใหม่ = ทิ้งเฉพาะรอบนี้)"], ["ไม่เก็บ", "ไฟล์เสียง ชื่อจริง · เก็บแค่ตัวเลข"]] },
+          { "state": "summary-fail", "title": "สรุป: ยังไม่ผ่าน", "notes": [["เห็น", "แถวที่ผิดปกติเป็นสีเหลืองพร้อมเหตุผลที่น่าจะเป็น"], ["ทางออก", "ทำครั้งที่ 3 ใหม่ (เก็บทั้งสองชุด) หรือเริ่มใหม่ทั้งชุด · ส่งออก CSV ได้เสมอ"], ["เกณฑ์", "ตัวเลขเกณฑ์เว้นว่าง __ ให้ทีม/หมอกำหนด ไม่เดาเอง"]] },
+          { "state": "summary-pass", "title": "สรุป: ผ่านรอบนี้", "notes": [["ป้าย", "“ผ่านการทดสอบรอบนี้ · รอหมอยืนยัน” ยังห้ามใช้กับเด็ก"], ["ผูกกับ", "เครื่อง + เฟิร์มแวร์ + รุ่นแผ่นกั้น เปลี่ยนเมื่อไรต้องทดสอบใหม่"], ["คำ", "ไม่ใช้คำว่า “แม่นยำ” กับผลนี้"]] }
+        ],
+        "foot": "ประโยคตัวอย่าง “ปู่ไปตกปลา” (ไม่มีเสียงนาสิก) และ “แม่มองแมวนอน” (นาสิกมาก) เป็นตัวอย่างให้หมอเลือกใหม่ · ตัวเลขทั้งหมดสมมุติ · ต้นแบบเพื่อการวิจัย ไม่ใช่เพื่อการวินิจฉัยหรือรักษา"
+      }
+    </script>
+    <script src="assets/mock.js"></script>
+  </body>
+</html>

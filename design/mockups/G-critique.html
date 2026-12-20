@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>G · วิจารณ์แอปตอนนี้ จากภาพหน้าจอจริง</title>
+    <link rel="stylesheet" href="assets/mock.css" />
+    <style>
+      body {
+        background: var(--paper);
+        font-family: var(--font-sans);
+      }
+      .doc {
+        display: grid;
+        gap: 34px;
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 40px 40px 56px;
+      }
+      .doc > header h1 {
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 2rem;
+      }
+      .doc > header p {
+        max-width: 78ch;
+        margin-top: 6px;
+        color: var(--ink-2);
+        line-height: 1.6;
+      }
+      .key {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-top: 12px;
+        font-size: 0.85rem;
+        color: var(--ink-2);
+      }
+      .key span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .shot {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 28px;
+        padding-top: 24px;
+        border-top: 1px solid var(--line-strong);
+      }
+      .frame {
+        position: relative;
+        width: var(--w);
+        height: var(--h);
+        border-radius: 22px;
+        overflow: hidden;
+        background: var(--img) 0 0 / 100% 100% no-repeat;
+        box-shadow: 0 0 0 1px var(--line-strong), var(--shadow-2);
+      }
+      .pin {
+        position: absolute;
+        left: calc(var(--x) * 100%);
+        top: calc(var(--y) * 100%);
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        margin: -14px 0 0 -14px;
+        border: 3px solid #fff;
+        border-radius: 50%;
+        background: var(--primary);
+        color: #fff;
+        font-weight: 700;
+        font-size: 0.8rem;
+        box-shadow: 0 2px 6px rgba(34, 31, 59, 0.4);
+      }
+      .pin--good {
+        background: #1f9d74;
+      }
+      .notes h2 {
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 1.3rem;
+      }
+      .notes h2 small {
+        display: block;
+        color: var(--ink-3);
+        font-family: var(--font-sans);
+        font-weight: 400;
+        font-size: 0.8rem;
+      }
+      .notes ol {
+        display: grid;
+        gap: 8px;
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      .notes li {
+        display: grid;
+        grid-template-columns: 28px minmax(0, 1fr);
+        gap: 10px;
+        align-items: start;
+        font-size: 0.9rem;
+        line-height: 1.55;
+        color: var(--ink-2);
+      }
+      .notes li b {
+        color: var(--ink);
+      }
+      .notes li .pin {
+        position: static;
+        margin: 0;
+        border-width: 0;
+        box-shadow: none;
+        width: 26px;
+        height: 26px;
+      }
+      .fixref {
+        display: inline-block;
+        margin-left: 4px;
+        padding: 0 8px;
+        border-radius: 8px;
+        background: var(--primary-soft);
+        color: var(--primary-text);
+        font-size: 0.75rem;
+        font-weight: 700;
+        line-height: 1.8;
+      }
+      .verdict {
+        margin-top: 14px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: var(--surface);
+        box-shadow: var(--shadow-1);
+        font-size: 0.9rem;
+        line-height: 1.55;
+      }
+      .summary {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+      .summary section {
+        padding: 18px 20px;
+        border-radius: 20px;
+        background: var(--surface);
+        box-shadow: var(--shadow-1);
+      }
+      .summary h2 {
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 1.2rem;
+        margin-bottom: 8px;
+      }
+      .summary ul {
+        display: grid;
+        gap: 6px;
+        padding-left: 18px;
+        color: var(--ink-2);
+        font-size: 0.9rem;
+        line-height: 1.55;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="doc">
+      <header>
+        <h1>G · แอปตอนนี้: อะไรดีอยู่แล้ว อะไรควรเปลี่ยน</h1>
+        <p>มองจากเด็ก 5 ขวบที่ยังอ่านไม่คล่อง: เปิดจอแล้วรู้ไหมว่าต้องทำอะไร โดยไม่ต้องอ่าน · ภาพทุกภาพถ่ายจากแอปจริง (commit 6426d6c, โหมดสาธิต) เก็บไว้ที่ design/shots/current-*.png · <b>ต้นแบบเพื่อการวิจัย ไม่ใช่เพื่อการวินิจฉัยหรือรักษา</b></p>
+        <div class="key"><span><i class="pin pin--good" style="position: static; margin: 0; border-width: 0; width: 20px; height: 20px"></i>ดีอยู่แล้ว เก็บไว้</span><span><i class="pin" style="position: static; margin: 0; border-width: 0; width: 20px; height: 20px"></i>ควรเปลี่ยน</span></div>
+      </header>
+
+      <section class="summary">
+        <section>
+          <h2>ดีอยู่แล้ว</h2>
+          <ul>
+            <li>ปุ่มหลักใหญ่ หนา มีขอบล่างแบบของเล่น กดง่าย</li>
+            <li>สีพาสเทล ไม่มีแดงแรง ไม่มีคำว่า “ผิด”</li>
+            <li>เกมเรียกเพื่อน: หัวเพื่อนเรียงด้านบนเป็นแถบความคืบหน้าที่เป็นภาพ และวงเหลืองรอบปูบอกชัดว่าเรียกตัวไหน</li>
+            <li>หน้าแรกมีเส้นทางวันนี้ และปุ่มเล่นใหญ่ที่เดียว</li>
+            <li>โลก 3D ดินปั้น ตัวละครน่ารัก เข้ากันทั้งแอป</li>
+          </ul>
+        </section>
+        <section>
+          <h2>ควรเปลี่ยนเพื่อให้ชัดแบบ Duolingo</h2>
+          <ul>
+            <li><b>ไม่มีใครพูดให้ฟังก่อน:</b> เด็กต้องกด “ฟังคำ” เอง → ให้เพื่อนพูดคำให้ฟังเอง ปากขยับ เห็นลมออก <span class="fixref">A</span></li>
+            <li><b>มองไม่เห็นปาก จมูก หรือลม:</b> ตัวละครเล็กและอยู่ไกล <span class="fixref">A</span></li>
+            <li><b>ตัวหนังสือสั่งงาน:</b> “ฟังคำก่อนนะ”, “ลองใหม่”, “ข้ามชั้นนี้” → ใช้เสียงและภาพนำ ตัวหนังสือเป็นตัวช่วยรอง <span class="fixref">A</span></li>
+            <li><b>ของผู้ใหญ่อยู่ในจอเด็ก:</b> การ์ด “สำหรับผู้ดูแล” ป้าย “โหมดสาธิต” และนาทีบนการ์ดม่วง <span class="fixref">A</span><span class="fixref">D</span></li>
+            <li><b>ทางเลือกก่อนเล่นมากเกินไป:</b> ต้องเลือกทางปีนหอก่อนพูดคำแรก <span class="fixref">ข้อตัดสินใจ 15</span></li>
+          </ul>
+        </section>
+      </section>
+
+      <!-- เกมหอคอย กำลังเล่น -->
+      <section class="shot">
+        <div class="frame" style="--w: 312px; --h: 675px; --img: url(../shots/current-tower-play-phone.png)">
+          <span class="pin pin--good" style="--x: 0.72; --y: 0.043">1</span>
+          <span class="pin" style="--x: 0.66; --y: 0.36">2</span>
+          <span class="pin" style="--x: 0.15; --y: 0.6">3</span>
+          <span class="pin" style="--x: 0.74; --y: 0.655">4</span>
+          <span class="pin" style="--x: 0.84; --y: 0.728">5</span>
+          <span class="pin" style="--x: 0.41; --y: 0.798">6</span>
+          <span class="pin" style="--x: 0.72; --y: 0.905">7</span>
+        </div>
+        <div class="notes">
+          <h2>หอคอย · ตอนเล่น<small>current-tower-play-phone.png · มือถือ 390 px</small></h2>
+          <ol>
+            <li><span class="pin pin--good">1</span><span><b>แถบชั้นบนสุด</b> บอกว่าอยู่ชั้นไหน มีไอคอนชั้นซ้อนกัน แต่ตัวเลข “1 จาก 5” เด็กอ่านไม่ออก ควรให้ภาพเป็นตัวบอกหลัก</span></li>
+            <li><span class="pin">2</span><span><b>กระต่ายตัวเล็กและอยู่ไกล</b> มองไม่เห็นปาก ไม่มีลมหรือเสียงจมูกให้ดู เด็กเลยไม่รู้ว่าควรพูดอย่างไร <span class="fixref">A: กระต่ายใหญ่ข้างเด็ก</span></span></li>
+            <li><span class="pin">3</span><span><b>รูปเมฆคู่กับคำ “ปา ปา ปา”</b> รูปไม่ตรงกับคำ เด็กที่อ่านไม่ออกจะเดาจากรูปผิด <span class="fixref">A: รูปตรงคำ เช่น ปู</span></span></li>
+            <li><span class="pin">4</span><span><b>“ฟังคำก่อนนะ”</b> เป็นคำสั่งที่ต้องอ่าน <span class="fixref">A: เพื่อนพูดให้ฟังเอง</span></span></li>
+            <li><span class="pin">5</span><span><b>ปุ่ม “ฟังคำ”</b> เป็นปุ่มใหญ่ที่สุดในจอ เด็กจึงกดฟังซ้ำแทนที่จะพูด ปุ่มใหญ่ควรเป็นไมค์ที่บอกว่า “ถึงตาหนู” <span class="fixref">A: ไมค์ใหญ่</span></span></li>
+            <li><span class="pin">6</span><span><b>ลิงก์ตัวหนังสือ 3 อัน</b> “ลองใหม่ / ข้ามชั้นนี้ / โหมดสาธิต” เล็กและต้องอ่าน · โหมดสาธิตเป็นของผู้ใหญ่ <span class="fixref">A: ปุ่มกลมมีไอคอน</span></span></li>
+            <li><span class="pin">7</span><span><b>การ์ด “สำหรับผู้ดูแล”</b> อยู่ในจอเด็ก แย่งความสนใจ <span class="fixref">A: ย้ายไปปุ่มมุมขวาบน/คอลัมน์ผู้ใหญ่</span></span></li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- เกมเรียกเพื่อน -->
+      <section class="shot">
+        <div class="frame" style="--w: 312px; --h: 675px; --img: url(../shots/current-frog-play-phone.png)">
+          <span class="pin pin--good" style="--x: 0.5; --y: 0.092">1</span>
+          <span class="pin pin--good" style="--x: 0.72; --y: 0.27">2</span>
+          <span class="pin pin--good" style="--x: 0.15; --y: 0.6">3</span>
+          <span class="pin" style="--x: 0.3; --y: 0.44">4</span>
+          <span class="pin" style="--x: 0.84; --y: 0.71">5</span>
+          <span class="pin" style="--x: 0.72; --y: 0.89">6</span>
+        </div>
+        <div class="notes">
+          <h2>เรียกเพื่อน · ตอนเล่น<small>current-frog-play-phone.png · มือถือ 390 px</small></h2>
+          <ol>
+            <li><span class="pin pin--good">1</span><span><b>หัวเพื่อนเรียงด้านบน</b> เป็นแถบความคืบหน้าที่ดีที่สุดในแอป ไม่ต้องอ่านเลย ควรใช้แนวนี้กับเกมอื่น</span></li>
+            <li><span class="pin pin--good">2</span><span><b>วงเหลืองรอบปู</b> บอกเป้าหมายชัด</span></li>
+            <li><span class="pin pin--good">3</span><span><b>รูปปูคู่คำ “ปู”</b> รูปตรงคำ เด็กดูรูปแล้วรู้คำ</span></li>
+            <li><span class="pin">4</span><span><b>กบหันหลังให้เด็ก</b> ตัวที่ควร “พูดให้ฟัง” มองไม่เห็นหน้า <span class="fixref">A</span></span></li>
+            <li><span class="pin">5</span><span><b>ปุ่ม “ฟังคำ” อีกครั้ง</b> ปัญหาเดียวกับหอคอย</span></li>
+            <li><span class="pin">6</span><span><b>การ์ดผู้ดูแล + ป้ายโหมดสาธิต</b> ในจอเด็ก</span></li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- หอคอย เลือกทาง -->
+      <section class="shot">
+        <div class="frame" style="--w: 312px; --h: 675px; --img: url(../shots/current-tower-phone.png)">
+          <span class="pin" style="--x: 0.93; --y: 0.12">1</span>
+          <span class="pin" style="--x: 0.52; --y: 0.5">2</span>
+          <span class="pin" style="--x: 0.95; --y: 0.955">3</span>
+        </div>
+        <div class="notes">
+          <h2>หอคอย · ก่อนเริ่ม<small>current-tower-phone.png · มือถือ 390 px</small></h2>
+          <ol>
+            <li><span class="pin">1</span><span><b>มีขั้นเลือกทางก่อนพูดคำแรก</b> “วันนี้จะปีนทางไหน?” ทั้งสองทางเล่นเหมือนกัน ต่างแค่ฉาก → ตัดออก หรือย้ายไปเป็นรางวัลหลังจบรอบ <span class="fixref">ข้อตัดสินใจ 15</span></span></li>
+            <li><span class="pin">2</span><span><b>ป้าย “ธงสายรุ้งทุกชั้น”, “โคมดาวทุกชั้น”</b> ต้องอ่าน และไม่ช่วยเด็กตัดสินใจ</span></li>
+            <li><span class="pin">3</span><span><b>คำอธิบายใต้การ์ด</b> “พูดหนึ่งคำ กระต่ายกระโดด…” เป็นกติกาที่เด็กอ่านไม่ได้ ควรให้เพื่อนพูดเป็นเสียง</span></li>
+          </ol>
+          <p class="verdict">ภาพการ์ดใหญ่ สวย และกดง่าย (ดี) แต่เด็ก 5 ขวบที่อยากเล่นต้องผ่านอีกหนึ่งจอก่อนได้พูด หลัก “หนึ่งจอ หนึ่งงาน” ของ Duolingo คือกดเล่นแล้วเข้าคำแรกเลย</p>
+        </div>
+      </section>
+
+      <!-- หน้าแรก มือถือ -->
+      <section class="shot">
+        <div class="frame" style="--w: 312px; --h: 675px; --img: url(../shots/current-home-phone.png)">
+          <span class="pin" style="--x: 0.33; --y: 0.04">1</span>
+          <span class="pin" style="--x: 0.92; --y: 0.317">2</span>
+          <span class="pin pin--good" style="--x: 0.61; --y: 0.575">3</span>
+          <span class="pin pin--good" style="--x: 0.67; --y: 0.7">4</span>
+        </div>
+        <div class="notes">
+          <h2>หน้าแรก · มือถือ<small>current-home-phone.png · มือถือ 390 px</small></h2>
+          <ol>
+            <li><span class="pin">1</span><span><b>ป้าย “โหมดสาธิต”</b> มุมซ้ายบนจอเด็ก เป็นข้อมูลของผู้ใหญ่</span></li>
+            <li><span class="pin">2</span><span><b>การ์ดม่วง</b> “วันนี้ 0 / 3 รอบ” + “เวลาฝึกที่บันทึก 0 นาที · ครูตั้งไว้ 10 นาที (3 รอบ)” เป็นตัวหนังสือล้วน และนาทีไม่มีความหมายกับเด็ก <span class="fixref">D: จุดนับครั้งที่พูด</span></span></li>
+            <li><span class="pin pin--good">3</span><span><b>ปุ่มเล่นใหญ่ “เริ่ม!”</b> มีที่เดียว ชัดมาก เก็บไว้</span></li>
+            <li><span class="pin pin--good">4</span><span><b>เส้นทางวันนี้</b> รอบที่ล็อกไว้เห็นชัดว่ายังไม่ถึง</span></li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- หน้าแรก คอม -->
+      <section class="shot" style="grid-template-columns: 1fr">
+        <div class="frame" style="--w: 1089px; --h: 720px; --img: url(../shots/current-home-1210.png)">
+          <span class="pin" style="--x: 0.17; --y: 0.19">1</span>
+          <span class="pin pin--good" style="--x: 0.45; --y: 0.4">2</span>
+          <span class="pin" style="--x: 0.765; --y: 0.49">3</span>
+          <span class="pin" style="--x: 0.41; --y: 0.62">4</span>
+          <span class="pin" style="--x: 0.69; --y: 0.915">5</span>
+        </div>
+        <div class="notes">
+          <h2>หน้าแรก · คอม 1210 px<small>current-home-1210.png (มี current-home-1280.png และ current-home-desktop.png 1440 px ด้วย)</small></h2>
+          <ol>
+            <li><span class="pin">1</span><span><b>การ์ดม่วงแบบนาที</b> เหมือนบนมือถือ <span class="fixref">D2</span></span></li>
+            <li><span class="pin pin--good">2</span><span><b>การ์ดเกมเด่น 3 ใบ</b> ภาพใหญ่ คำกริยาสั้น สีต่างกันชัด</span></li>
+            <li><span class="pin">3</span><span><b>“บินเป่าฟองสบู่”</b> คำว่าเป่าชวนให้เป่าแทนพูด <span class="fixref">D4</span></span></li>
+            <li><span class="pin">4</span><span><b>แถว “เกมอื่น”</b> คำหักบรรทัดละคำและล้นกรอบ <span class="fixref">D1</span></span></li>
+            <li><span class="pin">5</span><span><b>ข้อความกำกับท้ายหน้า</b> ไม่ใช่ข้อความที่กำหนด และตัวเล็ก <span class="fixref">D5</span> · ทั้งหน้ามีทางเลือก 11 ทาง (ปุ่มเล่น 1 + เกมเด่น 3 + เกมอื่น 6 + เกาะ 1) สำหรับเด็ก 5 ขวบถือว่ามาก ควรให้ “ปุ่มเล่นบนเส้นทาง” เป็นทางหลัก</span></li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- dashboard -->
+      <section class="shot">
+        <div class="frame" style="--w: 312px; --h: 675px; --img: url(../shots/current-dashboard-phone.png)">
+          <span class="pin pin--good" style="--x: 0.23; --y: 0.27">1</span>
+          <span class="pin" style="--x: 0.95; --y: 0.635">2</span>
+          <span class="pin" style="--x: 0.9; --y: 0.71">3</span>
+        </div>
+        <div class="notes">
+          <h2>Dashboard หมอ · มือถือ<small>current-dashboard-phone.png 390 px · current-dashboard-360.png 360 px</small></h2>
+          <ol>
+            <li><span class="pin pin--good">1</span><span><b>รายชื่อเด็กเป็นรหัส</b> พร้อมสถานะสีเขียว/เหลือง ไม่ใช้ชื่อจริง</span></li>
+            <li><span class="pin">2</span><span><b>คำเตือนใต้ปุ่ม</b> “…ไม่ใช้วินิจฉัย” ไม่ตรงข้อความที่กำหนด <span class="fixref">D5</span></span></li>
+            <li><span class="pin">3</span><span><b>แท็บ</b> “เครื่องนี้” ถูกตัด ต้องเลื่อนข้าง · ที่ 360 px เป็นตาราง 2×2 <span class="fixref">D3</span></span></li>
+          </ol>
+        </div>
+      </section>
+    </main>
+    <script src="assets/mock.js"></script>
+  </body>
+</html>

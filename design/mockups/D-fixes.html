@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>D · แก้จากรีวิว: ก่อน / หลัง (ภาพร่าง)</title>
+    <link rel="stylesheet" href="assets/mock.css" />
+    <style>
+      body {
+        background: var(--paper);
+        font-family: var(--font-sans);
+      }
+      .doc {
+        display: grid;
+        gap: 44px;
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 40px 40px 56px;
+      }
+      .doc > header h1 {
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 2rem;
+      }
+      .doc > header p {
+        max-width: 70ch;
+        margin-top: 6px;
+        color: var(--ink-2);
+        line-height: 1.6;
+      }
+      .fix {
+        display: grid;
+        grid-template-columns: 300px minmax(0, 1fr);
+        gap: 28px;
+        padding-top: 26px;
+        border-top: 1px solid var(--line-strong);
+      }
+      .fix__text {
+        display: grid;
+        align-content: start;
+        gap: 10px;
+        counter-increment: fix;
+      }
+      .doc {
+        counter-reset: fix;
+      }
+      .fix__text h2 {
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 1.35rem;
+        line-height: 1.35;
+      }
+      .fix__text h2::before {
+        content: "D" counter(fix) " ";
+        color: var(--primary-text);
+      }
+      .fix__text p,
+      .fix__text li {
+        color: var(--ink-2);
+        font-size: 0.92rem;
+        line-height: 1.6;
+      }
+      .fix__text ul {
+        display: grid;
+        gap: 4px;
+        padding-left: 18px;
+      }
+      .fix__text b {
+        color: var(--ink);
+      }
+      .pair {
+        display: grid;
+        gap: 18px;
+      }
+      .pair figure {
+        display: grid;
+        gap: 8px;
+      }
+      .pair figcaption {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 700;
+        font-size: 0.9rem;
+      }
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        min-height: 26px;
+        padding: 0 10px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 700;
+      }
+      .tag--before {
+        background: var(--surface-sunken);
+        color: var(--ink-2);
+      }
+      .tag--after {
+        background: var(--primary);
+        color: #fff;
+      }
+      .pair figcaption span:last-child {
+        color: var(--ink-3);
+        font-weight: 400;
+      }
+      /* หน้าต่างตัดภาพ: รูปเดิม = background, ของใหม่ = iframe ของ mockup จริง */
+      .win {
+        position: relative;
+        overflow: hidden;
+        width: var(--w);
+        height: var(--h);
+        border-radius: 18px;
+        background: #fff;
+        box-shadow: 0 0 0 1px var(--line-strong), var(--shadow-1);
+      }
+      .win--img {
+        background-image: var(--img);
+        background-repeat: no-repeat;
+        background-position: var(--x) var(--y);
+      }
+      .win iframe {
+        position: absolute;
+        left: var(--x);
+        top: var(--y);
+        width: var(--vw);
+        height: var(--vh);
+        border: 0;
+        pointer-events: none;
+      }
+      .side-by-side {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: start;
+        gap: 22px;
+      }
+      .mark {
+        position: absolute;
+        border: 3px solid var(--candy-peach-ink, #b25a1a);
+        border-radius: 12px;
+        pointer-events: none;
+      }
+      .note-chip {
+        position: absolute;
+        padding: 2px 8px;
+        border-radius: 8px;
+        background: #fff3e8;
+        color: #8a4512;
+        font-size: 0.75rem;
+        font-weight: 700;
+        box-shadow: var(--shadow-1);
+      }
+
+      /* ชื่อเกมใหม่ 3 แบบ */
+      .names {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+      }
+      .name {
+        display: grid;
+        gap: 10px;
+        padding: 12px 12px 16px;
+        border-radius: 26px;
+        background: #c9f0dd;
+        box-shadow: var(--shadow-clay);
+      }
+      .name__pic {
+        aspect-ratio: 190 / 150;
+        border-radius: 18px;
+        background: url(assets/thumb-plane-crop.png) 50% 40% / cover no-repeat;
+      }
+      .name__verb {
+        color: var(--candy-mint-ink);
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 1.5rem;
+        text-align: center;
+      }
+      .name__meta {
+        display: grid;
+        gap: 6px;
+        padding: 10px 12px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.75);
+        font-size: 0.85rem;
+        line-height: 1.5;
+      }
+      .name__meta b {
+        font-weight: 700;
+      }
+      .pick {
+        justify-self: center;
+        padding: 0 12px;
+        border-radius: 999px;
+        background: var(--ink);
+        color: #fff;
+        font-size: 0.78rem;
+        font-weight: 700;
+        line-height: 1.9;
+      }
+      .old-name {
+        display: inline-flex;
+        gap: 8px;
+        align-items: center;
+        padding: 6px 12px;
+        border-radius: 12px;
+        background: var(--surface-sunken);
+        color: var(--ink-2);
+        font-size: 0.9rem;
+        text-decoration: line-through;
+        text-decoration-color: var(--ink-3);
+      }
+
+      /* แผนที่ข้อความกำกับ */
+      .places {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .place {
+        display: grid;
+        grid-template-rows: 120px auto;
+        gap: 10px;
+        padding: 12px;
+        border-radius: 20px;
+        background: var(--surface);
+        box-shadow: var(--shadow-1);
+        font-size: 0.85rem;
+        line-height: 1.5;
+      }
+      .place--no {
+        background: var(--surface-sunken);
+      }
+      .place b {
+        display: block;
+        font-size: 0.95rem;
+      }
+      .sketch {
+        position: relative;
+        border-radius: 12px;
+        background: #f1eefb;
+        overflow: hidden;
+      }
+      .sketch i {
+        position: absolute;
+        border-radius: 6px;
+        background: #ddd6f6;
+      }
+      .sketch .d {
+        background: var(--primary);
+        box-shadow: 0 0 0 3px rgba(108, 75, 244, 0.25);
+      }
+      .exact {
+        padding: 14px 18px;
+        border-radius: 16px;
+        background: var(--info-soft);
+        font-weight: 700;
+        font-size: 1.05rem;
+      }
+      .exact small {
+        display: block;
+        margin-top: 4px;
+        color: var(--ink-2);
+        font-weight: 400;
+        font-size: 0.85rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="doc">
+      <header>
+        <h1>D · แก้ตามรีวิว: ก่อน / หลัง</h1>
+        <p>“ก่อน” คือภาพจริงจากแอปตอนนี้ (design/shots/current-*.png) · “หลัง” คือ mockup ในโฟลเดอร์นี้ ตัดมาเฉพาะจุดที่แก้ · ทุกอย่างยังเป็นภาพร่าง รอปาล์มอนุมัติก่อนเขียนโค้ดจริง</p>
+      </header>
+
+      <!-- D1 แถวเกมอื่น -->
+      <section class="fix">
+        <div class="fix__text">
+          <h2>แถว “เกมอื่น” ล้นที่จอ 1200–1280 px</h2>
+          <p>วัดที่ 1210 px: การ์ดกว้าง 118 px แต่ช่องคำเหลือ 24 px คำกริยาเลยหักบรรทัดละคำ (“ส่ง/ของ/ด้วย/รถไฟ”, “พา/บอลลูน/ไป/ส่ง”) และล้นกรอบ</p>
+          <ul>
+            <li><b>แก้:</b> การ์ดเล็กใช้ container query ถ้าการ์ดแคบกว่า 150 px ให้ <b>รูปอยู่บน คำอยู่ล่าง</b> ไม่เกิน 2 บรรทัด</li>
+            <li>บนคอมทุกขนาด (1024–1920 px) การ์ดเล็กแคบกว่า 150 px จึงเป็นแบบรูปบนเสมอ ส่วนจอที่การ์ดกว้างพอ เช่น iPad วาง 3 ใบต่อแถว จะกลับเป็นรูปซ้าย–คำขวา</li>
+            <li>ป้าย “ใหม่” ย้ายไปอยู่เฉพาะการ์ดใหญ่ ไม่ทับการ์ดเล็ก</li>
+          </ul>
+        </div>
+        <div class="pair">
+          <figure>
+            <figcaption><span class="tag tag--before">ก่อน</span><span>แอปตอนนี้ · กว้าง 1210 px</span></figcaption>
+            <div class="win win--img" style="--w: 780px; --h: 120px; --img: url(../shots/current-home-1210.png); --x: -412px; --y: -500px"></div>
+          </figure>
+          <figure>
+            <figcaption><span class="tag tag--after">หลัง</span><span>D1-home.html · กว้าง 1210 px</span></figcaption>
+            <div class="win" style="--w: 780px; --h: 120px"><iframe src="D1-home.html?clean&motion=reduce" style="--x: -412px; --y: -527px; --vw: 1210px; --vh: 800px" title="หลังแก้ แถวเกมอื่น" loading="eager"></iframe></div>
+          </figure>
+        </div>
+      </section>
+
+      <!-- D2 การ์ดม่วง -->
+      <section class="fix">
+        <div class="fix__text">
+          <h2>การ์ดม่วงหน้าแรก: จาก “นาที” เป็น “จุดนับครั้งที่พูด”</h2>
+          <p>เดิมการ์ดที่เด็กเห็นเป็นข้อความผู้ใหญ่ “เวลาฝึกที่บันทึก 0 นาที · ครูตั้งไว้ 10 นาที (3 รอบ)” เด็ก 5 ขวบอ่านไม่ได้และนาทีไม่มีความหมายกับเด็ก</p>
+          <ul>
+            <li><b>แก้:</b> 3 แถว = 3 รอบ · แถวละ 8 จุด = 8 ครั้งที่พูด (ตรงกับแถบบนสุดในหน้าเรียน A)</li>
+            <li>จุดถัดไปมีขอบกระพริบ (ลดการเคลื่อนไหว: ขอบหนาค้าง) · ครบแถวได้ดาว ครบวันได้หีบ</li>
+            <li>ตัวเลข “พูดแล้ว 11 / 24 ครั้ง” ตัวเล็กสำหรับผู้ใหญ่ ส่วนนาทีย้ายไปหน้า “สำหรับครู”</li>
+          </ul>
+        </div>
+        <div class="pair side-by-side">
+          <figure>
+            <figcaption><span class="tag tag--before">ก่อน</span><span>มือถือ 390 px</span></figcaption>
+            <div class="win win--img" style="--w: 390px; --h: 200px; --img: url(../shots/current-home-phone.png); --x: 0px; --y: -140px"></div>
+          </figure>
+          <figure>
+            <figcaption><span class="tag tag--after">หลัง</span><span>D1-home.html · 390 px</span></figcaption>
+            <div class="win" style="--w: 390px; --h: 200px"><iframe src="D1-home.html?clean&motion=reduce" style="--x: 0px; --y: -140px; --vw: 390px; --vh: 844px" title="หลังแก้ การ์ดวันนี้" loading="eager"></iframe></div>
+          </figure>
+        </div>
+      </section>
+
+      <!-- D3 แท็บ dashboard -->
+      <section class="fix">
+        <div class="fix__text">
+          <h2>แท็บ dashboard บนมือถือ</h2>
+          <p>ที่ 390 px แท็บเป็นแถวเดียวแต่ “เครื่องนี้” ถูกตัดขอบ ต้องเลื่อนข้าง · ที่ 360 px กลายเป็นตาราง 2×2 ดูเหมือนปุ่มสี่ปุ่ม ไม่รู้ว่าอันไหนเลือกอยู่</p>
+          <ul>
+            <li><b>แก้:</b> แถบเดียว 4 ช่องเท่ากัน ไอคอนบน คำสั้นล่าง (ภาพรวม / ประวัติ / แผนฝึก / เครื่อง)</li>
+            <li>ช่องที่เลือกเป็นพื้นขาว เส้นม่วงล่าง · สูง 56 px · ติดด้านบนเวลาเลื่อน</li>
+            <li>ใช้ได้ถึง 320 px โดยไม่ตัดคำ · คอมคงแท็บเส้นใต้แบบเดิม</li>
+          </ul>
+        </div>
+        <div class="pair side-by-side">
+          <figure>
+            <figcaption><span class="tag tag--before">ก่อน</span><span>390 px</span></figcaption>
+            <div class="win win--img" style="--w: 390px; --h: 90px; --img: url(../shots/current-dashboard-phone.png); --x: 0px; --y: -560px"></div>
+          </figure>
+          <figure>
+            <figcaption><span class="tag tag--before">ก่อน</span><span>360 px (2×2)</span></figcaption>
+            <div class="win win--img" style="--w: 360px; --h: 130px; --img: url(../shots/current-dashboard-360.png); --x: 0px; --y: -620px"></div>
+          </figure>
+          <figure>
+            <figcaption><span class="tag tag--after">หลัง</span><span>D2-dashboard-tabs.html · 390 px</span></figcaption>
+            <div class="win" style="--w: 390px; --h: 90px"><iframe src="D2-dashboard-tabs.html?clean" style="--x: 0px; --y: -431px; --vw: 390px; --vh: 844px" title="หลังแก้ แท็บ" loading="eager"></iframe></div>
+          </figure>
+          <figure>
+            <figcaption><span class="tag tag--after">หลัง</span><span>320 px</span></figcaption>
+            <div class="win" style="--w: 320px; --h: 90px"><iframe src="D2-dashboard-tabs.html?clean" style="--x: 0px; --y: -497px; --vw: 320px; --vh: 844px" title="หลังแก้ แท็บ 320" loading="eager"></iframe></div>
+          </figure>
+        </div>
+      </section>
+
+      <!-- D4 ชื่อเกม -->
+      <section class="fix">
+        <div class="fix__text">
+          <h2>เปลี่ยนชื่อ “บินเป่าฟองสบู่”</h2>
+          <p>คำว่า <b>“เป่า”</b> ชวนให้เด็กเป่าลมแทนการพูด ซึ่งไม่ใช่สิ่งที่เกมวัด และการฝึกเป่าไม่ได้ช่วยให้พูดชัดขึ้น ชื่อใหม่ต้องเป็น <b>คำกริยาที่เด็กทำได้ด้วยการพูด</b> สั้น อ่านออกเสียงง่าย</p>
+          <p><span class="old-name">บินเป่าฟองสบู่</span></p>
+          <p>ภาพการ์ดเดิมใช้ต่อได้ (เครื่องบิน + เมฆบึ้ง) · เปลี่ยนแค่คำบนการ์ดและเสียงพากย์ตอนเริ่มเกม</p>
+        </div>
+        <div class="names">
+          <article class="name">
+            <span class="name__pic" role="img" aria-label="ภาพการ์ดเครื่องบินกับเมฆบึ้ง"></span>
+            <span class="name__verb">บินพาเมฆยิ้ม</span>
+            <span class="pick">แนะนำ</span>
+            <div class="name__meta">
+              <span><b>บอกอะไร:</b> เป้าหมายของเกม (ทำให้เมฆหายบึ้ง) ไม่บอกวิธีใช้ปาก</span>
+              <span><b>ชื่อเกม:</b> นักบินเมฆยิ้ม</span>
+              <span><b>ข้อควรระวัง:</b> ต้องให้กระต่ายพากย์ “พูดตามนะ แล้วเมฆจะยิ้ม”</span>
+            </div>
+          </article>
+          <article class="name">
+            <span class="name__pic" role="img" aria-label="ภาพการ์ดเครื่องบินกับเมฆบึ้ง"></span>
+            <span class="name__verb">พูดทักเมฆ</span>
+            <span class="pick" style="background: var(--surface-sunken); color: var(--ink-2)">ทางเลือก</span>
+            <div class="name__meta">
+              <span><b>บอกอะไร:</b> ใช้คำว่า “พูด” ตรง ๆ เด็กรู้ว่าต้องออกเสียง</span>
+              <span><b>ชื่อเกม:</b> นักบินทักทาย</span>
+              <span><b>ข้อควรระวัง:</b> สั้นมาก อาจไม่สื่อว่าเป็นเกมบิน</span>
+            </div>
+          </article>
+          <article class="name">
+            <span class="name__pic" role="img" aria-label="ภาพการ์ดเครื่องบินกับเมฆบึ้ง"></span>
+            <span class="name__verb">พูดให้ฟองลอย</span>
+            <span class="pick" style="background: var(--surface-sunken); color: var(--ink-2)">ทางเลือก</span>
+            <div class="name__meta">
+              <span><b>บอกอะไร:</b> ผูกการพูดกับฟองสบู่ที่เห็นบนจอ</span>
+              <span><b>ชื่อเกม:</b> นักบินฟองสบู่ (เดิม)</span>
+              <span><b>ข้อควรระวัง:</b> “ฟองสบู่” ยังอาจชวนนึกถึงการเป่า</span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- D5 ข้อความกำกับ -->
+      <section class="fix">
+        <div class="fix__text">
+          <h2>ข้อความกำกับวางตรงไหน</h2>
+          <p>ตอนนี้หน้าแรกใช้ข้อความอื่น ตัวเล็กท้ายหน้า (“…ไม่ใช้วินิจฉัย”) และไม่ตรงกับข้อความที่กำหนด</p>
+          <ul>
+            <li><b>หลักการ:</b> ใช้ข้อความเดียวกันทุกที่ ทุกตัวอักษร ขึ้นต้นบรรทัด ตัวหนา</li>
+            <li>วางทุกหน้าที่ <b>ผู้ใหญ่อ่าน</b> · ไม่วางกลางฉากเกมของเด็ก (เด็กอ่านไม่ได้ และเพิ่มตัวหนังสือบนจอเด็ก)</li>
+            <li>ประโยคเสริมเดิม (ยังไม่ได้เทียบกับ Nasometer ฯลฯ) ต่อท้ายได้ แต่ห้ามแทนที่</li>
+          </ul>
+        </div>
+        <div class="pair">
+          <p class="exact">ต้นแบบเพื่อการวิจัย ไม่ใช่เพื่อการวินิจฉัยหรือรักษา<small>ข้อความที่ใช้ ตรงตามที่กำหนด ห้ามตัด ห้ามสลับคำ</small></p>
+          <div class="places">
+            <div class="place">
+              <span class="sketch"><i style="left: 8%; top: 10%; width: 30%; height: 28%"></i><i style="left: 44%; top: 10%; width: 48%; height: 60%"></i><i style="left: 8%; top: 44%; width: 30%; height: 38%"></i><i class="d" style="left: 4%; right: 4%; bottom: 6%; height: 9%"></i></span>
+              <span><b>หน้าแรก · แถวผู้ใหญ่ท้ายหน้า</b>ข้างลิงก์ “หลักการทำงานของเครื่อง” (ดู D1-home)</span>
+            </div>
+            <div class="place">
+              <span class="sketch"><i style="left: 0; top: 0; width: 22%; height: 100%"></i><i style="left: 28%; top: 8%; width: 30%; height: 16%"></i><i class="d" style="left: 28%; right: 4%; top: 30%; height: 10%"></i><i style="left: 28%; top: 48%; width: 66%; height: 42%"></i></span>
+              <span><b>Dashboard หมอ · ใต้ชื่อเด็ก</b>แถบข้อมูลสีฟ้าอ่อน เห็นก่อนกราฟ (ดู D2)</span>
+            </div>
+            <div class="place">
+              <span class="sketch"><i style="left: 30%; top: 6%; width: 40%; height: 88%; background: #fff; box-shadow: 0 0 0 1px #ddd6f6"></i><i class="d" style="left: 33%; top: 10%; width: 34%; height: 7%"></i><i style="left: 33%; top: 24%; width: 34%; height: 30%"></i></span>
+              <span><b>รายงาน PDF · หัวกระดาษทุกหน้า</b>ทั้งรายงานรายรอบและรายงานส่งต่อ</span>
+            </div>
+            <div class="place">
+              <span class="sketch"><i class="d" style="left: 6%; right: 6%; top: 8%; height: 12%"></i><i style="left: 6%; top: 28%; width: 50%; height: 30%"></i><i style="left: 62%; top: 28%; width: 32%; height: 62%"></i></span>
+              <span><b>หน้าทดสอบความแม่น (F) · บนสุด</b>คู่กับป้ายสถานะ “ยังไม่ผ่าน · ห้ามใช้กับเด็ก”</span>
+            </div>
+            <div class="place">
+              <span class="sketch"><i style="left: 6%; top: 8%; width: 54%; height: 84%"></i><i style="left: 64%; top: 8%; width: 30%; height: 84%; background: #fff; box-shadow: 0 0 0 1px #ddd6f6"></i><i class="d" style="left: 66%; top: 80%; width: 26%; height: 8%"></i></span>
+              <span><b>แผงเดโม (E) · ท้ายแผง</b>คู่กับป้าย “เดโม · ไม่ใช่ค่าจริง”</span>
+            </div>
+            <div class="place">
+              <span class="sketch"><i style="left: 6%; top: 8%; width: 60%; height: 84%"></i><i style="left: 70%; top: 8%; width: 24%; height: 84%; background: #fff; box-shadow: 0 0 0 1px #ddd6f6"></i><i class="d" style="left: 72%; top: 80%; width: 20%; height: 8%"></i></span>
+              <span><b>หน้าเรียน (A) บนคอม · คอลัมน์ผู้ใหญ่</b>ท้ายคอลัมน์ขวา ไม่อยู่ในฉากเด็ก · หน้าต้อนรับครั้งแรกและหน้าจับคู่เครื่อง (C) ก็วางท้ายหน้า</span>
+            </div>
+          </div>
+          <p style="color: var(--ink-3); font-size: 0.85rem">ไม่วาง: กลางฉากเกม · ในลูกโป่งคำพูดของกระต่าย · หน้าเช็กเครื่องฝั่งเด็ก (B) — ในหน้าเหล่านั้นผู้ใหญ่เปิดดูได้จากปุ่ม “สำหรับผู้ใหญ่” มุมขวาบน</p>
+        </div>
+      </section>
+    </main>
+    <script src="assets/mock.js"></script>
+  </body>
+</html>

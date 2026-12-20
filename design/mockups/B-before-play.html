@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="th" data-default="silence">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>B · ก่อนเล่น: เงียบ 3 วินาที + เช็ก 15 วินาที (ภาพร่าง)</title>
+    <link rel="stylesheet" href="assets/mock.css" />
+    <style>
+      .pict {
+        display: block;
+      }
+      .cd-ring circle:last-child {
+        transition: stroke-dasharray var(--dur-3) linear;
+      }
+      .dots3 {
+        display: flex;
+        gap: 10px;
+        margin-top: 8px;
+      }
+      .dots3 i {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--primary);
+      }
+      .dots3 i.off {
+        background: var(--surface-sunken);
+      }
+      .streak {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 40px;
+        padding: 4px 14px 4px 10px;
+        border-radius: 999px;
+        background: var(--candy-mint-soft);
+        color: var(--candy-mint-ink);
+        font-family: var(--font-display);
+        font-weight: 600;
+      }
+      .streak__check {
+        display: grid;
+        place-items: center;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: var(--ok);
+        color: #fff;
+      }
+      .game-pick {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        width: 100%;
+      }
+      .game-pick span {
+        display: grid;
+        place-items: center;
+        aspect-ratio: 1;
+        border-radius: 16px;
+        background: var(--candy-mint-soft);
+      }
+      .game-pick span:nth-child(2) {
+        background: var(--candy-lemon-soft);
+      }
+      .game-pick span:nth-child(3) {
+        background: var(--candy-lilac-soft);
+      }
+      .game-pick img {
+        width: 86%;
+      }
+      .compare {
+        display: grid;
+        gap: 8px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: var(--adult-zone);
+        font-size: 0.85rem;
+      }
+      .compare__row {
+        display: grid;
+        grid-template-columns: 54px minmax(0, 1fr) 76px;
+        align-items: center;
+        gap: 10px;
+      }
+      .compare__bar {
+        position: relative;
+        height: 14px;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--oral-tint) 0 var(--oral), var(--nasal-tint) var(--oral) 100%);
+      }
+      .compare__bar::after {
+        content: "";
+        position: absolute;
+        top: -4px;
+        bottom: -4px;
+        left: var(--goal);
+        width: 3px;
+        border-radius: 2px;
+        background: var(--ink);
+      }
+      .compare__row small {
+        color: var(--ink-3);
+        font-size: 0.75rem;
+        line-height: 1.3;
+      }
+      .compare__legend {
+        display: flex;
+        gap: 14px;
+        color: var(--ink-3);
+        font-size: 0.72rem;
+      }
+      .compare__legend i {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        margin-right: 4px;
+        border-radius: 3px;
+        vertical-align: -1px;
+      }
+      @media (min-width: 1024px) and (orientation: landscape) {
+        .kid--scene .sdock {
+          grid-template-columns: 1fr auto 1fr;
+          align-items: center;
+          justify-items: center;
+        }
+        .kid--scene .sdock > .say {
+          grid-column: 1 / -1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 1 · เงียบ 3 วินาที (เก็บเสียงรบกวนในห้องเป็นค่าฐาน) -->
+    <main class="kid kid--scene" data-screen="silence">
+      <header class="topbar">
+        <button class="round-btn" type="button" aria-label="กลับ" data-icon="back"></button>
+        <ol class="steps" aria-label="ขั้นก่อนเล่น">
+          <li class="is-now"><span class="step-dot" data-icon="ear" data-size="20" aria-label="เงียบ"></span></li>
+          <li><span class="step-dot" data-icon="nose" data-size="20" aria-label="ฮัม มมม"></span></li>
+          <li><span class="step-dot" data-icon="mouth" data-size="20" aria-label="พูด ปาปา"></span></li>
+          <li><span class="step-dot" data-icon="play" data-size="18" aria-label="เล่น"></span></li>
+        </ol>
+        <button class="round-btn" type="button" aria-label="สำหรับผู้ใหญ่" data-icon="user" style="color: var(--ink-3)"></button>
+      </header>
+      <div class="kid__main">
+        <section class="scene">
+          <span class="scene__cloud scene__cloud--a"></span><span class="scene__cloud scene__cloud--b"></span><span class="scene__rug"></span>
+          <div class="sbubble">
+            <span class="sbubble__pic" aria-hidden="true">
+              <svg class="pict" viewBox="0 0 100 100" width="84" height="84">
+                <path d="M26 58c7-8 15-9 24-5 9-4 17-3 24 5-6 10-14 15-24 15S32 68 26 58z" fill="#f3a9bd" stroke="#6b3446" stroke-width="4" stroke-linejoin="round" />
+                <rect x="43" y="18" width="14" height="56" rx="7" fill="#f6f0d2" stroke="#b9ab78" stroke-width="4" />
+              </svg>
+            </span>
+            <span class="sbubble__word sbubble__word--md">ชู่ว…</span>
+          </div>
+          <figure class="scene__buddy" data-buddy="mouth=flat; parts=shh"></figure>
+        </section>
+        <footer class="sdock">
+          <p class="say"><i data-icon="speaker" data-size="14"></i><span><b>กระต่าย:</b> “เงียบกันก่อนนะ นับ 3… 2… 1…”</span></p>
+          <div class="big-circle big-circle--calm" role="timer" aria-label="เหลือ 3 วินาที">
+            <svg class="big-circle__ring cd-ring" viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="50" cy="50" r="46" fill="none" stroke="var(--primary-soft)" stroke-width="6" />
+              <circle cx="50" cy="50" r="46" fill="none" stroke="var(--primary)" stroke-width="6" stroke-linecap="round" stroke-dasharray="289 289" />
+            </svg>
+            <span class="big-circle__num">3</span>
+          </div>
+          <span class="dots3" aria-hidden="true"><i></i><i></i><i></i></span>
+          <p class="sdock__label">เงียบกันก่อนนะ</p>
+          <p class="sdock__note"><i data-icon="info" data-size="14"></i>ผู้ใหญ่: กำลังฟังเสียงในห้อง 3 วินาที (ปิดทีวี/พัดลมถ้าทำได้)</p>
+        </footer>
+      </div>
+    </main>
+
+    <!-- 1b · ห้องยังดัง -->
+    <main class="kid kid--scene" data-screen="noisy">
+      <header class="topbar">
+        <button class="round-btn" type="button" aria-label="กลับ" data-icon="back"></button>
+        <ol class="steps" aria-label="ขั้นก่อนเล่น">
+          <li class="is-now"><span class="step-dot" data-icon="ear" data-size="20"></span></li>
+          <li><span class="step-dot" data-icon="nose" data-size="20"></span></li>
+          <li><span class="step-dot" data-icon="mouth" data-size="20"></span></li>
+          <li><span class="step-dot" data-icon="play" data-size="18"></span></li>
+        </ol>
+        <button class="round-btn" type="button" aria-label="สำหรับผู้ใหญ่" data-icon="user" style="color: var(--ink-3)"></button>
+      </header>
+      <div class="kid__main">
+        <section class="scene">
+          <span class="scene__cloud scene__cloud--a"></span><span class="scene__cloud scene__cloud--b"></span><span class="scene__rug"></span>
+          <div class="sbubble">
+            <span class="sbubble__pic" aria-hidden="true" data-icon="ear" data-size="64"></span>
+            <span class="sbubble__word sbubble__word--md">อีกที</span>
+          </div>
+          <figure class="scene__buddy" data-buddy="mouth=flat; parts=shh"></figure>
+        </section>
+        <footer class="sdock">
+          <p class="say"><i data-icon="speaker" data-size="14"></i><span><b>กระต่าย:</b> “ยังมีเสียงอยู่นิดนึง เงียบอีกทีนะ”</span></p>
+          <div class="big-circle big-circle--calm" aria-label="เริ่มนับใหม่">
+            <svg class="big-circle__ring" viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="50" cy="50" r="46" fill="none" stroke="var(--primary-soft)" stroke-width="6" />
+            </svg>
+            <span data-icon="refresh" data-size="48"></span>
+          </div>
+          <p class="sdock__label">เงียบอีกทีนะ</p>
+          <p class="sdock__note"><i data-icon="info" data-size="14"></i>ผู้ใหญ่: เสียงในห้องดังกว่าปกติ · นับใหม่เอง (สูงสุด 3 ครั้ง แล้วเล่นต่อได้ ติดป้ายให้หมอ)</p>
+        </footer>
+      </div>
+    </main>
+
+    <!-- 2 · ฮัม มมม (ควรออกจมูก) -->
+    <main class="kid kid--scene" data-screen="hum">
+      <header class="topbar">
+        <button class="round-btn" type="button" aria-label="กลับ" data-icon="back"></button>
+        <ol class="steps" aria-label="ขั้นก่อนเล่น">
+          <li class="done"><span class="step-dot" data-icon="check" data-size="20"></span></li>
+          <li class="is-now"><span class="step-dot" data-icon="nose" data-size="20"></span></li>
+          <li><span class="step-dot" data-icon="mouth" data-size="20"></span></li>
+          <li><span class="step-dot" data-icon="play" data-size="18"></span></li>
+        </ol>
+        <button class="round-btn" type="button" aria-label="สำหรับผู้ใหญ่" data-icon="user" style="color: var(--ink-3)"></button>
+      </header>
+      <div class="kid__main">
+        <section class="scene">
+          <span class="scene__cloud scene__cloud--a"></span><span class="scene__cloud scene__cloud--b"></span><span class="scene__rug"></span>
+          <div class="sbubble">
+            <span class="sbubble__pic" aria-hidden="true" style="background: radial-gradient(circle at 50% 35%, #fff 0%, var(--nasal-soft) 70%)">
+              <svg class="pict" viewBox="0 0 100 100" width="88" height="88">
+                <path d="M50 22c-4 11-9 19-14 27-3 5 1 10 6 10h16c5 0 9-5 6-10-5-8-10-16-14-27z" fill="#ffd9c4" stroke="#6b3446" stroke-width="4" stroke-linejoin="round" />
+                <path d="M30 26a26 26 0 0 0 0 30M20 20a38 38 0 0 0 0 42M70 26a26 26 0 0 1 0 30M80 20a38 38 0 0 1 0 42" fill="none" stroke="#f0a070" stroke-width="5" stroke-linecap="round" />
+                <path d="M36 80q14 5 28 0" fill="none" stroke="#6b3446" stroke-width="6" stroke-linecap="round" />
+              </svg>
+            </span>
+            <span class="sbubble__word">มมม</span>
+          </div>
+          <figure class="scene__buddy" data-buddy="mouth=hum; parts=nose-ring"></figure>
+        </section>
+        <footer class="sdock">
+          <p class="say"><i data-icon="speaker" data-size="14"></i><span><b>กระต่าย:</b> “ปิดปาก แล้วฮัม มมม ยาว ๆ เหมือนผึ้ง”</span></p>
+          <div class="big-circle" aria-label="กำลังฟัง เหลือ 11 วินาที">
+            <svg class="big-circle__ring" viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(108,75,244,.16)" stroke-width="6" />
+              <circle cx="50" cy="50" r="46" fill="none" stroke="var(--primary)" stroke-width="6" stroke-linecap="round" stroke-dasharray="77 289" />
+            </svg>
+            <span data-icon="nose" data-size="50"></span>
+          </div>
+          <p class="sdock__label">ฮัม มมม</p>
+          <p class="sdock__note"><i data-icon="clock" data-size="14"></i>เช็กเครื่อง 15 วินาที · วงรอบไมค์คือเวลาที่เหลือ</p>
+        </footer>
+      </div>
+    </main>
+
+    <!-- 3 · พูด ปาปา (ควรออกปาก) -->
+    <main class="kid kid--scene" data-screen="papa">
+      <header class="topbar">
+        <button class="round-btn" type="button" aria-label="กลับ" data-icon="back"></button>
+        <ol class="steps" aria-label="ขั้นก่อนเล่น">
+          <li class="done"><span class="step-dot" data-icon="check" data-size="20"></span></li>
+          <li class="done"><span class="step-dot" data-icon="check" data-size="20"></span></li>
+          <li class="is-now"><span class="step-dot" data-icon="mouth" data-size="20"></span></li>
+          <li><span class="step-dot" data-icon="play" data-size="18"></span></li>
+        </ol>
+        <button class="round-btn" type="button" aria-label="สำหรับผู้ใหญ่" data-icon="user" style="color: var(--ink-3)"></button>
+      </header>
+      <div class="kid__main">
+        <section class="scene">
+          <span class="scene__cloud scene__cloud--a"></span><span class="scene__cloud scene__cloud--b"></span><span class="scene__rug"></span>
+          <div class="sbubble">
+            <span class="sbubble__pic" aria-hidden="true" style="background: radial-gradient(circle at 50% 35%, #fff 0%, var(--oral-soft) 70%)">
+              <svg class="pict" viewBox="0 0 100 100" width="88" height="88">
+                <ellipse cx="34" cy="50" rx="16" ry="18" fill="#5b2438" />
+                <ellipse cx="34" cy="60" rx="9" ry="5" fill="#ff9fb4" />
+                <path d="M54 42c12-4 20 3 30-1M54 58c12 4 20-2 30 2" fill="none" stroke="#7ea4fb" stroke-width="6" stroke-linecap="round" />
+                <circle cx="88" cy="50" r="8" fill="#dbe6ff" stroke="#7ea4fb" stroke-width="3" />
+              </svg>
+            </span>
+            <span class="sbubble__word">ปา ปา</span>
+          </div>
+          <figure class="scene__buddy" data-buddy="mouth=wide; parts=air-mouth"></figure>
+        </section>
+        <footer class="sdock">
+          <p class="say"><i data-icon="speaker" data-size="14"></i><span><b>กระต่าย:</b> “ทีนี้พูดว่า ปา ปา”</span></p>
+          <div class="big-circle" aria-label="กำลังฟัง เหลือ 5 วินาที">
+            <svg class="big-circle__ring" viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(108,75,244,.16)" stroke-width="6" />
+              <circle cx="50" cy="50" r="46" fill="none" stroke="var(--primary)" stroke-width="6" stroke-linecap="round" stroke-dasharray="193 289" />
+            </svg>
+            <span data-icon="mouth" data-size="50"></span>
+          </div>
+          <p class="sdock__label">พูด ปา ปา</p>
+          <p class="sdock__note"><i data-icon="clock" data-size="14"></i>เหลืออีก 5 วินาที</p>
+        </footer>
+      </div>
+    </main>
+
+    <!-- 4 · ผ่าน -->
+    <main class="kid kid--scene" data-screen="ok">
+      <header class="topbar">
+        <button class="round-btn" type="button" aria-label="กลับ" data-icon="back"></button>
+        <ol class="steps" aria-label="ขั้นก่อนเล่น">
+          <li class="done"><span class="step-dot" data-icon="check" data-size="20"></span></li>
+          <li class="done"><span class="step-dot" data-icon="check" data-size="20"></span></li>
+          <li class="done"><span class="step-dot" data-icon="check" data-size="20"></span></li>
+          <li class="is-now"><span class="step-dot" data-icon="play" data-size="18"></span></li>
+        </ol>
+        <button class="round-btn" type="button" aria-label="สำหรับผู้ใหญ่" data-icon="user" style="color: var(--ink-3)"></button>
+      </header>
+      <div class="kid__main">
+        <section class="scene">
+          <span class="scene__cloud scene__cloud--a"></span><span class="scene__cloud scene__cloud--b"></span><span class="scene__rug"></span>
+          <div class="sbubble">
+            <span class="sbubble__pic" aria-hidden="true" style="background: radial-gradient(circle at 50% 35%, #fff 0%, var(--candy-mint-soft) 70%); color: var(--ok)" data-icon="check" data-size="64"></span>
+            <span class="sbubble__word sbubble__word--md">พร้อมแล้ว!</span>
+          </div>
+          <figure class="scene__buddy" data-buddy="mouth=grin; parts=stars"></figure>
+        </section>
+        <footer class="sdock">
+          <p class="say"><i data-icon="speaker" data-size="14"></i><span><b>กระต่าย:</b> “พร้อมแล้ว ไปเล่นกัน!”</span></p>
+          <button class="btn btn--primary btn--lg" type="button" style="min-width: 240px; min-height: 64px; font-size: 1.3rem"><i data-icon="play" data-size="24"></i>ไปเล่นกัน</button>
+          <p class="sdock__note"><i data-icon="check" data-size="14"></i>ผู้ใหญ่: เสียงจมูกกับเสียงปากแยกกันชัด · ไปบทเรียนเองใน 3 วินาที</p>
+        </footer>
+      </div>
+    </main>
+
+    <!-- 5 · ค่ายังแยกกันไม่ชัด → ถามผู้ใหญ่ -->
+    <main class="kid kid--scene" data-screen="unclear">
+      <header class="topbar">
+        <button class="round-btn" type="button" aria-label="กลับ" data-icon="back"></button>
+        <ol class="steps" aria-label="ขั้นก่อนเล่น">
+          <li class="done"><span class="step-dot" data-icon="check" data-size="20"></span></li>
+          <li class="done"><span class="step-dot" data-icon="check" data-size="20"></span></li>
+          <li class="done"><span class="step-dot" data-icon="check" data-size="20"></span></li>
+          <li><span class="step-dot" data-icon="play" data-size="18"></span></li>
+        </ol>
+        <button class="round-btn" type="button" aria-label="สำหรับผู้ใหญ่" data-icon="user" style="color: var(--ink-3)"></button>
+      </header>
+      <div class="kid__main">
+        <section class="scene">
+          <span class="scene__cloud scene__cloud--a"></span><span class="scene__cloud scene__cloud--b"></span><span class="scene__rug"></span>
+          <div class="sbubble">
+            <span class="sbubble__pic" aria-hidden="true" data-icon="clock" data-size="60"></span>
+            <span class="sbubble__word sbubble__word--md">รอแป๊บนะ</span>
+          </div>
+          <figure class="scene__buddy" data-buddy="mouth=smile"></figure>
+        </section>
+        <footer class="sdock">
+          <p class="sdock__label">รอแป๊บนะ</p>
+        </footer>
+        <span class="scrim"></span>
+        <section class="sheet" aria-label="สำหรับผู้ใหญ่: ผลเช็กเครื่อง">
+          <span class="sheet__grab"></span>
+          <span class="adult-tag"><i data-icon="user" data-size="14"></i>สำหรับผู้ใหญ่</span>
+          <h2>วันนี้เสียงจมูกกับเสียงปากยังแยกกันไม่ชัด</h2>
+          <div class="compare" role="img" aria-label="มมม ควรออกจมูกมาก ได้ออกจมูก 48% · ปาปา ควรออกปากมาก ได้ออกจมูก 44% · สองคำได้ค่าใกล้กัน">
+            <div class="compare__row"><b>มมม</b><span class="compare__bar" style="--oral: 52%; --goal: 30%"></span><small>ควรออกจมูกมาก</small></div>
+            <div class="compare__row"><b>ปาปา</b><span class="compare__bar" style="--oral: 56%; --goal: 75%"></span><small>ควรออกปากมาก</small></div>
+            <div class="compare__legend"><span><i style="background: var(--oral-tint)"></i>ออกปาก</span><span><i style="background: var(--nasal-tint)"></i>ออกจมูก</span><span><i style="background: var(--ink); width: 3px"></i>ค่าที่ควรได้ประมาณนี้</span></div>
+          </div>
+          <button class="option option--main" type="button">
+            <span class="option__pic" aria-hidden="true">
+              <svg viewBox="0 0 64 64" width="56" height="56">
+                <path d="M18 50V36c-6-3-8-9-7-15 2-9 10-14 19-13 8 1 14 7 15 14l5 7c1 2 0 3-2 3h-3v6c0 3-2 5-5 5h-6v7" fill="#f4dccb" stroke="#221f3b" stroke-width="2.5" stroke-linejoin="round" />
+                <path d="M46 33h14" stroke="#221f3b" stroke-width="3" stroke-linecap="round" />
+                <circle cx="56" cy="28" r="3.5" fill="#e8692a" />
+                <circle cx="56" cy="38" r="3.5" fill="#2563eb" />
+                <path d="M8 14a10 10 0 0 1 14-6M8 14l-1-6M8 14l6 1" fill="none" stroke="#6c4bf4" stroke-width="2.5" stroke-linecap="round" />
+              </svg>
+            </span>
+            <span><b>ลองใส่เครื่องใหม่</b><small>จัดแผ่นกั้นให้อยู่ใต้จมูกพอดี แล้วเช็กอีกครั้ง (15 วินาที)</small></span>
+            <i data-icon="next" data-size="20"></i>
+          </button>
+          <button class="option" type="button">
+            <span class="option__pic" aria-hidden="true" style="color: var(--nasal-text)"><i data-icon="tissue" data-size="34"></i></span>
+            <span><b>วันนี้คัดจมูกไหม?</b><small>ใช่ → เล่นเกมฟังเสียงที่ไม่วัดค่า · วันนี้ยังนับว่าได้ฝึก</small></span>
+            <i data-icon="next" data-size="20"></i>
+          </button>
+          <p class="disclaimer-line">ลองใส่ใหม่ได้ 2 ครั้ง ถ้ายังไม่แยก ระบบชวนเล่นเกมที่ไม่วัดค่าเอง และติดป้ายวันนี้ให้หมอเห็น</p>
+        </section>
+      </div>
+    </main>
+
+    <!-- 6 · คัดจมูก → เกมที่ไม่วัดค่า streak ไม่ขาด -->
+    <main class="kid kid--scene" data-screen="nomeasure">
+      <header class="topbar">
+        <button class="round-btn" type="button" aria-label="กลับ" data-icon="back"></button>
+        <span style="flex: 1; display: flex; justify-content: center">
+          <span class="streak"><span class="streak__check" data-icon="check" data-size="16"></span>ฝึก 7/7 วัน</span>
+        </span>
+        <button class="round-btn" type="button" aria-label="สำหรับผู้ใหญ่" data-icon="user" style="color: var(--ink-3)"></button>
+      </header>
+      <div class="kid__main">
+        <section class="scene">
+          <span class="scene__cloud scene__cloud--a"></span><span class="scene__cloud scene__cloud--b"></span><span class="scene__rug"></span>
+          <div class="sbubble">
+            <span class="game-pick" aria-hidden="true">
+              <span><img src="assets/hero-crab.webp" alt="" /></span>
+              <span><img src="assets/hero-bird.webp" alt="" /></span>
+              <span><img src="assets/hero-fish.webp" alt="" /></span>
+            </span>
+            <span class="sbubble__word sbubble__word--md" style="font-size: 28px">ฟังแล้วแตะ</span>
+          </div>
+          <figure class="scene__buddy" data-buddy="mouth=grin"></figure>
+        </section>
+        <footer class="sdock">
+          <p class="say"><i data-icon="speaker" data-size="14"></i><span><b>กระต่าย:</b> “วันนี้มาเล่นเกมฟังกันนะ ฟังแล้วแตะรูปที่ได้ยิน”</span></p>
+          <button class="btn btn--primary btn--lg" type="button" style="min-width: 240px; min-height: 64px; font-size: 1.3rem"><i data-icon="play" data-size="24"></i>ไปเล่นเกมฟัง</button>
+          <p class="sdock__note"><i data-icon="flag" data-size="14"></i>ผู้ใหญ่: วันนี้ไม่วัดค่า ฝึกวันนี้ยังนับ · หมอจะเห็นป้าย “เช็กไม่ผ่าน · คัดจมูก”</p>
+        </footer>
+      </div>
+    </main>
+
+    <script type="application/json" id="board">
+      {
+       "title": "B · ก่อนเล่น: เงียบ 3 วินาที แล้วเช็กเครื่อง 15 วินาที",
+       "lede": "ทำทุกครั้งที่เปิดเล่นวันแรกของวัน ใช้กระต่ายตัวเดิมและวงใหญ่ด้านล่างตำแหน่งเดียวกับไมค์ในบทเรียน ถ้าค่ามมมกับปาปาไม่แยกกัน ให้ผู้ใหญ่เลือกระหว่างลองใส่เครื่องใหม่ หรือเล่นเกมที่ไม่วัดค่า (ฝึกวันนี้ยังนับ) · แถวบน = ทางปกติ แถวล่าง = ทางแยก",
+       "scale": 0.545,
+       "frames": [
+        {
+         "state": "silence",
+         "title": "เงียบกันก่อนนะ",
+         "notes": [
+          [
+           "น้องเห็น/ได้ยิน",
+           "กระต่ายเอานิ้วแตะปาก “ชู่ว” วงนับถอยหลัง 3 2 1 + จุด 3 จุดหายทีละจุด"
+          ],
+          [
+           "ระบบทำ",
+           "เก็บเสียงรบกวนในห้อง 3 วิเป็นค่าฐาน (ข้อ 4.2)"
+          ],
+          [
+           "ลดการเคลื่อนไหว",
+           "วงไม่หมุน ตัวเลขเปลี่ยนทีละวินาที"
+          ]
+         ]
+        },
+        {
+         "state": "hum",
+         "title": "ฮัม “มมม”",
+         "notes": [
+          [
+           "น้องเห็น",
+           "รูปปากปิด + คลื่นที่จมูก · กระต่ายปิดปากฮัม มีวงคลื่นส้มเหนือจมูก (เสียงควรออกจมูก)"
+          ],
+          [
+           "เวลา",
+           "วงรอบใหญ่คือเวลารวม 15 วิของทั้งสองขั้น"
+          ],
+          [
+           "ลดการเคลื่อนไหว",
+           "วงคลื่นนิ่ง ไม่กระพริบ"
+          ]
+         ]
+        },
+        {
+         "state": "papa",
+         "title": "พูด “ปาปา”",
+         "notes": [
+          [
+           "น้องเห็น",
+           "รูปปากอ้ามีลมฟ้า · กระต่ายพูด ปา ปา ลมออกปาก (เสียงควรออกปาก)"
+          ],
+          [
+           "ระบบตัดสิน",
+           "ค่าจมูกของ มมม ต้องสูงกว่า ปาปา ชัดเจน (เกณฑ์ให้หมอตั้ง)"
+          ],
+          [
+           "ลดการเคลื่อนไหว",
+           "ลมไม่ไหล"
+          ]
+         ]
+        },
+        {
+         "state": "ok",
+         "title": "พร้อมแล้ว!",
+         "notes": [
+          [
+           "น้องเห็น/ได้ยิน",
+           "กระต่ายยิ้ม ดาว “พร้อมแล้ว ไปเล่นกัน!” ปุ่มใหญ่ ไปเล่นกัน"
+          ],
+          [
+           "ไปต่อเมื่อ",
+           "กดปุ่ม หรือไปบทเรียนเองใน 3 วินาที"
+          ],
+          [
+           "ลดการเคลื่อนไหว",
+           "ดาวไม่กระพริบ"
+          ]
+         ]
+        },
+        {
+         "state": "noisy",
+         "title": "ทางแยก: ห้องยังดัง",
+         "notes": [
+          [
+           "น้องเห็น",
+           "“เงียบอีกทีนะ” ไม่มีคำว่าไม่ผ่าน"
+          ],
+          [
+           "ระบบทำ",
+           "นับใหม่เอง สูงสุด 3 ครั้ง แล้วไปต่อได้ พร้อมติดป้ายให้หมอ"
+          ],
+          [
+           "ลดการเคลื่อนไหว",
+           "ไอคอนวนเป็นภาพนิ่ง"
+          ]
+         ]
+        },
+        {
+         "state": "unclear",
+         "title": "ทางแยก: ค่ายังแยกไม่ชัด",
+         "notes": [
+          [
+           "ใครเห็น",
+           "ผู้ใหญ่ (แผ่นล่างสีขาว ฟอนต์อ่าน) · เด็กเห็นกระต่าย “รอแป๊บนะ”"
+          ],
+          [
+           "ตัวเลือก",
+           "“ลองใส่เครื่องใหม่” (หลัก) หรือ “วันนี้คัดจมูกไหม?” → เกมไม่วัดค่า"
+          ],
+          [
+           "ห้าม",
+           "ไม่ขึ้นว่าน้องทำผิด · ไม่บันทึกเป็นความล้มเหลวของเด็ก"
+          ]
+         ]
+        },
+        {
+         "state": "nomeasure",
+         "title": "ทางแยก: เกมไม่วัดค่า",
+         "notes": [
+          [
+           "น้องเห็น",
+           "เกม “ฟังแล้วแตะ” (ฟังกระต่ายพูด แตะรูปที่ได้ยิน) · ป้าย ฝึก 7/7 วัน มีเครื่องหมายถูก"
+          ],
+          [
+           "streak",
+           "ไม่ขาด วันนี้นับว่าได้ฝึก"
+          ],
+          [
+           "หมอเห็น",
+           "ป้าย “เช็กไม่ผ่าน · คัดจมูก” ในวันนั้น (ข้อ 4.8, 4.9)"
+          ]
+         ]
+        }
+       ],
+       "foot": "เกม “ฟังแล้วแตะ” ยังไม่มีในแอป (เสนอใหม่ ดูข้อตัดสินใจในเอกสาร) · ค่าในแผ่นผู้ใหญ่เป็นตัวอย่างสมมุติ · ต้นแบบเพื่อการวิจัย ไม่ใช่เพื่อการวินิจฉัยหรือรักษา",
+       "cols": 4
+      }
+    </script>
+    <script src="assets/mock.js"></script>
+  </body>
+</html>

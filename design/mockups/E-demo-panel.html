@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="th" data-default="open">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>E · แผงเดโม: ค่าที่ 3 ลมออกจมูก (ภาพร่าง)</title>
+    <link rel="stylesheet" href="assets/mock.css" />
+    <style>
+      body {
+        overflow: hidden;
+        background: var(--paper);
+        font-family: var(--font-sans);
+      }
+      .stage {
+        position: fixed;
+        inset: 0;
+      }
+      .stage iframe {
+        width: 100%;
+        height: 100%;
+        border: 0;
+        pointer-events: none;
+      }
+      .stage::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: rgba(34, 31, 59, 0.28);
+      }
+      [data-state="mini"] .stage::after {
+        display: none;
+      }
+
+      /* ===== แผง ===== */
+      .demo {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 5;
+        display: grid;
+        align-content: start;
+        gap: 14px;
+        max-height: 74vh;
+        overflow: auto;
+        padding: 10px 16px 20px;
+        border-radius: 26px 26px 0 0;
+        background: var(--surface);
+        box-shadow: 0 -12px 40px -12px rgba(34, 31, 59, 0.4);
+        font-size: var(--fs-small);
+      }
+      [data-state="mini"] .demo {
+        display: none;
+      }
+      .grab {
+        justify-self: center;
+        width: 44px;
+        height: 5px;
+        border-radius: 5px;
+        background: var(--line-strong);
+      }
+      .demo__head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .demo__title {
+        flex: 1;
+        font-weight: 700;
+        font-size: 1rem;
+      }
+      .badge-demo {
+        padding: 2px 10px;
+        border-radius: 999px;
+        background: var(--warn-soft);
+        color: var(--warn-text);
+        font-size: 0.75rem;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .icon-btn {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border: 0;
+        border-radius: 14px;
+        background: var(--surface-sunken);
+        color: var(--ink-2);
+      }
+
+      /* ค่าที่เห็นอยู่ 3 ค่า */
+      .readout {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .stat {
+        display: grid;
+        gap: 2px;
+        padding: 8px 10px;
+        border-radius: 14px;
+        border: 1.5px solid transparent;
+      }
+      .stat small {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 0.72rem;
+        font-weight: 600;
+      }
+      .stat strong {
+        font-family: var(--font-display);
+        font-size: 1.4rem;
+        line-height: 1.2;
+      }
+      .stat--oral {
+        background: var(--oral-soft, #e3ecff);
+        color: var(--oral-text, #2b4fb3);
+      }
+      .stat--nasal {
+        background: #fff0e3;
+        color: #a2531b;
+      }
+      .stat--air {
+        border-color: var(--air-nose-line);
+        background: var(--air-nose);
+        color: #8a4512;
+        position: relative;
+      }
+      .new {
+        position: absolute;
+        right: -4px;
+        top: -9px;
+        padding: 0 7px;
+        border-radius: 8px;
+        background: var(--ink);
+        color: #fff;
+        font-size: 0.65rem;
+        font-weight: 700;
+        line-height: 1.7;
+      }
+
+      .group {
+        display: grid;
+        gap: 8px;
+      }
+      .group__label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        color: var(--ink-2);
+        font-size: 0.8rem;
+        font-weight: 700;
+      }
+      .group__label em {
+        font-style: normal;
+        font-weight: 400;
+        color: var(--ink-3);
+      }
+      /* แถบเลื่อนแบบแอปเดิม (ปาก/จมูก) */
+      .range {
+        position: relative;
+        height: 44px;
+      }
+      .range__track {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 17px;
+        height: 10px;
+        border-radius: 10px;
+        background: linear-gradient(90deg, #f0a070 0 var(--p), #7ea4fb var(--p) 100%);
+      }
+      .range__thumb {
+        position: absolute;
+        top: 8px;
+        left: calc(var(--p) - 14px);
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 0 0 3px var(--ink), var(--shadow-1);
+      }
+      .range--air .range__track {
+        background: linear-gradient(90deg, #f0a070 0 var(--p), #f3ecef var(--p) 100%);
+      }
+      .range--air .range__thumb {
+        box-shadow: 0 0 0 3px #c66d2c, var(--shadow-1);
+      }
+      .ends {
+        display: flex;
+        justify-content: space-between;
+        margin-top: -6px;
+        color: var(--ink-3);
+        font-size: 0.72rem;
+      }
+      .seg {
+        display: grid;
+        grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+        gap: 4px;
+        padding: 4px;
+        border-radius: 14px;
+        background: var(--surface-sunken);
+      }
+      .seg button {
+        min-height: 44px;
+        padding: 4px 6px;
+        border: 0;
+        border-radius: 10px;
+        background: none;
+        color: var(--ink-2);
+        font-weight: 600;
+        font-size: 0.8rem;
+        line-height: 1.25;
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--surface);
+        color: var(--ink);
+        box-shadow: var(--shadow-1), inset 0 0 0 2px var(--ink);
+      }
+      /* ส่วนใหม่: ลมจมูก */
+      .airbox {
+        display: grid;
+        gap: 10px;
+        padding: 12px;
+        border: 2px dashed var(--air-nose-line);
+        border-radius: 18px;
+        background: #fffaf6;
+      }
+      .airbox__title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 700;
+        font-size: 0.92rem;
+      }
+      .airbox__title .new {
+        position: static;
+      }
+      .spark {
+        display: block;
+        width: 100%;
+        height: 64px;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: inset 0 0 0 1px #f5dccb;
+      }
+      .presets {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .presets button {
+        min-height: 40px;
+        padding: 0 12px;
+        border: 1.5px solid var(--line-strong);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--ink);
+        font-weight: 600;
+        font-size: 0.8rem;
+      }
+      .presets button[aria-pressed="true"] {
+        border-color: var(--ink);
+        background: var(--ink);
+        color: #fff;
+      }
+      .legend {
+        display: grid;
+        grid-template-columns: 34px minmax(0, 1fr);
+        align-items: center;
+        gap: 4px 10px;
+        padding: 10px 12px;
+        border-radius: 14px;
+        background: var(--surface-muted, #f7f6fc);
+        color: var(--ink-2);
+        font-size: 0.78rem;
+        line-height: 1.45;
+      }
+      .hold {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 52px;
+        border: 0;
+        border-radius: 16px;
+        background: var(--primary);
+        color: #fff;
+        font-weight: 700;
+        font-size: 1rem;
+        box-shadow: 0 4px 0 var(--primary-deep);
+      }
+      details {
+        border-radius: 14px;
+        background: var(--surface-sunken);
+      }
+      summary {
+        min-height: 44px;
+        padding: 12px 14px;
+        font-weight: 700;
+        color: var(--ink-2);
+        cursor: pointer;
+      }
+      .more {
+        display: grid;
+        gap: 10px;
+        padding: 0 12px 12px;
+      }
+      .more .seg {
+        background: var(--surface);
+      }
+
+      /* ===== ย่อแผง ===== */
+      .mini {
+        position: fixed;
+        right: 12px;
+        bottom: 200px;
+        z-index: 5;
+        display: none;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 6px 6px 12px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.96);
+        box-shadow: var(--shadow-2);
+        font-size: 0.75rem;
+        font-weight: 700;
+      }
+      [data-state="mini"] .mini {
+        display: flex;
+      }
+      .mini__bars {
+        display: flex;
+        align-items: end;
+        gap: 4px;
+        height: 30px;
+      }
+      .mini__bars i {
+        width: 10px;
+        border-radius: 4px;
+      }
+
+      @media (min-width: 1024px) and (orientation: landscape) {
+        .stage {
+          right: 420px;
+        }
+        .stage::after {
+          display: none;
+        }
+        .demo {
+          left: auto;
+          top: 0;
+          width: 420px;
+          max-height: none;
+          padding: 20px 22px 24px;
+          border-radius: 0;
+          border-left: 1px solid var(--line);
+          box-shadow: none;
+        }
+        .grab {
+          display: none;
+        }
+        [data-state="mini"] .stage {
+          right: 0;
+        }
+        .mini {
+          left: 48px;
+          right: auto;
+          bottom: auto;
+          top: 104px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" aria-hidden="true">
+      <iframe src="A-lesson.html?state=listen&leak&motion=reduce" title="เกมด้านหลัง" tabindex="-1"></iframe>
+    </div>
+
+    <aside class="demo" aria-label="เครื่องมือเดโม">
+      <span class="grab"></span>
+      <div class="demo__head">
+        <span class="demo__title">จำลองสัญญาณจากอุปกรณ์</span>
+        <span class="badge-demo">เดโม · ไม่ใช่ค่าจริง</span>
+        <button class="icon-btn" type="button" aria-label="ย่อแผง" data-icon="close" data-size="20"></button>
+      </div>
+
+      <output class="readout" aria-live="polite">
+        <span class="stat stat--oral"><small>เสียงออกปาก</small><strong>72%</strong></span>
+        <span class="stat stat--nasal"><small>เสียงออกจมูก</small><strong>28%</strong></span>
+        <span class="stat stat--air"><span class="new">ใหม่</span><small>ลมออกจมูก</small><strong>40</strong></span>
+      </output>
+
+      <div class="group">
+        <span class="group__label">เสียงปาก / เสียงจมูก <em>แบบเดิม</em></span>
+        <div class="range" style="--p: 28%" role="slider" aria-label="เสียงออกปาก (จำลอง)" aria-valuenow="72"><span class="range__track"></span><span class="range__thumb"></span></div>
+        <div class="ends"><span>← เสียงออกจมูกมาก</span><span>เสียงออกปากมาก →</span></div>
+      </div>
+
+      <section class="airbox" aria-label="ลมออกจมูก (จำลอง)">
+        <span class="airbox__title"><span data-icon="wind" data-size="18" style="color: #c66d2c"></span>ลมออกจมูก (เซนเซอร์ลม)<span class="new">ใหม่</span></span>
+        <div class="group">
+          <span class="group__label">แรงลม <em>หน่วยจำลอง 0–100 · ไม่ใช่ ml/s</em></span>
+          <div class="range range--air" style="--p: 40%" role="slider" aria-label="แรงลมออกจมูก (จำลอง)" aria-valuenow="40"><span class="range__track"></span><span class="range__thumb"></span></div>
+          <div class="ends"><span>ไม่มีลม</span><span>ลมออกมาก</span></div>
+        </div>
+        <div class="group">
+          <span class="group__label">จังหวะลม</span>
+          <div class="seg" style="--n: 2" role="group" aria-label="จังหวะลม (จำลอง)">
+            <button type="button" aria-pressed="false">ไม่มี</button>
+            <button type="button" aria-pressed="true">พ่นตอน ป ต ก</button>
+            <button type="button" aria-pressed="false">รั่วตลอด</button>
+            <button type="button" aria-pressed="false">หายใจระหว่างคำ</button>
+          </div>
+        </div>
+        <svg class="spark" viewBox="0 0 360 64" preserveAspectRatio="none" role="img" aria-label="กราฟลมออกจมูก 3 วินาทีล่าสุด: พุ่งขึ้นสั้น ๆ 3 ครั้งตอนเสียง ป">
+          <line x1="0" y1="40" x2="360" y2="40" stroke="#f0d8c6" stroke-dasharray="4 4" />
+          <text x="6" y="36" font-size="9" fill="#b7835e">เกณฑ์ที่หมอตั้ง</text>
+          <path d="M0 58 L60 58 L66 22 L74 18 L82 56 L150 58 L156 26 L164 20 L172 57 L240 58 L246 24 L254 19 L262 56 L360 58" fill="none" stroke="#e07f3c" stroke-width="3" stroke-linejoin="round" />
+          <g font-size="10" fill="#8a4512" font-weight="700"><text x="64" y="12">ป</text><text x="154" y="12">ป</text><text x="244" y="12">ป</text></g>
+        </svg>
+        <div class="legend">
+          <svg viewBox="0 0 34 30" width="34" height="30" aria-hidden="true"><ellipse cx="17" cy="20" rx="7" ry="5" fill="#fde1cf" stroke="#f0a070" stroke-width="2" /><circle cx="12" cy="9" r="4" fill="#fde1cf" stroke="#f0a070" stroke-width="2" /><circle cx="22" cy="6" r="3" fill="#fde1cf" stroke="#f0a070" stroke-width="2" /></svg>
+          <span>ในเกม ลมเกินเกณฑ์ = <b>หมอกส้มลอยจากจมูก</b> ของกระต่าย (ดูหน้า A) · ต่างจาก <b>วงส้ม</b> ที่หมายถึงเสียงขึ้นจมูก</span>
+        </div>
+      </section>
+
+      <div class="group">
+        <span class="group__label">ตั้งค่าด่วน (เปลี่ยนทั้ง 3 ค่าพร้อมกัน)</span>
+        <div class="presets">
+          <button type="button" aria-pressed="false">พูดชัด</button>
+          <button type="button" aria-pressed="false">เสียงขึ้นจมูก</button>
+          <button type="button" aria-pressed="true">ลมรั่วตอน ป</button>
+          <button type="button" aria-pressed="false">ทั้งสองอย่าง</button>
+          <button type="button" aria-pressed="false">เงียบ</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <span class="group__label">เสียงพูด</span>
+        <div class="seg" role="group" aria-label="เสียงพูด (จำลอง)">
+          <button type="button" aria-pressed="false">ไม่มีเสียง</button>
+          <button type="button" aria-pressed="true">มีเสียง</button>
+          <button type="button" aria-pressed="false">เป็นช่วง ๆ</button>
+        </div>
+      </div>
+      <button class="hold" type="button"><i data-icon="hand" data-size="20"></i>กดค้างเพื่อพูด</button>
+
+      <details>
+        <summary>ตัวเลือกทดสอบเพิ่ม</summary>
+        <div class="more">
+          <div class="group">
+            <span class="group__label">เซนเซอร์ลม (จำลอง) <em>ใหม่</em></span>
+            <div class="seg" role="group" aria-label="เซนเซอร์ลม (จำลอง)">
+              <button type="button" aria-pressed="true">ต่ออยู่</button>
+              <button type="button" aria-pressed="false">หลุด</button>
+              <button type="button" aria-pressed="false">เครื่องไม่มี</button>
+            </div>
+          </div>
+          <p style="color: var(--ink-3); font-size: 0.75rem; line-height: 1.45">ถ้าเซนเซอร์ลมหลุดหรือไม่มี เกมยังเล่นได้ด้วย 2 ค่าเดิม และไม่แสดงหมอกจากจมูก · หมอจะเห็นในรายงานว่ารอบนี้ไม่มีค่าลม</p>
+          <div class="group"><span class="group__label">รูปแบบค่า · การเชื่อมต่อ · ความดัง · ช่องไมค์ · ภาพฉาก · ภาพเคลื่อนไหว</span><span style="color: var(--ink-3); font-size: 0.75rem">เหมือนแผงเดิมทุกอย่าง</span></div>
+        </div>
+      </details>
+      <p class="disclaimer-line"><b>ต้นแบบเพื่อการวิจัย ไม่ใช่เพื่อการวินิจฉัยหรือรักษา</b> · ค่าในแผงนี้สมมุติขึ้นเพื่อทดลองหน้าจอ</p>
+    </aside>
+
+    <div class="mini" role="group" aria-label="แผงเดโมย่ออยู่">
+      <span>เดโม</span>
+      <span class="mini__bars" aria-label="ปาก 72 จมูก 28 ลม 40"><i style="height: 72%; background: #7ea4fb"></i><i style="height: 28%; background: #f0a070"></i><i style="height: 40%; background: #fde1cf; box-shadow: inset 0 0 0 2px #f0a070"></i></span>
+      <button class="icon-btn" type="button" aria-label="เปิดแผงเดโม" data-icon="layers" data-size="20"></button>
+    </div>
+
+    <script type="application/json" id="board">
+      {
+        "title": "E · แผงเดโม: เพิ่มค่าที่ 3 “ลมออกจมูก”",
+        "lede": "แผงเดิมจำลอง 2 ค่า (เสียงออกปาก/เสียงออกจมูก) · เพิ่มค่าลมจากเซนเซอร์ลม แยกกล่องชัด ๆ พร้อมจังหวะลมและกราฟ 3 วินาที เพื่อทดสอบหมอกจากจมูกในหน้า A ได้โดยไม่ต้องมีเครื่องจริง",
+        "scale": 0.62,
+        "cols": 2,
+        "frames": [
+          { "state": "open", "title": "แผงเปิด", "notes": [["ใหม่", "ค่าที่ 3 ในแถวตัวเลข + กล่องเส้นประส้ม: แรงลม, จังหวะลม 4 แบบ, กราฟ, คำอธิบายสัญลักษณ์"], ["ตั้งค่าด่วน", "พูดชัด / เสียงขึ้นจมูก / ลมรั่วตอน ป / ทั้งสองอย่าง / เงียบ"], ["ป้าย", "“เดโม · ไม่ใช่ค่าจริง” อยู่หัวแผงเสมอ · หน่วยลมเป็นหน่วยจำลอง ไม่อ้าง ml/s"]] },
+          { "state": "mini", "title": "แผงย่อ", "notes": [["ใช้เมื่อ", "อยากดูเกมเต็มจอแต่ยังเห็นค่าที่จำลองอยู่"], ["เห็น", "ป้าย “เดโม” + แท่งเล็ก 3 แท่ง (ฟ้า/ส้ม/พีช) + ปุ่มเปิด"], ["ใคร", "ผู้ใหญ่/ทีมพัฒนาเท่านั้น · ซ่อนเมื่อใช้เครื่องจริง"]] }
+        ],
+        "foot": "ค่าทั้งหมดในหน้านี้สมมุติ · ต้นแบบเพื่อการวิจัย ไม่ใช่เพื่อการวินิจฉัยหรือรักษา"
+      }
+    </script>
+    <script src="assets/mock.js"></script>
+  </body>
+</html>

@@ -1,0 +1,1097 @@
+<!doctype html>
+<html lang="th" data-default="demo">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A · ครูพาพูด (ภาพร่าง)</title>
+    <link rel="stylesheet" href="assets/mock.css" />
+    <style>
+      /* ===== หน้าบทเรียน "ครูพาพูด" — มือถือก่อน แล้วขยายเป็น iPad และคอม ===== */
+      .lesson {
+        grid-template-rows: auto minmax(0, 1fr);
+      }
+      .lesson__main {
+        position: relative;
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+        min-height: 0;
+      }
+
+      /* ฉาก: ท้องฟ้าลาเวนเดอร์ เมฆ และพรมกลมที่กระต่ายนั่ง */
+      .stage {
+        position: relative;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .stage__cloud {
+        position: absolute;
+        width: 120px;
+        height: 44px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.75);
+        filter: blur(0.3px);
+      }
+      .stage__cloud::before,
+      .stage__cloud::after {
+        content: "";
+        position: absolute;
+        border-radius: 50%;
+        background: inherit;
+      }
+      .stage__cloud::before {
+        width: 54px;
+        height: 54px;
+        left: 18px;
+        top: -26px;
+      }
+      .stage__cloud::after {
+        width: 40px;
+        height: 40px;
+        left: 58px;
+        top: -16px;
+      }
+      .stage__cloud--a {
+        left: -30px;
+        top: 70px;
+        transform: scale(0.8);
+      }
+      .stage__cloud--b {
+        right: -40px;
+        bottom: 150px;
+        transform: scale(0.65);
+        opacity: 0.8;
+      }
+      .stage__rug {
+        position: absolute;
+        left: -6%;
+        width: 74%;
+        bottom: 6px;
+        height: 84px;
+        border-radius: 50%;
+        background: radial-gradient(60% 60% at 50% 40%, #fbe3ef 0%, var(--candy-pink-soft) 60%, #f5cfe0 100%);
+        box-shadow: inset 0 -6px 0 rgba(138, 31, 79, 0.08);
+      }
+
+      /* ช่องที่ 4 ของแถบ: รอ (กระพริบ) ตอนถึงตาน้อง · เต็มเมื่อพูดแล้ว ไม่ว่าจะผ่านหรือยัง */
+      [data-state="turn"] .seg4,
+      [data-state="listen"] .seg4 {
+        background: var(--primary-soft);
+        box-shadow: inset 0 0 0 2px var(--primary);
+        animation: segPulse 1.4s var(--ease-out) infinite;
+      }
+      [data-state="success"] .seg4,
+      [data-state="retry"] .seg4,
+      [data-state="parent"] .seg4 {
+        background: var(--primary);
+        box-shadow: inset 0 5px 0 rgba(255, 255, 255, 0.28), inset 0 -2px 0 var(--primary-deep);
+      }
+      [data-state="success"] .seg4 {
+        animation: segPop 0.5s var(--ease-spring) both;
+      }
+
+      /* ตัวละคร: ภาพเรนเดอร์ 3D ของกระต่ายที่มีอยู่แล้ว + ชั้นวาดปาก/จมูก/ลม (โมเดลจริงต้องเพิ่มปาก) */
+      .buddy {
+        position: absolute;
+        left: -2px;
+        bottom: 26px;
+        width: 250px;
+        z-index: 2;
+        transition: transform var(--dur-3) var(--ease-spring);
+      }
+      .buddy img {
+        width: 100%;
+        height: auto;
+        filter: drop-shadow(0 14px 16px rgba(76, 58, 153, 0.18));
+      }
+      .buddy__face {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        pointer-events: none;
+      }
+      .buddy__halo {
+        position: absolute;
+        left: 50%;
+        top: 40%;
+        width: 118%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        background: radial-gradient(circle, rgba(108, 75, 244, 0.26) 0%, rgba(108, 75, 244, 0.12) 50%, transparent 70%);
+        opacity: 0;
+        z-index: -1;
+      }
+      .buddy__ear {
+        position: absolute;
+        left: 3%;
+        top: 25%;
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: var(--surface);
+        color: var(--primary-text);
+        box-shadow: var(--shadow-2);
+        opacity: 0;
+      }
+
+      /* ส่วนต่าง ๆ บนหน้าโผล่ตามสถานะ */
+      .m,
+      .air,
+      .fx {
+        display: none;
+      }
+      [data-state="demo"] .m-open,
+      [data-state="listen"] .m-mid,
+      [data-state="turn"] .m-smile,
+      [data-state="retry"] .m-flat,
+      [data-state="success"] .m-grin,
+      [data-state="parent"] .m-grin {
+        display: inline;
+      }
+      [data-state="demo"] .air-mouth,
+      [data-state="listen"] .air-mouth,
+      [data-state="listen"] .air-nose-ring,
+      [data-state="retry"] .air-nose-mist,
+      [data-state="retry"] .fx-nose-hint,
+      [data-state="success"] .fx-stars,
+      [data-state="parent"] .fx-stars {
+        display: inline;
+      }
+      .leak[data-state="listen"] .air-nose-mist {
+        display: inline;
+      }
+      .leak[data-state="listen"] .air-nose-ring {
+        display: none;
+      }
+      [data-state="listen"] .air-mouth {
+        transform: scale(0.82);
+        transform-origin: 220px 268px;
+      }
+      [data-state="listen"] .buddy__halo {
+        opacity: 1;
+      }
+      [data-state="turn"] .buddy__ear {
+        opacity: 1;
+        animation: earBob 1.6s var(--ease-out) infinite;
+      }
+      [data-state="success"] .buddy {
+        transform: translateY(-14px);
+      }
+      [data-state="parent"] .fx-stars {
+        opacity: 0.45;
+      }
+
+      /* ลมออกปาก: ริบบิ้นสีฟ้าไหล + ก้อนลม */
+      .air-mouth path {
+        fill: none;
+        stroke: var(--air-mouth-line);
+        stroke-linecap: round;
+        stroke-dasharray: 34 10;
+        animation: flow 0.9s linear infinite;
+      }
+      .air-mouth .air-under path {
+        stroke: #fff;
+        stroke-dasharray: none;
+        animation: none;
+        opacity: 0.85;
+      }
+      .air-mouth circle {
+        fill: var(--air-mouth);
+        stroke: var(--air-mouth-line);
+        stroke-width: 3;
+      }
+      .air-mouth .puff {
+        animation: puff 1.2s var(--ease-out) infinite;
+        transform-box: fill-box;
+        transform-origin: center;
+      }
+      /* เสียงขึ้นจมูก = วงคลื่นเหนือจมูก · ลมรั่วออกจมูก = ควันฟุ้ง (คนละภาพกัน) */
+      .air-nose-ring path {
+        fill: none;
+        stroke: var(--air-nose-line);
+        stroke-width: 6;
+        stroke-linecap: round;
+      }
+      .air-nose-mist circle {
+        fill: #fcd7c0;
+        stroke: var(--air-nose-line);
+        stroke-width: 4;
+      }
+      .fx-nose-hint circle {
+        fill: rgba(253, 225, 207, 0.45);
+        stroke: var(--air-nose-line);
+        stroke-width: 5;
+        stroke-dasharray: 9 8;
+        animation: hintPulse 1.6s var(--ease-out) infinite;
+        transform-box: fill-box;
+        transform-origin: center;
+      }
+      .fx-stars path {
+        fill: var(--star);
+        stroke: var(--star-deep);
+        stroke-width: 2;
+        stroke-linejoin: round;
+      }
+
+      @keyframes flow {
+        to {
+          stroke-dashoffset: -40;
+        }
+      }
+      @keyframes puff {
+        0% {
+          transform: scale(0.7);
+          opacity: 0.4;
+        }
+        60% {
+          transform: scale(1.05);
+          opacity: 1;
+        }
+        100% {
+          transform: scale(1);
+          opacity: 0.85;
+        }
+      }
+      @keyframes hintPulse {
+        50% {
+          transform: scale(1.12);
+        }
+      }
+      @keyframes earBob {
+        50% {
+          transform: translateY(-5px);
+        }
+      }
+
+      /* ฟองคำพูด: รูปของคำ + คำตัวใหญ่ + ปุ่มฟังซ้ำ */
+      .bubble {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        z-index: 3;
+        display: grid;
+        justify-items: center;
+        gap: 4px;
+        width: 204px;
+        padding: 14px 14px 12px;
+        border-radius: 30px;
+        background: var(--surface);
+        box-shadow: var(--shadow-2), inset 0 -4px 0 rgba(34, 31, 59, 0.06);
+      }
+      .bubble::after {
+        content: "";
+        position: absolute;
+        left: 24px;
+        bottom: -24px;
+        width: 42px;
+        height: 28px;
+        background: var(--surface);
+        clip-path: polygon(30% 0, 100% 0, 0 100%);
+      }
+      .bubble__pic {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 116px;
+        height: 116px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 50% 35%, #fff 0%, var(--candy-mint-soft) 60%, #c6efd6 100%);
+      }
+      .bubble__pic img {
+        width: 104px;
+      }
+      .bubble__row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .bubble__word {
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 64px;
+        line-height: 1.15;
+        letter-spacing: 0.01em;
+      }
+      .bubble__play {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 52px;
+        height: 52px;
+        border: 0;
+        border-radius: 50%;
+        background: var(--primary-soft);
+        color: var(--primary-text);
+      }
+      .bubble__play::after {
+        content: "";
+        position: absolute;
+        inset: -6px;
+        border-radius: 50%;
+        border: 3px solid rgba(108, 75, 244, 0.35);
+        opacity: 0;
+      }
+      [data-state="demo"] .bubble__play,
+      [data-state="retry"] .bubble__play {
+        background: var(--primary);
+        color: #fff;
+      }
+      [data-state="demo"] .bubble__play::after,
+      [data-state="retry"] .bubble__play::after {
+        opacity: 1;
+        animation: ring 1.2s var(--ease-out) infinite;
+      }
+      [data-state="listen"] .bubble {
+        opacity: 0.92;
+      }
+      .bubble__cheer {
+        display: none;
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 30px;
+        line-height: 1.3;
+        color: var(--candy-lemon-ink);
+      }
+      .bubble__badge {
+        position: absolute;
+        right: -6px;
+        top: -6px;
+        display: none;
+        place-items: center;
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        background: var(--star);
+        color: #fff;
+        box-shadow: 0 3px 0 var(--star-deep);
+      }
+      [data-state="success"] .bubble__badge,
+      [data-state="parent"] .bubble__badge {
+        display: grid;
+      }
+      .bubble__hint {
+        display: none;
+        padding: 4px 12px;
+        border-radius: 999px;
+        background: var(--oral-soft);
+      }
+      .bubble__hint svg {
+        display: block;
+      }
+      [data-state="retry"] .bubble__hint {
+        display: block;
+      }
+      [data-state="success"] .bubble__cheer {
+        display: block;
+      }
+      [data-state="success"] .bubble__row {
+        display: none;
+      }
+
+      @keyframes ring {
+        0% {
+          transform: scale(0.85);
+          opacity: 0.9;
+        }
+        100% {
+          transform: scale(1.35);
+          opacity: 0;
+        }
+      }
+
+      /* แถบล่าง: ไมค์ใหญ่ตรงกลาง ฟังซ้ำซ้าย ข้ามขวา */
+      .dock {
+        position: relative;
+        z-index: 4;
+        display: grid;
+        gap: 10px;
+        padding: 14px 18px 22px;
+        border-radius: 32px 32px 0 0;
+        background: rgba(255, 255, 255, 0.92);
+        box-shadow: 0 -12px 30px -20px rgba(76, 58, 153, 0.45);
+      }
+      .say {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        color: var(--ink-3);
+        font-size: var(--fs-xs);
+        line-height: 1.4;
+        text-align: center;
+      }
+      .say b {
+        color: var(--ink-2);
+        font-weight: 600;
+      }
+      .dock__row {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+      }
+      .side-act {
+        display: grid;
+        justify-items: center;
+        gap: 4px;
+        color: var(--ink-2);
+        font-family: var(--font-display);
+        font-weight: 500;
+        font-size: 0.9rem;
+      }
+      .mic {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 104px;
+        height: 104px;
+        border-radius: 50%;
+        background: var(--primary);
+        color: #fff;
+        box-shadow: 0 6px 0 var(--primary-deep), 0 16px 26px -12px rgba(76, 45, 191, 0.7);
+      }
+      .mic__icon,
+      .mic__ear,
+      .mic__bars,
+      .mic__star {
+        display: none;
+      }
+      .mic__ring {
+        position: absolute;
+        inset: -12px;
+        border-radius: 50%;
+        border: 4px solid rgba(108, 75, 244, 0.35);
+        opacity: 0;
+      }
+      .mic__ring--2 {
+        inset: -24px;
+        border-width: 3px;
+      }
+      .mic__level {
+        position: absolute;
+        inset: -14px;
+        width: calc(100% + 28px);
+        height: calc(100% + 28px);
+        display: none;
+        transform: rotate(-90deg);
+      }
+      [data-state="demo"] .mic,
+      [data-state="retry"] .mic {
+        background: var(--surface-sunken);
+        color: var(--ink-3);
+        box-shadow: 0 6px 0 #d9d5ea;
+      }
+      [data-state="demo"] .mic__ear,
+      [data-state="retry"] .mic__ear {
+        display: block;
+      }
+      [data-state="turn"] .mic__icon {
+        display: block;
+      }
+      [data-state="turn"] .mic__ring {
+        opacity: 1;
+        animation: ring 1.4s var(--ease-out) infinite;
+      }
+      [data-state="turn"] .mic__ring--2 {
+        animation-delay: 0.45s;
+      }
+      [data-state="listen"] .mic__bars {
+        display: flex;
+      }
+      [data-state="listen"] .mic__level {
+        display: block;
+      }
+      [data-state="success"] .mic,
+      [data-state="parent"] .mic {
+        background: var(--candy-lemon);
+        color: var(--candy-lemon-ink);
+        box-shadow: 0 6px 0 var(--star-deep), 0 16px 26px -12px rgba(224, 164, 0, 0.6);
+      }
+      [data-state="success"] .mic__star,
+      [data-state="parent"] .mic__star {
+        display: block;
+      }
+      .mic__bars {
+        align-items: center;
+        gap: 5px;
+        height: 44px;
+      }
+      .mic__bars span {
+        width: 7px;
+        border-radius: 4px;
+        background: #fff;
+        animation: bar 0.7s var(--ease-out) infinite alternate;
+      }
+      .mic__bars span:nth-child(1) {
+        height: 16px;
+      }
+      .mic__bars span:nth-child(2) {
+        height: 32px;
+        animation-delay: 0.15s;
+      }
+      .mic__bars span:nth-child(3) {
+        height: 44px;
+        animation-delay: 0.3s;
+      }
+      .mic__bars span:nth-child(4) {
+        height: 28px;
+        animation-delay: 0.1s;
+      }
+      .mic__bars span:nth-child(5) {
+        height: 14px;
+        animation-delay: 0.25s;
+      }
+      @keyframes bar {
+        to {
+          transform: scaleY(0.55);
+        }
+      }
+      .mic-label {
+        margin-top: 6px;
+        text-align: center;
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 1.2rem;
+        line-height: 1.3;
+        color: var(--ink);
+      }
+      .mic-label span {
+        display: none;
+      }
+      [data-state="demo"] .ml-demo,
+      [data-state="turn"] .ml-turn,
+      [data-state="listen"] .ml-listen,
+      [data-state="success"] .ml-success,
+      [data-state="retry"] .ml-retry,
+      [data-state="parent"] .ml-success {
+        display: inline;
+      }
+      .say span {
+        display: none;
+      }
+      [data-state="demo"] .say-demo,
+      [data-state="turn"] .say-turn,
+      [data-state="listen"] .say-listen,
+      [data-state="success"] .say-success,
+      [data-state="retry"] .say-retry,
+      [data-state="parent"] .say-success {
+        display: inline;
+      }
+
+      /* ผู้ใหญ่กดให้คะแนน: ถาดสีเทาอ่อน ฟอนต์อ่าน ปุ่มเล็กเรียบ — ไม่ใช่ของเด็ก */
+      .rate {
+        display: none;
+        gap: 10px;
+        padding: 14px 16px 12px;
+        border: 1px solid var(--line-strong);
+        border-radius: 18px;
+        background: var(--adult-zone);
+        font-family: var(--font-sans);
+      }
+      .rate__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .rate__q {
+        font-size: 0.95rem;
+        font-weight: 600;
+        line-height: 1.45;
+      }
+      .rate__btns {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .rate__foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: var(--ink-3);
+        font-size: var(--fs-xs);
+      }
+      .rate__link {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 40px;
+        border: 0;
+        background: none;
+        color: var(--ink-2);
+        font-weight: 600;
+        font-size: var(--fs-xs);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      [data-state="parent"] .rate {
+        display: grid;
+      }
+      [data-state="parent"] .dock {
+        background: rgba(255, 255, 255, 0.96);
+      }
+      [data-state="parent"] .dock__row,
+      [data-state="parent"] .mic-label {
+        display: none;
+      }
+
+      /* คอลัมน์ผู้ใหญ่ (เฉพาะจอกว้าง) */
+      .side {
+        display: none;
+      }
+      .side h2 {
+        font-family: var(--font-sans);
+        font-size: 1rem;
+        font-weight: 700;
+      }
+      .facts {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 6px 14px;
+        margin: 0;
+        font-size: 0.9rem;
+      }
+      .facts dt {
+        color: var(--ink-3);
+      }
+      .facts dd {
+        margin: 0;
+        font-weight: 600;
+      }
+      .count-dots {
+        display: flex;
+        gap: 6px;
+      }
+      .count-dots i {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: var(--surface-sunken);
+      }
+      .count-dots i.on {
+        background: var(--primary);
+      }
+      .side .rate {
+        display: grid;
+        box-shadow: none;
+      }
+      .side .rate.is-idle {
+        opacity: 0.55;
+      }
+
+      /* ===== iPad แนวตั้ง ===== */
+      @media (min-width: 700px) and (orientation: portrait) {
+        .topbar {
+          padding: 22px 28px 8px;
+          gap: 18px;
+        }
+        .round-btn {
+          width: 56px;
+          height: 56px;
+        }
+        .progress__track {
+          height: 30px;
+        }
+        .progress__chest {
+          width: 56px;
+          height: 56px;
+        }
+        .buddy {
+          width: 400px;
+          left: 10px;
+          bottom: 40px;
+        }
+        .stage__rug {
+          height: 130px;
+        }
+        .bubble {
+          top: 30px;
+          right: 34px;
+          width: 320px;
+          padding: 22px 22px 18px;
+          border-radius: 40px;
+        }
+        .bubble::after {
+          left: 34px;
+          bottom: -34px;
+          width: 62px;
+          height: 40px;
+        }
+        .bubble__pic {
+          width: 180px;
+          height: 180px;
+        }
+        .bubble__pic img {
+          width: 160px;
+        }
+        .bubble__word {
+          font-size: 96px;
+        }
+        .bubble__play {
+          width: 64px;
+          height: 64px;
+        }
+        .dock {
+          padding: 20px 60px 34px;
+        }
+        .mic {
+          width: 128px;
+          height: 128px;
+        }
+        .round-btn--lg {
+          width: 76px;
+          height: 76px;
+        }
+        .mic-label {
+          font-size: 1.4rem;
+        }
+        .say {
+          font-size: var(--fs-small);
+        }
+        .rate {
+          max-width: 560px;
+          justify-self: center;
+          width: 100%;
+        }
+      }
+
+      /* ===== คอม / แท็บเล็ตแนวนอน: ฉากใหญ่ซ้าย คอลัมน์ผู้ใหญ่ขวา ===== */
+      @media (min-width: 1024px) and (orientation: landscape) {
+        .lesson {
+          grid-template-columns: minmax(0, 1fr) 360px;
+          grid-template-rows: auto minmax(0, 1fr);
+          column-gap: 24px;
+          padding: 0 32px 28px;
+        }
+        .topbar {
+          grid-column: 1 / -1;
+          padding: 22px 0 18px;
+          gap: 20px;
+        }
+        .progress {
+          max-width: 760px;
+          margin: 0 auto;
+        }
+        .progress__track {
+          height: 30px;
+        }
+        .progress__chest {
+          width: 58px;
+          height: 58px;
+        }
+        .lesson__main {
+          border-radius: 36px;
+          overflow: hidden;
+          background: radial-gradient(90% 70% at 30% 10%, rgba(255, 255, 255, 0.7) 0%, transparent 60%),
+            linear-gradient(180deg, #ece5ff 0%, var(--sky-bottom) 100%);
+          box-shadow: var(--shadow-2);
+        }
+        .buddy {
+          width: 380px;
+          left: 12%;
+          bottom: 22px;
+        }
+        .stage__rug {
+          left: 5%;
+          width: 52%;
+          height: 110px;
+          bottom: 4px;
+        }
+        .bubble {
+          top: 26px;
+          right: auto;
+          left: calc(12% + 380px + 70px);
+          width: 330px;
+          padding: 22px 22px 18px;
+          border-radius: 40px;
+        }
+        .bubble::after {
+          left: -40px;
+          bottom: 150px;
+          width: 58px;
+          height: 54px;
+          clip-path: polygon(100% 0, 100% 70%, 0 100%);
+        }
+        .bubble__pic {
+          width: 176px;
+          height: 176px;
+        }
+        .bubble__pic img {
+          width: 156px;
+        }
+        .bubble__word {
+          font-size: 96px;
+        }
+        .bubble__play {
+          width: 64px;
+          height: 64px;
+        }
+        .dock {
+          border-radius: 0;
+          padding: 14px 40px 22px;
+          background: rgba(255, 255, 255, 0.78);
+        }
+        .dock__row {
+          max-width: 560px;
+          width: 100%;
+          justify-self: center;
+        }
+        .mic {
+          width: 112px;
+          height: 112px;
+        }
+        [data-state="parent"] .dock .rate {
+          display: none;
+        }
+        [data-state="parent"] .dock__row,
+        [data-state="parent"] .mic-label {
+          display: grid;
+        }
+        [data-state="parent"] .mic-label {
+          display: block;
+        }
+        .side {
+          display: grid;
+          align-content: start;
+          gap: 14px;
+          padding: 20px;
+          font-family: var(--font-sans);
+        }
+        .side .rate__btns {
+          grid-template-columns: 1fr;
+        }
+        [data-state="parent"] .side .rate {
+          opacity: 1;
+          border-color: var(--ink);
+          box-shadow: 0 0 0 3px var(--primary-soft);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="kid lesson">
+      <header class="topbar">
+        <button class="round-btn" type="button" aria-label="พัก" data-icon="pause"></button>
+        <div class="progress" role="img" aria-label="ชุดนี้พูดไปแล้ว 3 จาก 8 ครั้ง">
+          <div class="progress__track" style="--n: 8">
+            <span class="progress__seg is-on"></span>
+            <span class="progress__seg is-on"></span>
+            <span class="progress__seg is-on"></span>
+            <span class="progress__seg seg4"></span>
+            <span class="progress__seg"></span>
+            <span class="progress__seg"></span>
+            <span class="progress__seg"></span>
+            <span class="progress__seg"></span>
+          </div>
+          <img class="progress__chest" src="assets/chest-closed.webp" alt="" />
+        </div>
+        <button class="round-btn" type="button" aria-label="สำหรับผู้ใหญ่ (กดค้าง)" data-icon="user" style="color: var(--ink-3)"></button>
+      </header>
+
+      <div class="lesson__main">
+        <section class="stage" aria-label="กระต่ายพาพูด">
+          <span class="stage__cloud stage__cloud--a"></span>
+          <span class="stage__cloud stage__cloud--b"></span>
+          <span class="stage__rug"></span>
+
+          <div class="bubble">
+            <div class="bubble__pic">
+              <img src="assets/hero-crab.webp" alt="รูปปู" />
+              <span class="bubble__badge" data-icon="star" data-size="26"></span>
+            </div>
+            <div class="bubble__row">
+              <span class="bubble__word">ปู</span>
+              <button class="bubble__play" type="button" aria-label="ฟังคำอีกครั้ง" data-icon="speaker" data-size="26"></button>
+            </div>
+            <p class="bubble__cheer">เก่งมาก!</p>
+            <span class="bubble__hint" role="img" aria-label="ให้ลมออกทางปาก">
+              <svg viewBox="0 0 96 40" width="96" height="40" aria-hidden="true">
+                <path d="M8 20c5-6 11-7 17-4 6-3 12-2 17 4-4 9-10 12-17 12S12 29 8 20z" fill="#5b2438" />
+                <path d="M15 23q10 5 20 0" stroke="#ff9fb4" stroke-width="4" fill="none" stroke-linecap="round" />
+                <path d="M48 16c10-3 18 2 26-1M48 25c10 3 18-1 26 2" stroke="#7ea4fb" stroke-width="5" fill="none" stroke-linecap="round" />
+                <circle cx="84" cy="20" r="8" fill="#dbe6ff" stroke="#7ea4fb" stroke-width="3" />
+              </svg>
+            </span>
+          </div>
+
+          <figure class="buddy">
+            <span class="buddy__halo"></span>
+            <img src="assets/hero-bunny.webp" alt="กระต่าย เพื่อนที่พาพูด" />
+            <!-- ชั้นวาดบนภาพ (พิกัดเดียวกับภาพ 440×580): ปาก จมูก ลม -->
+            <svg class="buddy__face" viewBox="0 0 440 580" aria-hidden="true">
+              <!-- ปากแบบต่าง ๆ -->
+              <path class="m m-smile" d="M194 259 Q201 268 208 261 Q215 268 222 259" fill="none" stroke="#6b3446" stroke-width="4" stroke-linecap="round" />
+              <path class="m m-flat" d="M197 264 Q208 268 219 264" fill="none" stroke="#6b3446" stroke-width="4" stroke-linecap="round" />
+              <g class="m m-open">
+                <ellipse cx="208" cy="268" rx="11" ry="13" fill="#5b2438" />
+                <ellipse cx="208" cy="275" rx="7" ry="4" fill="#ff9fb4" />
+              </g>
+              <g class="m m-mid">
+                <ellipse cx="208" cy="266" rx="12" ry="8.5" fill="#5b2438" />
+                <ellipse cx="208" cy="270" rx="7" ry="3" fill="#ff9fb4" />
+              </g>
+              <g class="m m-grin">
+                <path d="M190 257 Q208 286 226 257 Z" fill="#5b2438" />
+                <path d="M199 270 Q208 278 217 270 Q208 266 199 270 Z" fill="#ff9fb4" />
+              </g>
+
+              <!-- ลมออกปาก: เส้นขาวรองใต้เส้นฟ้าให้เห็นชัดบนตัวกระต่ายสีครีม -->
+              <g class="air air-mouth">
+                <g class="air-under">
+                  <path d="M228 262 C 290 240 350 262 430 248" stroke-width="20" />
+                  <path d="M228 272 C 292 280 352 292 440 284" stroke-width="17" />
+                </g>
+                <path d="M228 262 C 290 240 350 262 430 248" stroke-width="11" />
+                <path d="M228 272 C 292 280 352 292 440 284" stroke-width="9" />
+                <path d="M226 254 C 270 226 320 222 372 214" stroke-width="7" opacity="0.65" />
+                <circle class="puff" cx="462" cy="252" r="32" />
+                <circle class="puff" cx="512" cy="276" r="21" style="animation-delay: 0.15s" />
+                <circle class="puff" cx="540" cy="244" r="13" style="animation-delay: 0.3s" />
+              </g>
+
+              <!-- เสียงขึ้นจมูก: วงคลื่นเหนือจมูก -->
+              <g class="air air-nose-ring">
+                <path d="M190 236 A 20 20 0 0 1 226 236" opacity="0.95" />
+                <path d="M181 228 A 32 32 0 0 1 235 228" opacity="0.6" />
+              </g>
+
+              <!-- ลมรั่วออกจมูก: ควันฟุ้งลอยขึ้นขวา -->
+              <g class="air air-nose-mist">
+                <circle cx="228" cy="224" r="10" />
+                <circle cx="244" cy="196" r="16" />
+                <circle cx="270" cy="168" r="22" opacity="0.92" />
+                <circle cx="310" cy="144" r="28" opacity="0.8" />
+              </g>
+              <!-- บอกตำแหน่งที่ลมออกแบบนุ่ม ๆ (วงประรอบจมูก ไม่ใช่สีแดง ไม่ใช่กากบาท) -->
+              <g class="fx fx-nose-hint">
+                <circle cx="208" cy="244" r="30" />
+              </g>
+
+              <!-- ดาวฉลองสั้น ๆ -->
+              <g class="fx fx-stars">
+                <path d="M88 150l8 17 18 2-13 12 4 18-17-9-16 9 3-18-13-12 18-2z" />
+                <path d="M350 120l6 13 14 2-10 9 3 14-13-7-12 7 2-14-10-9 14-2z" />
+                <path d="M374 250l5 10 11 1-8 8 2 11-10-6-10 6 2-11-8-8 11-1z" />
+                <path d="M60 300l5 10 11 1-8 8 2 11-10-6-10 6 2-11-8-8 11-1z" />
+              </g>
+            </svg>
+            <span class="buddy__ear" data-icon="ear" data-size="26"></span>
+          </figure>
+        </section>
+
+        <footer class="dock">
+          <p class="say" aria-live="polite">
+            <i data-icon="speaker" data-size="14"></i>
+            <span class="say-demo"><b>กระต่าย:</b> “ฟังนะ… ปู”</span>
+            <span class="say-turn"><b>กระต่าย:</b> “ตาหนูแล้ว พูดว่า ปู”</span>
+            <span class="say-listen">กระต่ายขยับตามเสียงของหนู</span>
+            <span class="say-success"><b>กระต่าย:</b> “เก่งมาก!”</span>
+            <span class="say-retry"><b>กระต่าย:</b> “ลมออกจมูกนิดนึง ฟังอีกทีนะ… ปู”</span>
+          </p>
+          <div class="dock__row">
+            <div class="side-act">
+              <button class="round-btn round-btn--lg" type="button" aria-label="ฟังอีกครั้ง" data-icon="speaker" data-size="26"></button>
+              ฟังอีก
+            </div>
+            <div class="mic" role="img" aria-label="ไมค์">
+              <span class="mic__ring"></span>
+              <span class="mic__ring mic__ring--2"></span>
+              <svg class="mic__level" viewBox="0 0 100 100" aria-hidden="true">
+                <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(108,75,244,.16)" stroke-width="5" />
+                <circle cx="50" cy="50" r="46" fill="none" stroke="var(--primary)" stroke-width="5" stroke-linecap="round" stroke-dasharray="210 290" />
+                <!-- ขีดความดังขั้นต่ำ: ต้องดังถึงตรงนี้ก่อนถึงจะนับว่าพูด -->
+                <line x1="50" y1="1" x2="50" y2="9" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" transform="rotate(115 50 50)" />
+              </svg>
+              <span class="mic__icon" data-icon="mic" data-size="46"></span>
+              <span class="mic__ear" data-icon="ear" data-size="46"></span>
+              <span class="mic__star" data-icon="star" data-size="50"></span>
+              <span class="mic__bars"><span></span><span></span><span></span><span></span><span></span></span>
+            </div>
+            <div class="side-act">
+              <button class="round-btn round-btn--lg" type="button" aria-label="ข้ามคำนี้" data-icon="skip" data-size="24"></button>
+              ข้าม
+            </div>
+          </div>
+          <p class="mic-label">
+            <span class="ml-demo">ฟังก่อนนะ</span>
+            <span class="ml-turn">ตาหนูพูด!</span>
+            <span class="ml-listen">กำลังฟัง…</span>
+            <span class="ml-success">เก่งมาก!</span>
+            <span class="ml-retry">ฟังอีกทีนะ</span>
+          </p>
+
+          <section class="rate" aria-label="สำหรับผู้ใหญ่: ให้คะแนนเทียบเสียงตัวอย่าง">
+            <div class="rate__head">
+              <span class="adult-tag"><i data-icon="user" data-size="14"></i>สำหรับผู้ใหญ่ · กดหรือไม่กดก็ได้</span>
+              <button class="btn btn--ghost" type="button" style="min-height: 40px; font-family: var(--font-sans); font-size: 0.85rem">ข้าม</button>
+            </div>
+            <p class="rate__q">น้องพูด “ปู” เหมือนเสียงตัวอย่างของหมอไหม?</p>
+            <div class="rate__btns">
+              <button class="btn--adult" type="button">เหมือนตัวอย่าง</button>
+              <button class="btn--adult" type="button">ไม่เหมือนตัวอย่าง</button>
+            </div>
+            <div class="rate__foot">
+              <button class="rate__link" type="button"><i data-icon="speaker" data-size="14"></i>ฟังเสียงตัวอย่าง</button>
+              <span>ครั้งที่ 4 จาก 8 ในชุดนี้</span>
+            </div>
+          </section>
+        </footer>
+      </div>
+
+      <aside class="side adult-card" aria-label="สำหรับผู้ใหญ่">
+        <span class="adult-tag"><i data-icon="user" data-size="14"></i>สำหรับผู้ใหญ่</span>
+        <h2>คำนี้: ปู</h2>
+        <dl class="facts">
+          <dt>ชนิดคำ</dt>
+          <dd>คำปาก (ไม่มีเสียงจมูก)</dd>
+          <dt>เสียงฝึก</dt>
+          <dd>ป · แรงดันสูง</dd>
+          <dt>เสียงตัวอย่าง</dt>
+          <dd>เสียงหมออัดที่คลินิก</dd>
+          <dt>ภาพช่วย</dt>
+          <dd>ทุกครั้ง (หมอตั้ง)</dd>
+          <dt>พลาดติดกัน</dt>
+          <dd>0 จาก 3 (ครบ 3 ถอยขั้น)</dd>
+          <dt>ชุดนี้</dt>
+          <dd>
+            <span class="count-dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></span>
+          </dd>
+        </dl>
+        <section class="rate is-idle" aria-label="ให้คะแนนเทียบเสียงตัวอย่าง">
+          <p class="rate__q">น้องพูด “ปู” เหมือนเสียงตัวอย่างของหมอไหม?</p>
+          <div class="rate__btns">
+            <button class="btn--adult" type="button">เหมือนตัวอย่าง</button>
+            <button class="btn--adult" type="button">ไม่เหมือนตัวอย่าง</button>
+          </div>
+          <div class="rate__foot">
+            <button class="rate__link" type="button"><i data-icon="speaker" data-size="14"></i>ฟังเสียงตัวอย่าง</button>
+            <span>กดหรือไม่กดก็ได้</span>
+          </div>
+        </section>
+        <p class="disclaimer-line">ปุ่มนี้ช่วยหมอดูว่าน้องพูดคำถูกไหม เพราะเครื่องรู้แค่ทางที่ลมออก ไม่รู้ว่าพูดคำอะไร</p>
+        <p class="disclaimer-line"><b>ต้นแบบเพื่อการวิจัย ไม่ใช่เพื่อการวินิจฉัยหรือรักษา</b></p>
+      </aside>
+    </main>
+
+    <script type="application/json" id="board">
+      {
+        "title": "A · ครูพาพูด: ลำดับของหนึ่งคำ",
+        "lede": "กระต่ายพูดให้ดูก่อน (เห็นลมออกปาก) → ถึงตาน้อง → กระต่ายขยับตามค่าจริงของน้อง → ฉลองสั้น ๆ หรือบอกด้วยภาพแล้วพูดให้ฟังอีกรอบ → ผู้ใหญ่กดเทียบเสียงตัวอย่าง แถบบนนับ “ครั้งที่พูด” ในชุดนี้ (3 จาก 8 → 4 จาก 8)",
+        "scale": 0.545,
+        "frames": [
+          { "state": "demo", "title": "กระต่ายพูดให้ดู", "notes": [["น้องเห็น/ได้ยิน", "กระต่ายพูด “ปู” ปากห่อ มีลมสีฟ้าพุ่งออกจากปาก จมูกนิ่ง ไมค์เป็นรูปหู = ยังไม่ต้องพูด"], ["ไปต่อเมื่อ", "เสียงตัวอย่างจบ (เสียงหมออัดของน้องเอง ถ้ายังไม่มีใช้เสียง AI)"], ["ลดการเคลื่อนไหว", "ลมเป็นภาพนิ่ง ไม่ไหล · ปากเปลี่ยนรูปได้ (ไม่โยกหัว)"]] },
+          { "state": "turn", "title": "ตาน้องพูด", "notes": [["น้องเห็น/ได้ยิน", "“ตาหนูแล้ว” · ไมค์ม่วงมีวงกระเพื่อม · กระต่ายมีป้ายหูรอฟัง · ช่องที่ 4 ของแถบกระพริบ"], ["ไปต่อเมื่อ", "เสียงดังเกินขีดขั้นต่ำ (ไม่ต้องกดปุ่ม) · เงียบ 8 วิ กระต่ายชวนอีกครั้ง ไม่นับเป็นครั้งที่พลาด"], ["ลดการเคลื่อนไหว", "วงรอบไมค์เป็นวงนิ่งสีเข้มขึ้นแทนการกระเพื่อม"]] },
+          { "state": "listen", "title": "กำลังฟัง (ค่าจริง)", "notes": [["น้องเห็น", "กระต่ายขยับปากตามเสียงน้อง ลมสีฟ้าออกปาก / วงคลื่นส้มเหนือจมูก (เสียงขึ้นจมูก) / ควันส้ม (ลมรั่ว) ขนาดตามสัดส่วนจมูก:ปาก ไม่ใช่ความดัง"], ["กติกา", "ภาพขยับภายใน ~0.2 วิ · ต้องดังถึงขีดดำที่วงไมค์ก่อนถึงจะนับ · พูดเบาไม่ทำให้ผ่าน"], ["ลดการเคลื่อนไหว", "ลมไม่ไหล แต่ขนาด/ความเข้มยังเปลี่ยนตามค่า (ข้อมูลไม่หาย)"]] },
+          { "state": "success", "title": "ฉลองสั้น ๆ", "notes": [["น้องเห็น/ได้ยิน", "กระต่ายกระโดด ดาว 4 ดวง “เก่งมาก!” ช่องที่ 4 เต็ม"], ["ยาว", "ไม่เกิน 1.2 วิ ไม่ต้องกดปิด แล้วไปคำถัดไปเอง (รางวัลใหญ่ไว้ท้ายชุดที่หีบ)"], ["ลดการเคลื่อนไหว", "ไม่กระโดด ดาวค่อย ๆ จางขึ้นแทน"]] },
+          { "state": "retry", "title": "ลองอีกครั้ง", "notes": [["น้องเห็น/ได้ยิน", "วงประสีพีชรอบจมูก + ควันส้มลอย = “ลมออกทางนี้” (ไม่มีกากบาท ไม่มีสีแดง ไม่มีคำว่าผิด) แล้วกระต่ายพูดให้ฟังอีกรอบ"], ["นับไหม", "นับเป็น 1 ครั้งที่พูด (ช่องเต็มเหมือนกัน) · พลาด 3 ครั้งติด → “ลองคำง่ายก่อนนะ” ถอยขั้น + แจ้งหมอ"], ["ลดการเคลื่อนไหว", "วงรอบจมูกนิ่ง ไม่เต้น"]] },
+          { "state": "parent", "title": "ผู้ใหญ่กดเทียบ", "notes": [["ใครเห็น", "ถาดสีเทา ฟอนต์อ่าน ปุ่มเล็ก “สำหรับผู้ใหญ่” — เด็กยังเห็นกระต่ายยิ้มอยู่ด้านบน"], ["กติกา", "ไม่บังคับ ไม่ขวางเกม หายเองเมื่อเริ่มคำถัดไป · ใช้ร่วมกับค่าลมตัดสิน “ผ่าน” เพื่อเลื่อนด่าน (เด็กไม่เห็นผลนี้)"], ["จอคอม", "อยู่คอลัมน์ขวาตลอด ไม่ทับฉากของเด็ก"]] }
+        ],
+        "foot": "ภาพตัวละครคือภาพเรนเดอร์กระต่ายที่มีอยู่ (public/renders/hero-bunny.webp) — โมเดลจริง <b>ยังไม่มีปาก</b> ปากและลมในภาพนี้วาดทับไว้เพื่อให้เห็นแนวคิด ต้องเพิ่มปาก 4 รูป (ยิ้ม/ปิด/ห่อ/อ้า) และจุดปล่อยลมที่ปากกับจมูกในโมเดล 3D · ภาพทั้งหมดเป็นข้อมูลจำลอง ไม่มีภาพหรือเสียงเด็กจริง · ต้นแบบเพื่อการวิจัย ไม่ใช่เพื่อการวินิจฉัยหรือรักษา"
+      }
+    </script>
+    <script src="assets/mock.js"></script>
+  </body>
+</html>
