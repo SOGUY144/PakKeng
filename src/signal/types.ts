@@ -68,7 +68,7 @@ export interface DeviceIdentity {
  * so a WebSocket or Web Serial source can replace the mock without touching games.
  */
 export interface SignalSource {
-  readonly kind: "mock" | "websocket" | "serial";
+  readonly kind: "mock" | "websocket" | "serial" | "ble";
   latest(): SignalSample | null;
   connection(): ConnectionState;
   /** Notified on connection/parameter changes (not on every sample). */
