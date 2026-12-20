@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from "react";
+import { resetRenderDelay } from "./latency";
 import { MockSignalSource, type MockParams } from "./MockSignalSource";
-import type { ConnectionState, SignalSource } from "./types";
-import { WebSocketSignalSource } from "./WebSocketSignalSource";
+import type { ConnectionState, DeviceIdentity, SignalSource } from "./types";
+import { WebSocketSignalSource, type WebSocketSourceOptions } from "./WebSocketSignalSource";
 
 /**
  * แหล่งสัญญาณของทั้งแอป: ค่าเริ่มต้นคือโหมดสาธิต (สัญญาณจำลอง)
@@ -23,6 +24,7 @@ function setActive(next: SignalSource): void {
   if (active !== mockSource) active.stop();
   active = next;
   if (next !== mockSource) next.start();
+  resetRenderDelay(); // demo and device delay numbers never mix
   for (const l of sourceListeners) l();
 }
 
@@ -34,14 +36,29 @@ if (import.meta.hot) {
   });
 }
 
-/** Switch to a real device over WebSocket (e.g. ws://192.168.4.1:81). */
 /** Where data comes from right now, as saved with each round: the labelled simulated demo, or a real device. */
 export function signalKind(): "demo" | "device" {
   return signalSource().kind === "mock" ? "demo" : "device";
 }
 
-export function connectDevice(url: string): void {
-  setActive(new WebSocketSignalSource(url));
+export interface CurrentDevice extends DeviceIdentity {
+  kind: SignalSource["kind"];
+}
+
+/**
+ * Who the data comes from right now, for stamping records: the source kind, plus the device id and firmware version
+ * as the device's own packets last announced them (null = not known yet; v1 firmware never sends them).
+ * Demo mode reports the simulated device MOCK-0001 / "mock".
+ */
+export function currentDevice(): CurrentDevice {
+  const src = signalSource();
+  const id = src.identity?.() ?? { deviceId: null, fw: null };
+  return { kind: src.kind, deviceId: id.deviceId, fw: id.fw };
+}
+
+/** Switch to a real device over WebSocket (e.g. ws://192.168.4.1:81). */
+export function connectDevice(url: string, opts?: WebSocketSourceOptions): void {
+  setActive(new WebSocketSignalSource(url, opts));
 }
 
 /** Back to the labelled demo mode. */

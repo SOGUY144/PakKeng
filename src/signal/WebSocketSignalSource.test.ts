@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { frameQuality } from "./quality";
+import { SignalProcessor } from "./SignalProcessor";
 import { parseReading, WebSocketSignalSource } from "./WebSocketSignalSource";
 
 /** A stand-in for the browser WebSocket: the test opens, closes and sends messages by hand. */
@@ -34,6 +35,14 @@ class FakeSocket {
 
 const last = () => FakeSocket.all[FakeSocket.all.length - 1];
 const MSG = '{"nasalPercent":31.5,"speechDetected":true,"nasalDb":-30.2,"oralDb":-22.0,"clip":false}';
+
+/** A live device: one message every 25 ms for `ms` (an open link that stays silent is now treated as lost). */
+function stream(ms: number) {
+  for (let t = 0; t < ms; t += 25) {
+    last().send(MSG);
+    vi.advanceTimersByTime(25);
+  }
+}
 
 beforeEach(() => {
   FakeSocket.all = [];
@@ -144,7 +153,7 @@ describe("WebSocketSignalSource", () => {
     vi.advanceTimersByTime(1000);
     expect(FakeSocket.all).toHaveLength(2);
     last().open();
-    vi.advanceTimersByTime(10_000); // an open link is never cut by the timer
+    stream(10_000); // an open link is never cut by the open timer
     expect(last().closed).toBe(false);
     expect(src.connection()).toBe("connected");
   });
@@ -157,7 +166,7 @@ describe("WebSocketSignalSource", () => {
     vi.advanceTimersByTime(1000);
     expect(FakeSocket.all).toHaveLength(2);
     last().open();
-    vi.advanceTimersByTime(10_000);
+    stream(10_000);
     expect(FakeSocket.all).toHaveLength(2);
   });
 
@@ -199,5 +208,196 @@ describe("WebSocketSignalSource", () => {
     expect(src.latest()).toBeNull();
     first.onclose?.(); // nor change the link state
     expect(src.connection()).toBe("connected");
+  });
+});
+
+const V2 = (seq: number, extra = "") =>
+  `{"nasalPercent":30,"speechDetected":true,"nasalDb":-30,"oralDb":-22,"nasalRms":0.01,"oralRms":0.03,"seq":${seq},"deviceId":"PK-1A2B3C","fw":"0.3.0","deviceMs":${seq * 25}${extra}}`;
+
+describe("WebSocketSignalSource — every packet is kept for the game (protocol v2)", () => {
+  it("hands out every message once, in order, however many arrive between two frames", () => {
+    const src = new WebSocketSignalSource("ws://192.168.4.1:81");
+    src.start();
+    last().open();
+    const cursor = src.samplesSince(Infinity).next;
+    for (let i = 0; i < 5; i++) last().send(V2(i));
+    const b = src.samplesSince(cursor);
+    expect(b.samples.map((s) => s.seq)).toEqual([0, 1, 2, 3, 4]);
+    expect(src.samplesSince(b.next).samples).toEqual([]);
+    expect(src.latest()?.seq).toBe(4);
+  });
+
+  it("nothing from before a drop can be read after it", () => {
+    const src = new WebSocketSignalSource("ws://192.168.4.1:81");
+    src.start();
+    last().open();
+    const cursor = src.samplesSince(Infinity).next;
+    last().send(V2(0));
+    last().drop();
+    vi.advanceTimersByTime(1000);
+    last().open();
+    last().send(V2(1));
+    expect(src.samplesSince(cursor).samples.map((s) => s.seq)).toEqual([1]);
+  });
+
+  it("computes nasalPercent from the RMS pair (25%), not the device's 30", () => {
+    const src = new WebSocketSignalSource("ws://192.168.4.1:81");
+    src.start();
+    last().open();
+    last().send(V2(0));
+    expect(src.latest()?.nasalPercent).toBeCloseTo(25, 10);
+  });
+
+  it("remembers who the device is (for stamping records); unknown until a packet says", () => {
+    const src = new WebSocketSignalSource("ws://192.168.4.1:81");
+    src.start();
+    expect(src.identity()).toEqual({ deviceId: null, fw: null });
+    last().open();
+    last().send(MSG); // v1 firmware: no identity
+    expect(src.identity()).toEqual({ deviceId: null, fw: null });
+    last().send(V2(0));
+    expect(src.identity()).toEqual({ deviceId: "PK-1A2B3C", fw: "0.3.0" });
+    last().drop(); // still the last device seen on this link
+    expect(src.identity()).toEqual({ deviceId: "PK-1A2B3C", fw: "0.3.0" });
+  });
+
+  it("an airflow unit announced once applies to the later packets of the same connection", () => {
+    const src = new WebSocketSignalSource("ws://192.168.4.1:81");
+    src.start();
+    last().open();
+    last().send(V2(0, ',"airflow":4,"airflowUnit":"ml/s"'));
+    last().send(V2(1, ',"airflow":6'));
+    expect(src.latest()).toMatchObject({ airflow: 6, airflowUnit: "ml/s" });
+    last().drop();
+    vi.advanceTimersByTime(1000);
+    last().open();
+    last().send(V2(2, ',"airflow":6'));
+    expect(src.latest()?.airflowUnit).toBeUndefined(); // a new connection must announce again
+  });
+
+  it("counts packets lost on the way from gaps in seq", () => {
+    const src = new WebSocketSignalSource("ws://192.168.4.1:81");
+    src.start();
+    last().open();
+    for (const seq of [10, 11, 14, 15, 17]) last().send(V2(seq));
+    expect(src.linkStats()).toEqual({ received: 5, lost: 3 });
+  });
+});
+
+describe("WebSocketSignalSource — a link that stays open but sends nothing is a lost link", () => {
+  it("no packet for 1.5 s → disconnected, socket closed, and it reconnects with the usual waits", () => {
+    const src = new WebSocketSignalSource("ws://192.168.4.1:81");
+    src.start();
+    last().open();
+    last().send(MSG);
+    vi.advanceTimersByTime(1499);
+    expect(src.connection()).toBe("connected");
+    vi.advanceTimersByTime(1);
+    expect(src.connection()).toBe("disconnected");
+    expect(src.latest()).toBeNull();
+    expect(last().closed).toBe(true);
+    vi.advanceTimersByTime(1000);
+    expect(FakeSocket.all).toHaveLength(2);
+  });
+
+  it("a steady 40 Hz stream never trips it", () => {
+    const src = new WebSocketSignalSource("ws://192.168.4.1:81");
+    src.start();
+    last().open();
+    for (let i = 0; i < 400; i++) {
+      last().send(MSG);
+      vi.advanceTimersByTime(25);
+    }
+    expect(src.connection()).toBe("connected");
+    expect(FakeSocket.all).toHaveLength(1);
+  });
+
+  it("the wait is a setting", () => {
+    const src = new WebSocketSignalSource("ws://192.168.4.1:81", { noDataMs: 3000 });
+    src.start();
+    last().open();
+    vi.advanceTimersByTime(2999);
+    expect(src.connection()).toBe("connected");
+    vi.advanceTimersByTime(1);
+    expect(src.connection()).toBe("disconnected");
+  });
+
+  it("does not wait for the hung socket to finish closing, and ignores its late close", () => {
+    class HungSocket extends FakeSocket {
+      close() {
+        this.closed = true; // the browser has not fired close yet (TCP still hanging)
+      }
+    }
+    vi.stubGlobal("WebSocket", HungSocket);
+    const src = new WebSocketSignalSource("ws://192.168.4.1:81");
+    src.start();
+    const hung = last();
+    hung.open();
+    vi.advanceTimersByTime(1500);
+    expect(src.connection()).toBe("disconnected");
+    vi.advanceTimersByTime(1000);
+    expect(FakeSocket.all).toHaveLength(2);
+    last().open();
+    hung.onclose?.(); // finally closes
+    expect(src.connection()).toBe("connected");
+  });
+
+  it("a device that opens but never sends is retried with growing waits (1, 2, 4 s), not every second forever", () => {
+    const src = new WebSocketSignalSource("ws://192.168.4.1:81");
+    src.start();
+    for (const wait of [1000, 2000, 4000]) {
+      last().open();
+      vi.advanceTimersByTime(1500); // silent: given up
+      const before = FakeSocket.all.length;
+      vi.advanceTimersByTime(wait - 1);
+      expect(FakeSocket.all).toHaveLength(before);
+      vi.advanceTimersByTime(1);
+      expect(FakeSocket.all).toHaveLength(before + 1);
+    }
+  });
+
+  it("a link that worked and then went quiet retries after 1 s (the waits start over)", () => {
+    const src = new WebSocketSignalSource("ws://192.168.4.1:81");
+    src.start();
+    last().drop();
+    vi.advanceTimersByTime(1000);
+    last().drop();
+    vi.advanceTimersByTime(2000);
+    last().open();
+    last().send(MSG);
+    vi.advanceTimersByTime(1500);
+    expect(src.connection()).toBe("disconnected");
+    vi.advanceTimersByTime(1000);
+    expect(FakeSocket.all).toHaveLength(4);
+  });
+
+  it("the game's frame goes invalid within 300 ms of the last packet — long before the link is called lost", () => {
+    let clock = 0;
+    const src = new WebSocketSignalSource("ws://192.168.4.1:81", { now: () => clock });
+    const proc = new SignalProcessor();
+    src.start();
+    last().open();
+    last().send(MSG);
+    const step = (ms: number) => {
+      vi.advanceTimersByTime(ms);
+      clock += ms;
+      return proc.step(src.latest(), src.connection(), clock);
+    };
+    expect(step(100).valid).toBe(true);
+    const f = step(250); // 350 ms after the last packet
+    expect(f.valid).toBe(false);
+    expect(f.status).toBe("stale");
+    expect(f.speaking).toBe(false);
+    expect(step(1200).status).toBe("disconnected"); // 1550 ms
+  });
+
+  it("stop() also stops the watch", () => {
+    const src = new WebSocketSignalSource("ws://192.168.4.1:81");
+    src.start();
+    last().open();
+    src.stop();
+    vi.advanceTimersByTime(60_000);
+    expect(FakeSocket.all).toHaveLength(1);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

@@ -1,4 +1,5 @@
-import type { ConnectionState, SignalSample, SignalSource } from "./types";
+import { SampleRing } from "./sampleBuffer";
+import type { ConnectionState, DeviceIdentity, SampleBatch, SignalSample, SignalSource } from "./types";
 
 export type SpeechMode = "off" | "on" | "bursts";
 export type ValuePattern = "manual" | "ramp" | "oscillate";
@@ -6,6 +7,15 @@ export type ValuePattern = "manual" | "ramp" | "oscillate";
 export type VoiceLevel = "normal" | "quiet" | "loud";
 /** Simulated mic wiring: both alive, or one INMP441 channel dead (digital silence). */
 export type MicChannels = "both" | "nasal-missing" | "oral-missing";
+/**
+ * Simulated nasal airflow sensor (the third value):
+ * - "none": no airflow field at all (today's firmware has no sensor)
+ * - "voice": flow follows the nasal share while speaking (nasal sounds let air out of the nose), none in silence
+ * - "leak": as "voice", plus a puff of air through the nose on each simulated pressure consonant (nasal air emission)
+ * - "breath": as "voice", plus slow nose breathing between words (what scoring has to cut out)
+ * Not to be confused with `leak` below (the phone speaker leaking into the mics).
+ */
+export type AirflowPattern = "none" | "voice" | "leak" | "breath";
 
 export interface MockParams {
   /** Slider value: simulated oral % (nasal = 100 - oral). */
@@ -24,6 +34,10 @@ export interface MockParams {
   leak: boolean;
   /** Set by the demo panel while an example word is playing (used only when `leak` is on). */
   speaker: boolean;
+  /** Simulated nasal airflow pattern (see AirflowPattern). */
+  airflowPattern: AirflowPattern;
+  /** Peak simulated airflow, 0–100 in the mock's "raw" units (not ml/s). */
+  airflowLevel: number;
 }
 
 /** Deterministic reset target for the demo "รีเซ็ต" button. */
@@ -38,6 +52,8 @@ export const MOCK_DEFAULTS: MockParams = {
   channels: "both",
   leak: false,
   speaker: false,
+  airflowPattern: "voice",
+  airflowLevel: 40,
 };
 
 /** Demo parameters (documented in DECISIONS.md) — not hardware facts. */
@@ -53,9 +69,18 @@ export const OSC_PERIOD_MS = 1400;
 /** Simulated loudest-channel level while speaking (dBFS) and the noise floor of a live mic. */
 export const MOCK_LEVEL_DB: Record<VoiceLevel, number> = { normal: -22, quiet: -52, loud: 0 };
 export const MOCK_FLOOR_DB = -80;
+/** The simulated device announces itself like a v2 device would (records made in demo mode say so). */
+export const MOCK_DEVICE_ID = "MOCK-0001";
+export const MOCK_FW = "mock";
+/** "leak" airflow: one pressure consonant every 450 ms ("ปา ปา ปา"), the nose puff lasting 120 ms. */
+export const AIRFLOW_PUFF_PERIOD_MS = 450;
+export const AIRFLOW_PUFF_MS = 120;
+/** "breath" airflow: one slow nose breath every 3 s between words. */
+export const BREATH_PERIOD_MS = 3000;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const ampDb = (share: number) => 20 * Math.log10(Math.max(share, 0.02));
+const round1 = (v: number) => Math.round(v * 10) / 10;
 
 /** Pure: simulated oral % at `elapsedMs` since the pattern started. */
 export function mockOralAt(params: MockParams, elapsedMs: number): number {
@@ -94,6 +119,7 @@ export function mockSpeechAt(params: MockParams, elapsedMs: number): boolean {
 /**
  * Pure: the device fields for one simulated window. Amplitudes split by the nasal share
  * (nasalance = A_nasal / (A_nasal + A_oral)), so a dead channel also skews nasalPercent — as real hardware would.
+ * nasalRms / oralRms (v2) are chosen so the web's own formula gives back exactly this nasalPercent.
  */
 export function mockReading(params: MockParams, oral: number, speech: boolean) {
   const share = clamp(100 - oral, 0, 100) / 100;
@@ -108,19 +134,43 @@ export function mockReading(params: MockParams, oral: number, speech: boolean) {
     oralDb = -Infinity;
     nasalPercent = 100;
   }
+  const amp = 10 ** (base / 20);
   return {
     nasalPercent,
     speechDetected: speech,
     nasalDb: Math.round(nasalDb * 10) / 10,
     oralDb: Math.round(oralDb * 10) / 10,
     clip: speech && params.level === "loud",
+    nasalRms: params.channels === "nasal-missing" ? 0 : (amp * nasalPercent) / 100,
+    oralRms: params.channels === "oral-missing" ? 0 : (amp * (100 - nasalPercent)) / 100,
   };
+}
+
+/**
+ * Pure: simulated nasal airflow ("raw" units, 0–100) at `elapsedMs` since the airflow pattern started.
+ * `nasalShare` = 0–1. undefined = no sensor ("none").
+ */
+export function mockAirflowAt(params: MockParams, elapsedMs: number, speech: boolean, nasalShare: number): number | undefined {
+  if (params.airflowPattern === "none") return undefined;
+  const level = clamp(params.airflowLevel, 0, 100);
+  const voice = speech ? level * clamp(nasalShare, 0, 1) : 0;
+  if (params.airflowPattern === "leak" && speech && elapsedMs % AIRFLOW_PUFF_PERIOD_MS < AIRFLOW_PUFF_MS) {
+    return round1(Math.max(voice, level));
+  }
+  if (params.airflowPattern === "breath" && !speech) {
+    return round1((level * (1 - Math.cos((2 * Math.PI * elapsedMs) / BREATH_PERIOD_MS))) / 2);
+  }
+  return round1(voice);
 }
 
 export class MockSignalSource implements SignalSource {
   readonly kind = "mock" as const;
   private params: MockParams = { ...MOCK_DEFAULTS };
   private sample: SignalSample | null = null;
+  private ring = new SampleRing();
+  private seq = 0;
+  private bootAt: number;
+  private airflowStart = 0;
   private conn: ConnectionState = "connected";
   private timer: ReturnType<typeof setInterval> | null = null;
   private connectTimer: ReturnType<typeof setTimeout> | null = null;
@@ -133,6 +183,8 @@ export class MockSignalSource implements SignalSource {
     this.now = now;
     this.patternStart = now();
     this.speechStart = now();
+    this.airflowStart = now();
+    this.bootAt = now();
   }
 
   getParams(): MockParams {
@@ -141,6 +193,14 @@ export class MockSignalSource implements SignalSource {
 
   latest(): SignalSample | null {
     return this.sample;
+  }
+
+  samplesSince(cursor: number): SampleBatch {
+    return this.ring.since(cursor);
+  }
+
+  identity(): DeviceIdentity {
+    return { deviceId: MOCK_DEVICE_ID, fw: MOCK_FW };
   }
 
   connection(): ConnectionState {
@@ -160,6 +220,7 @@ export class MockSignalSource implements SignalSource {
     this.params = next;
     if (patch.pattern !== undefined && patch.pattern !== prev.pattern) this.patternStart = this.now();
     if (patch.speechMode !== undefined && patch.speechMode !== prev.speechMode) this.speechStart = this.now();
+    if (patch.airflowPattern !== undefined && patch.airflowPattern !== prev.airflowPattern) this.airflowStart = this.now();
     if (patch.linkUp !== undefined && patch.linkUp !== prev.linkUp) this.applyLink(next.linkUp);
     // Emit immediately so the UI reacts on the next frame instead of waiting for the tick.
     this.tick();
@@ -173,6 +234,7 @@ export class MockSignalSource implements SignalSource {
     this.conn = "connected";
     this.patternStart = this.now();
     this.speechStart = this.now();
+    this.airflowStart = this.now();
     this.tick();
     this.emit();
   }
@@ -193,7 +255,23 @@ export class MockSignalSource implements SignalSource {
     if (this.conn !== "connected") return;
     const now = this.now();
     const oral = mockOralAt(this.params, now - this.patternStart);
-    this.sample = { ...mockReading(this.params, oral, mockSpeechAt(this.params, now - this.speechStart)), t: now };
+    const speech = mockSpeechAt(this.params, now - this.speechStart);
+    const s: SignalSample = {
+      ...mockReading(this.params, oral, speech),
+      seq: this.seq,
+      deviceId: MOCK_DEVICE_ID,
+      fw: MOCK_FW,
+      deviceMs: Math.floor(now - this.bootAt) >>> 0,
+      t: now,
+    };
+    const airflow = mockAirflowAt(this.params, now - this.airflowStart, speech, (100 - oral) / 100);
+    if (airflow !== undefined) {
+      s.airflow = airflow;
+      s.airflowUnit = "raw";
+    }
+    this.seq = (this.seq + 1) >>> 0;
+    this.sample = s;
+    this.ring.push(s);
   }
 
   private applyLink(up: boolean): void {
@@ -201,6 +279,7 @@ export class MockSignalSource implements SignalSource {
     this.connectTimer = null;
     // Nothing from before the drop may be read after it (no stale packet survives a reconnect).
     this.sample = null;
+    this.ring.clear();
     if (!up) {
       this.conn = "disconnected";
       return;
