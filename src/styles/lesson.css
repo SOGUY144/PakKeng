@@ -1,0 +1,209 @@
+/* #/lesson — screen A “ครูพาพูด”. Built on the buddy prototype's classes (BuddyLabScreen.css); only what differs
+   lives here. The child's side has no small text to read; everything for the adult sits on --adult-zone. */
+
+.lesson__pause {
+  margin-left: auto;
+}
+
+/* decision 4: one dot per try the child dares in this set (retries fill a dot too) */
+.lesson-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.lesson-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+}
+
+.lesson-dot.is-on {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.lesson-dot.is-next {
+  border-color: var(--primary);
+  animation: lesson-next 1.4s ease-in-out infinite;
+}
+
+@keyframes lesson-next {
+  50% {
+    box-shadow: 0 0 0 6px var(--candy-lilac-soft);
+  }
+}
+
+.lesson.is-reduced .lesson-dot.is-next {
+  animation: none;
+  border-width: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lesson-dot.is-next {
+    animation: none;
+    border-width: 4px;
+  }
+}
+
+.lesson-emoji {
+  font-size: 44px;
+  line-height: 1;
+}
+
+/* the mic is a status light, not a button: the mic opens by itself (decision 6) */
+.lesson-mic {
+  cursor: default;
+}
+
+.lesson .buddy-round:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ---------- the adult's column ---------- */
+.lesson-adult {
+  background: var(--adult-zone);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lesson-adult__source {
+  align-self: flex-start;
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  background: var(--candy-lilac-soft);
+  color: var(--candy-lilac-ink);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.lesson-adult__warn {
+  color: var(--warn-text);
+}
+
+.lesson-rate {
+  display: grid;
+  gap: 8px;
+}
+
+.lesson-rate__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lesson-rate__skip {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--fs-small);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.lesson-rate__skip:disabled {
+  color: var(--ink-3);
+  text-decoration: none;
+  cursor: default;
+}
+
+.lesson-facts {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.lesson-facts div {
+  align-items: baseline;
+}
+
+.lesson-alerts {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 10px 12px;
+  list-style: none;
+  border-radius: var(--r-md);
+  background: var(--warn-soft);
+  color: var(--warn-text);
+  font-size: var(--fs-small);
+}
+
+.lesson-swatch {
+  flex: none;
+  width: 30px;
+  height: 18px;
+  border-radius: 9px;
+}
+
+.lesson-swatch--mouth {
+  border: 2px solid var(--air-mouth-line);
+  background: var(--air-mouth);
+}
+
+.lesson-swatch--ring {
+  width: 20px;
+  height: 20px;
+  margin: 0 5px;
+  border: 3px solid var(--nasal);
+  border-radius: 50%;
+  background: transparent;
+}
+
+.lesson-swatch--mist {
+  border: 2px dashed var(--air-nose-line);
+  background: var(--air-nose);
+}
+
+/* ---------- set break, day done, pause ---------- */
+.lesson-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(34, 31, 59, 0.35);
+}
+
+.lesson-overlay__card {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 420px;
+  padding: 24px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-3);
+  text-align: center;
+}
+
+.lesson-overlay__card h2 {
+  font-size: 1.4rem;
+}
+
+.lesson-overlay__card p {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.lesson-overlay__star {
+  justify-self: center;
+  color: var(--warn);
+}
+
+.lesson-overlay__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}

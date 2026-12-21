@@ -24,6 +24,8 @@ import { WelcomeScreen } from "./screens/WelcomeScreen";
 
 // prototype (#/buddy, not linked from any menu): its own chunk, so the app's first load does not grow
 const BuddyLabScreen = lazy(() => import("./screens/BuddyLabScreen"));
+// screen A “ครูพาพูด” (#/lesson): the same buddy chunk plus the lesson flow
+const LessonScreen = lazy(() => import("./screens/LessonScreen"));
 
 const TITLES: Record<Route, string> = {
   welcome: "ยินดีต้อนรับ",
@@ -44,6 +46,7 @@ const TITLES: Record<Route, string> = {
   report: "รายงานรอบฝึก",
   lab: "ห้องแล็บทดสอบเครื่อง",
   buddy: "เพื่อนพูดเก่ง (ต้นแบบ)",
+  lesson: "ครูพาพูด",
 };
 
 /** A game the teacher has not enabled for this child cannot be opened by URL either. */
@@ -116,6 +119,12 @@ function Screen({ route }: { route: Route }) {
       return (
         <Suspense fallback={null}>
           <BuddyLabScreen />
+        </Suspense>
+      );
+    case "lesson":
+      return (
+        <Suspense fallback={null}>
+          <LessonScreen />
         </Suspense>
       );
   }

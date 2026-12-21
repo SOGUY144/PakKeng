@@ -31,6 +31,14 @@
   --nasal-soft: #fff1e8;
   --nasal-tint: #f9c9ab;
 
+  /* Air picture (design decision 3, approved 21 ธ.ค. 2569): blue = air out of the mouth, orange rings = nasal
+     resonance, peach mist = air leaking through the nose. No red anywhere. Adult-only areas sit on --adult-zone. */
+  --air-mouth: #dbe6ff;
+  --air-mouth-line: #7ea4fb;
+  --air-nose: #fde1cf;
+  --air-nose-line: #f0a070;
+  --adult-zone: #f7f7fb;
+
   /* Status (always with icon + label) */
   --ok: #1f9d74;
   --ok-text: #11694c;
