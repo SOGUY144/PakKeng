@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}</style>
+<title>โมเดลธุรกิจปากเก่ง</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one pitch sheet. Key points and who pays come first, then the nine-box lean canvas in its fill order, break-even, ranked risks and the discovery evidence. Sourced facts, estimates, assumptions and unconfirmed items wear different chips. */
+:root {
+  --bg: #f6f4fe;
+  --surface: #ffffff;
+  --sunken: #eeeafb;
+  --ink: #221f3b;
+  --ink-2: #4d4968;
+  --ink-3: #66627f;
+  --line: #e2ddf3;
+  --line-strong: #cbc4e6;
+  --accent: #5a3fd0;
+  --accent-soft: #ebe5ff;
+  --fact: #17734f;
+  --fact-bg: #e1f4ea;
+  --est: #855400;
+  --est-bg: #fbefd4;
+  --hyp: #a8264f;
+  --hyp-bg: #fbe3ea;
+  --font-display: "Mitr", "Noto Sans Thai", "Leelawadee UI", "Thonburi", Tahoma, sans-serif;
+  --font-body: "Noto Sans Thai", "Leelawadee UI", "Thonburi", Tahoma, system-ui, sans-serif;
+  --radius-s: 8px;
+  --radius-m: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14122a;
+    --surface: #1d1a35;
+    --sunken: #26224a;
+    --ink: #efecff;
+    --ink-2: #c6c1e6;
+    --ink-3: #a29dc6;
+    --line: #312d55;
+    --line-strong: #47416f;
+    --accent: #ad9dff;
+    --accent-soft: #2c2556;
+    --fact: #74d8ab;
+    --fact-bg: #16352a;
+    --est: #f1c66a;
+    --est-bg: #3a2d10;
+    --hyp: #ff9cbc;
+    --hyp-bg: #3f1828;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14122a;
+  --surface: #1d1a35;
+  --sunken: #26224a;
+  --ink: #efecff;
+  --ink-2: #c6c1e6;
+  --ink-3: #a29dc6;
+  --line: #312d55;
+  --line-strong: #47416f;
+  --accent: #ad9dff;
+  --accent-soft: #2c2556;
+  --fact: #74d8ab;
+  --fact-bg: #16352a;
+  --est: #f1c66a;
+  --est-bg: #3a2d10;
+  --hyp: #ff9cbc;
+  --hyp-bg: #3f1828;
+  color-scheme: dark;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.75;
+}
+.page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-block: 40px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid;
+  gap: 56px;
+}
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.35; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(2.6rem, 7vw, 3.8rem); font-weight: 600; color: var(--accent); letter-spacing: 0.01em; }
+h2 { font-size: clamp(1.5rem, 3.4vw, 1.9rem); font-weight: 500; }
+h3 { font-size: 1.15rem; font-weight: 500; }
+p { margin: 0; }
+ul, ol { margin: 0; padding-left: 1.25em; }
+li + li { margin-top: 0.35em; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.en { font-family: var(--font-body); font-size: 0.8em; font-weight: 500; color: var(--ink-3); }
+.lead { max-width: 68ch; color: var(--ink-2); }
+.section { display: grid; gap: 20px; min-width: 0; }
+.section > header { display: grid; gap: 8px; }
+
+/* chips: fact / estimate / assumption / unconfirmed */
+.chip {
+  display: inline-block;
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+  padding: 0 0.6em;
+  border-radius: 999px;
+  white-space: nowrap;
+  vertical-align: 0.12em;
+}
+.chip--fact { color: var(--fact); background: var(--fact-bg); }
+.chip--est { color: var(--est); background: var(--est-bg); }
+.chip--hyp { color: var(--hyp); background: var(--hyp-bg); }
+.chip--unv { color: var(--ink-2); background: var(--sunken); border: 1px dashed var(--line-strong); }
+.ref { font-size: 0.7em; line-height: 0; vertical-align: super; margin-left: 1px; }
+.ref a { text-decoration: none; font-weight: 600; }
+.ref a:hover { text-decoration: underline; }
+
+/* top */
+.top { display: grid; gap: 14px; }
+.top .lede { font-size: clamp(1.1rem, 2.3vw, 1.3rem); max-width: 60ch; color: var(--ink); }
+.status {
+  max-width: 72ch;
+  font-size: 0.92rem;
+  color: var(--ink-2);
+  border-left: 3px solid var(--line-strong);
+  padding-left: 12px;
+}
+.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 0.9rem; color: var(--ink-2); }
+.legend span.item { display: inline-flex; gap: 6px; align-items: center; }
+
+.keypoints { list-style: none; padding: 0; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 760px) { .keypoints { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.keypoints li {
+  margin: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  padding: 14px 16px;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.keypoints b { font-family: var(--font-display); font-weight: 500; font-size: 1.05rem; color: var(--accent); }
+
+/* who pays chain */
+.chain {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 8px;
+}
+.chain li { margin: 0; }
+.node {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  padding: 14px 14px;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.node .role { font-family: var(--font-display); font-weight: 500; font-size: 1.02rem; }
+.node .does { font-size: 0.9rem; color: var(--ink-2); }
+.node .tag { justify-self: start; font-size: 0.78rem; font-weight: 600; color: var(--ink-3); background: var(--sunken); border-radius: 999px; padding: 0 0.7em; }
+.node--payer { border: 2px solid var(--accent); background: var(--accent-soft); }
+.node--payer .tag { background: var(--accent); color: var(--surface); }
+.arrow { align-self: center; color: var(--ink-3); font-size: 1.3rem; }
+@media (max-width: 1000px) {
+  .chain { grid-template-columns: minmax(0, 1fr); }
+  .arrow { justify-self: center; transform: rotate(90deg); line-height: 1; }
+}
+
+/* tables */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); }
+table { width: 100%; border-collapse: collapse; min-width: 760px; font-size: 0.94rem; }
+th, td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+th { background: var(--sunken); font-weight: 600; color: var(--ink-2); font-size: 0.85rem; }
+tr:last-child td { border-bottom: 0; }
+td.num { font-family: var(--font-display); font-weight: 500; color: var(--accent); width: 3.5em; font-variant-numeric: tabular-nums; }
+td strong { font-weight: 600; }
+.figures td { font-variant-numeric: tabular-nums; }
+.figures tr.key td { font-weight: 600; background: var(--accent-soft); }
+.meter { display: inline-flex; gap: 3px; vertical-align: 0.05em; margin-right: 6px; }
+.meter i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--accent); display: block; }
+.meter i.on { background: var(--accent); }
+.level { white-space: nowrap; font-weight: 600; }
+.level small { display: block; white-space: normal; font-weight: 400; color: var(--ink-2); font-size: 0.86rem; }
+
+.callout {
+  background: var(--accent-soft);
+  border-radius: var(--radius-m);
+  padding: 16px 18px;
+  display: grid;
+  gap: 6px;
+  max-width: 900px;
+}
+.callout p.big { font-family: var(--font-display); font-size: 1.15rem; font-weight: 500; }
+.small-note { font-size: 0.88rem; color: var(--ink-2); max-width: 75ch; }
+
+/* lean canvas */
+.canvas { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+.box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  padding: 14px 16px 16px;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+  font-size: 0.93rem;
+}
+.box header { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
+.box .n {
+  flex: none;
+  width: 1.7em; height: 1.7em;
+  display: inline-grid; place-items: center;
+  border-radius: 50%;
+  background: var(--sunken);
+  color: var(--ink-2);
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.box h3 { font-size: 1.05rem; }
+.box .sub { font-size: 0.86rem; color: var(--ink-2); border-top: 1px dashed var(--line-strong); padding-top: 8px; }
+.box--uvp { background: var(--accent-soft); border: 2px solid var(--accent); }
+.box--uvp .n { background: var(--accent); color: var(--surface); }
+.uvp-line { font-family: var(--font-display); font-size: 1.2rem; font-weight: 500; line-height: 1.5; color: var(--ink); }
+@media (min-width: 640px) {
+  .canvas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .box--uvp { grid-column: 1 / -1; }
+}
+@media (min-width: 1040px) {
+  .canvas {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    grid-template-areas:
+      "prob prob sol sol uvp uvp adv adv seg seg"
+      "prob prob met met uvp uvp ch ch seg seg"
+      "cost cost cost cost cost rev rev rev rev rev";
+  }
+  .box--prob { grid-area: prob; }
+  .box--seg { grid-area: seg; }
+  .box--uvp { grid-area: uvp; }
+  .box--sol { grid-area: sol; }
+  .box--ch { grid-area: ch; }
+  .box--rev { grid-area: rev; }
+  .box--cost { grid-area: cost; }
+  .box--met { grid-area: met; }
+  .box--adv { grid-area: adv; }
+}
+.verdict { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); max-width: 1000px; }
+@media (min-width: 760px) { .verdict { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.verdict div {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  padding: 14px 16px;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  font-size: 0.93rem;
+}
+.verdict h3 { font-size: 1.02rem; }
+
+/* risks */
+.risks { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; counter-reset: risk; }
+.risk {
+  counter-increment: risk;
+  display: grid;
+  grid-template-columns: 2.6rem minmax(0, 1fr);
+  gap: 4px 14px;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+  margin: 0;
+}
+.risk:last-child { border-bottom: 1px solid var(--line); }
+.risk::before {
+  content: counter(risk);
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 500;
+  color: var(--accent);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.risk h3 { grid-column: 2; }
+.risk dl { grid-column: 2; margin: 6px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 20px; font-size: 0.93rem; }
+.risk dl div { min-width: 0; }
+.risk dt { font-weight: 600; color: var(--ink-2); font-size: 0.82rem; }
+.risk dd { margin: 0; }
+.risk .evidence { grid-column: 2; font-size: 0.9rem; color: var(--ink-2); }
+@media (max-width: 820px) { .risk dl { grid-template-columns: minmax(0, 1fr); } }
+
+/* discovery */
+.disc { display: grid; gap: 36px; }
+.disc .part { display: grid; gap: 14px; min-width: 0; }
+.facts { list-style: none; padding: 0; display: grid; gap: 8px; max-width: 900px; }
+.facts li { margin: 0; padding-left: 14px; border-left: 3px solid var(--line-strong); }
+.sizes { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); max-width: 1000px; }
+@media (min-width: 760px) { .sizes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.size {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  padding: 14px 16px;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.size .label { font-weight: 600; color: var(--ink-2); font-size: 0.85rem; }
+.size .value { font-family: var(--font-display); font-size: 1.35rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.size .how { font-size: 0.88rem; color: var(--ink-2); }
+.groups { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .groups { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.group {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  padding: 16px;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  font-size: 0.93rem;
+}
+.group .who { font-family: var(--font-display); font-size: 1.05rem; font-weight: 500; }
+.group .count { font-size: 0.85rem; color: var(--ink-2); }
+.group .yes { font-size: 0.88rem; background: var(--fact-bg); color: var(--ink); border-radius: var(--radius-s); padding: 8px 10px; }
+.group .yes b { color: var(--fact); }
+
+/* sources */
+.sources ol { columns: 2 320px; column-gap: 32px; font-size: 0.86rem; color: var(--ink-2); padding-left: 1.8em; }
+.sources li { break-inside: avoid; overflow-wrap: anywhere; }
+.sources li:target { background: var(--accent-soft); border-radius: 4px; }
+.foot { font-size: 0.88rem; color: var(--ink-2); max-width: 80ch; display: grid; gap: 6px; }
+</style>
+</head>
+<body>
+<main class="page" lang="th">
+
+  <header class="top">
+    <h1>ปากเก่ง</h1>
+    <p class="lede">ชุดฝึกพูดที่บ้านสำหรับเด็กปากแหว่งเพดานโหว่ ใช้ระหว่างนัดกับนักแก้ไขการพูด ประกอบด้วยเกมภาษาไทยที่ขยับเมื่อเด็กลองพูด ชุดไมค์แยกเสียงจมูกกับปากราคาถูก และหน้าสรุปสำหรับผู้ใหญ่</p>
+    <p class="status">ต้นแบบนี้ยังไม่ได้ทดสอบกับเด็ก บอร์ดจริง หรือเทียบกับ Nasometer จึงใช้ดูแนวโน้มการฝึกเท่านั้น ไม่ใช้วินิจฉัย และเป็นเครื่องมือฝึกเสริมที่บ้านภายใต้คำแนะนำของนักแก้ไขการพูด ข้อมูลในหน้านี้ปรับล่าสุดเมื่อ 28 พ.ย. 2569 และยังไม่ได้คุยกับผู้ซื้อจริง ราคาและรายได้ทุกตัวจึงเป็นสมมติฐาน</p>
+    <p class="legend">
+      <span class="item"><span class="chip chip--fact">มีที่มา</span> ข้อมูลที่อ้างอิงได้</span>
+      <span class="item"><span class="chip chip--est">ประมาณ</span> คำนวณจากข้อมูลที่มี</span>
+      <span class="item"><span class="chip chip--hyp">สมมติฐาน</span> ต้องไปถามหรือทดสอบก่อนเชื่อ</span>
+      <span class="item"><span class="chip chip--unv">ยังไม่ยืนยัน</span> เห็นจากผลค้นหาหรือบทคัดย่อเท่านั้น</span>
+    </p>
+    <ul class="keypoints" aria-label="ข้อสรุปหลัก">
+      <li><b>ปัญหามีจริง</b><span>ทั้งประเทศมีนักแก้ไขการพูด 252 คน (2565) ราว 70% อยู่กรุงเทพฯ และภาคกลาง<span class="ref"><a href="#s1">1</a></span> เด็กต่างจังหวัดได้ฝึกกับผู้เชี่ยวชาญ 1 ครั้งทุก 1–3 เดือน ทั้งที่ควรได้ 1–2 ครั้งต่อสัปดาห์<span class="ref"><a href="#s2">2</a></span></span></li>
+      <li><b>ตลาดในไทยเล็ก</b><span>เด็กที่ต้องฝึกพูดราว 4,000–10,000 คน มูลค่าเพดานราว 8–35 ล้านบาทต่อปี และเล็กลงตามจำนวนเด็กเกิด <span class="chip chip--est">ประมาณ</span> ไทยจึงเป็นสนามพิสูจน์ ไม่ใช่ตลาดที่ทำเงิน</span></li>
+      <li><b>เริ่มด้วยนำร่องที่มีทุน</b><span>ศูนย์รักษา 1–2 แห่งให้ครอบครัวยืมชุดฟรี มูลนิธิหรือทุนออกเงิน และมหาวิทยาลัยทดสอบความแม่น ทุนขยายตลาดของ NIA จ่าย 100% สูงสุด 2 ล้านบาทเมื่อผู้ซื้อเป็นโรงพยาบาลรัฐ<span class="ref"><a href="#s3">3</a></span></span></li>
+      <li><b>จุดขายที่เชื่อได้</b><span>ทำให้นักแก้ไขการพูดเห็นว่าเด็กฝึกที่บ้านมากแค่ไหน ไม่ใช่วัดเสียงขึ้นจมูกได้แม่น ฮาร์ดแวร์ลอกง่าย สิ่งที่ลอกยากคือข้อมูลทดสอบด้วยคำภาษาไทยและความร่วมมือกับศูนย์รักษา</span></li>
+    </ul>
+  </header>
+
+  <section class="section" aria-labelledby="who">
+    <header>
+      <h2 id="who">ใครจะยอมจ่าย</h2>
+      <p class="lead">คนเล่น คนช่วย คนสั่งใช้ คนให้ยืม และคนจ่าย เป็นคนละคนกัน ศูนย์รักษาคือช่องทางที่ส่งชุดถึงเด็ก ส่วนเงินช่วงแรกควรมาจากมูลนิธิหรือทุน ครอบครัวใช้ฟรี</p>
+    </header>
+
+    <ol class="chain" aria-label="ผู้เกี่ยวข้องตั้งแต่คนใช้ถึงคนจ่าย">
+      <li class="node"><span class="role">เด็ก 3–12 ปี</span><span class="does">ผ่าตัดเพดานแล้วและอยู่ในแผนฝึกพูด เล่นเกมและลองพูดทุกวัน</span><span class="tag">ผู้ใช้</span></li>
+      <li class="arrow" aria-hidden="true">→</li>
+      <li class="node"><span class="role">พ่อแม่ ปู่ย่า หรือผู้ดูแล</span><span class="does">วางอุปกรณ์ ชวนเล่น และดูว่าวันนี้ฝึกกี่ครั้ง</span><span class="tag">ช่วยใช้</span></li>
+      <li class="arrow" aria-hidden="true">→</li>
+      <li class="node"><span class="role">นักแก้ไขการพูด</span><span class="does">เลือกคำเป้าหมาย สั่งใช้ และดูผลก่อนนัดถัดไป</span><span class="tag">สั่งใช้</span></li>
+      <li class="arrow" aria-hidden="true">→</li>
+      <li class="node"><span class="role">ศูนย์รักษา</span><span class="does">เก็บชุดไว้ให้ยืม สอนพ่อแม่ในวันนัด และรับคืน</span><span class="tag">ให้ยืม</span></li>
+      <li class="arrow" aria-hidden="true">→</li>
+      <li class="node node--payer"><span class="role">มูลนิธิหรือทุน</span><span class="does">ออกค่าชุดและการอบรมเป็นแพ็กเกจต่อศูนย์</span><span class="tag">ผู้จ่าย</span></li>
+    </ol>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>อันดับ</th><th>กลุ่ม</th><th>ทำไมถึงจ่ายหรือใช้</th><th>จ่ายค่าอะไร</th><th>โอกาสช่วงแรก</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="num">1</td>
+            <td><strong>มูลนิธิและ Smile Train</strong></td>
+            <td>กติกาทุนฝึกพูดของ Smile Train กำหนดให้ทุกครอบครัวมีสื่อฝึกที่บ้าน และตั้งงบอุปกรณ์ได้<span class="ref"><a href="#s4">4</a></span> ศูนย์ตะวันฉายเป็นคู่ร่วมมือของ Smile Train<span class="ref"><a href="#s5">5</a></span> ซึ่งใช้เงิน 97.5 ล้านดอลลาร์ในปีงบ 2025<span class="ref"><a href="#s6">6</a></span> และสนับสนุนการฝึกพูด 80,214 ครั้งในปี 2025<span class="ref"><a href="#s7">7</a></span></td>
+            <td>แพ็กเกจชุดพร้อมอบรม จ่ายครั้งเดียวต่อศูนย์ เพราะทุนจ่ายครั้งเดียวและห้ามใช้จ่ายเงินเดือน<span class="ref"><a href="#s4">4</a></span></td>
+            <td class="level"><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></span>สูง</td>
+          </tr>
+          <tr>
+            <td class="num">2</td>
+            <td><strong>ทุนนวัตกรรมของรัฐ</strong> เช่น NIA</td>
+            <td>ทุนขยายตลาดให้สูงสุด 2 ล้านบาท และจ่าย 100% เมื่อขยายไปหน่วยงานรัฐ เช่น โรงพยาบาลรัฐ (ประกาศ 2 ก.ค. 2026)<span class="ref"><a href="#s3">3</a></span></td>
+            <td>ทีมเล็กและนำร่องราวหนึ่งปี ต้องมีผลิตภัณฑ์พร้อมขายก่อน</td>
+            <td class="level"><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></span>สูง<small>ในช่วงนำร่อง</small></td>
+          </tr>
+          <tr>
+            <td class="num">3</td>
+            <td><strong>ศูนย์ดูแลปากแหว่งเพดานโหว่และคลินิกฝึกพูดในโรงพยาบาลรัฐ</strong></td>
+            <td>นักแก้ไขการพูดมีน้อย<span class="ref"><a href="#s1">1</a></span> และนัดห่าง<span class="ref"><a href="#s2">2</a></span> จึงอยากให้เด็กฝึกที่บ้านและเห็นข้อมูลก่อนนัด แต่ สปสช. จ่ายตามบริการที่บันทึกได้ในโรงพยาบาล (ข้อ 33.4)<span class="ref"><a href="#s8">8</a></span> การฝึกที่บ้านจึงไม่ได้เพิ่มรายได้ให้โรงพยาบาลโดยตรง</td>
+            <td>เป็นช่องทางและผู้ใช้หลัก แต่ซื้อเองได้ไม่มาก</td>
+            <td class="level"><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></span>กลาง</td>
+          </tr>
+          <tr>
+            <td class="num">4</td>
+            <td><strong>มหาวิทยาลัยและทีมวิจัย</strong></td>
+            <td>มีเครื่อง Nasometer และนักแก้ไขการพูด ช่วยทดสอบความแม่นได้ ทีมที่ทำแอป AAT-T<span class="ref"><a href="#s9">9</a></span> เป็นทั้งคู่แข่งตรงที่สุดและพันธมิตรที่ดีที่สุด</td>
+            <td>ร่วมทุนวิจัย หรือชุดหลายชุด</td>
+            <td class="level"><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></span>กลาง<small>ควรได้ก่อน เพื่อสร้างหลักฐาน</small></td>
+          </tr>
+          <tr>
+            <td class="num">5</td>
+            <td><strong>กองทุนสุขภาพท้องถิ่นและ รพ.สต.</strong></td>
+            <td>กองทุนระดับท้องถิ่นได้เงินสมทบจาก สปสช. สูงสุด 45 บาทต่อหัวสำหรับ อบต. และเทศบาล รวมราว 3,870 ล้านบาท<span class="ref"><a href="#s8">8</a></span> อาจซื้อชุดไว้เป็นจุดฝึกประจำตำบล <span class="chip chip--hyp">สมมติฐาน</span></td>
+            <td>ชุดไม่กี่ชุดต่อพื้นที่</td>
+            <td class="level"><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></span>กลาง<small>ถ้าคณะกรรมการกองทุนยอมรับ</small></td>
+          </tr>
+          <tr>
+            <td class="num">6</td>
+            <td><strong>คลินิกฝึกพูดเอกชน</strong></td>
+            <td>ขายการฝึกครั้งละ 800–1,900 บาท เช่น 800 บาทต่อ 30 นาที<span class="ref"><a href="#s10">10</a></span> ชุดราคาเท่าการฝึก 1–2 ครั้ง แต่เด็กปากแหว่งส่วนใหญ่ใช้บัตรทองในโรงพยาบาลรัฐ</td>
+            <td>ค่าระบบต่อคนไข้ เหมาะกับเด็กพูดไม่ชัดทั่วไปมากกว่า</td>
+            <td class="level"><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></span>กลาง</td>
+          </tr>
+          <tr>
+            <td class="num">7</td>
+            <td><strong>สปสช.</strong></td>
+            <td>จ่ายค่าฝึกพูดเด็กกลุ่มนี้อยู่แล้ว เฉพาะในเขตสุขภาพที่ 9 จ่ายค่าฝึกพูดและจัดฟันกว่า 37 ล้านบาทในปีงบ 2568<span class="ref"><a href="#s11">11</a></span> แต่ยังไม่พบช่องจ่ายค่าฝึกที่บ้านหรือค่าอุปกรณ์<span class="ref"><a href="#s8">8</a></span></td>
+            <td>ชดเชยเป็นบริการ ต้องมีหลักฐานผลลัพธ์ก่อน</td>
+            <td class="level"><span class="meter" aria-hidden="true"><i></i><i></i><i></i></span>ระยะยาว<small>2–3 ปี</small></td>
+          </tr>
+          <tr>
+            <td class="num">8</td>
+            <td><strong>พ่อแม่ที่จ่ายเอง</strong></td>
+            <td>รายได้ครอบครัวในงานวิจัยไทยราว 5,000–8,000 บาทต่อเดือน<span class="ref"><a href="#s12">12</a>,<a href="#s13">13</a></span> และ 40% ของครอบครัวที่เยี่ยมบ้านมีหนี้<span class="ref"><a href="#s14">14</a></span> ยังไม่พบงานไทยที่วัดความยินดีจ่าย</td>
+            <td>ถ้ามี ควรเป็นรุ่นสำหรับครอบครัวในเมืองที่ช่วยอุดหนุนชุดฟรี <span class="chip chip--hyp">สมมติฐาน</span></td>
+            <td class="level"><span class="meter" aria-hidden="true"><i class="on"></i><i></i><i></i></span>ต่ำ</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small-note">อันดับและโอกาสเป็นการประเมินจากข้อมูลที่ค้นได้ ต้องยืนยันด้วยการสัมภาษณ์ในหัวข้อ customer discovery ด้านล่าง</p>
+
+    <div class="callout">
+      <p class="big">ประโยคเดียวสำหรับสไลด์</p>
+      <p>ปากเก่งทำให้นักแก้ไขการพูดเห็นว่าเด็กปากแหว่งเพดานโหว่ฝึกพูดที่บ้านมากแค่ไหนระหว่างนัด โดยศูนย์รักษาให้ครอบครัวยืมชุดฟรี และมูลนิธิหรือทุนออกเงินเป็นแพ็กเกจต่อศูนย์ <span class="chip chip--hyp">ราคาเป็นสมมติฐาน</span></p>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="canvas">
+    <header>
+      <h2 id="canvas">Lean Canvas</h2>
+      <p class="lead">เลขในแต่ละกล่องคือลำดับที่ควรเติมตามวิธีของ Lean Canvas</p>
+    </header>
+
+    <div class="canvas">
+      <section class="box box--prob" aria-labelledby="b1">
+        <header><span class="n">1</span><h3 id="b1">ปัญหา <span class="en">Problem</span></h3></header>
+        <ul>
+          <li>ทั้งประเทศมีนักแก้ไขการพูด 252 คน (2565) ราว 70% อยู่กรุงเทพฯ และภาคกลาง<span class="ref"><a href="#s1">1</a></span> เด็กต่างจังหวัดได้ฝึกกับผู้เชี่ยวชาญ 1 ครั้งทุก 1–3 เดือน ทั้งที่ควรได้ 1–2 ครั้งต่อสัปดาห์<span class="ref"><a href="#s2">2</a></span></li>
+          <li>ไปแต่ละนัด ครอบครัวเสียราว 990–2,700 บาท รวมค่ารถ ที่พัก อาหาร และรายได้ที่หาย (ราคาปี 2553–2558)<span class="ref"><a href="#s15">15</a>,<a href="#s12">12</a></span> ขณะที่รายได้ครอบครัวราว 5,000–8,000 บาทต่อเดือน<span class="ref"><a href="#s12">12</a>,<a href="#s13">13</a></span></li>
+          <li>ที่บ้านถูกขอให้ฝึกสัปดาห์ละ 5 ครั้ง<span class="ref"><a href="#s2">2</a></span> แต่ไม่มีใครบอกว่าลองแล้วใช้ได้ไหม<span class="ref"><a href="#s16">16</a></span> พ่อแม่ให้คะแนนความต้องการ "วิธีฝึกพูดที่บ้าน" 4.89 จาก 5<span class="ref"><a href="#s17">17</a></span></li>
+          <li>เครื่องวัดเสียงขึ้นจมูกอย่าง Nasometer อยู่ในคลินิกและราคาสูง<span class="ref"><a href="#s18">18</a>,<a href="#s19">19</a></span></li>
+        </ul>
+        <p class="sub">ทางเลือกที่ใช้อยู่: สมุดจดการฝึก ผู้ช่วยฝึกพูดในชุมชนและค่ายฝึกพูด (ราว 13,623 บาทต่อเด็ก)<span class="ref"><a href="#s20">20</a>,<a href="#s15">15</a></span> แอป AAT-T<span class="ref"><a href="#s9">9</a></span> และแอปฝึกพูดทั่วไป</p>
+      </section>
+
+      <section class="box box--seg" aria-labelledby="b2">
+        <header><span class="n">2</span><h3 id="b2">กลุ่มลูกค้า <span class="en">Customer Segments</span></h3></header>
+        <ul>
+          <li><b>ผู้ใช้</b> เด็ก 3–12 ปีหลังผ่าตัดเพดานที่อยู่ในแผนฝึกพูด และพ่อแม่หรือปู่ย่าที่ช่วยฝึก</li>
+          <li><b>ช่องทาง</b> ศูนย์ดูแลปากแหว่งเพดานโหว่และคลินิกฝึกพูดในโรงพยาบาลรัฐ</li>
+          <li><b>ผู้จ่าย</b> มูลนิธิและทุนนวัตกรรมก่อน แล้วจึงเป็น สปสช. หรือกองทุนท้องถิ่น</li>
+        </ul>
+        <p class="sub">Early adopters: ศูนย์ในมหาวิทยาลัยที่มี Nasometer และโรงพยาบาลศูนย์ที่ผู้ป่วยมากแต่นักแก้ไขการพูดตึงมือ เช่น ศูนย์ของโรงพยาบาลมหาราชนครราชสีมาที่ดูแลผู้ป่วย 1,552 คน<span class="ref"><a href="#s11">11</a></span></p>
+      </section>
+
+      <section class="box box--uvp" aria-labelledby="b3">
+        <header><span class="n">3</span><h3 id="b3">คุณค่าที่ต่าง <span class="en">Unique Value Proposition</span></h3></header>
+        <p class="uvp-line">นักแก้ไขการพูดเห็นว่าระหว่างนัดเด็กฝึกที่บ้านไปมากแค่ไหน และเด็กอยากฝึกเพราะเหมือนเล่นเกม</p>
+        <p>เกมนับเฉพาะการลองพูดที่สัญญาณใช้ได้ ไม่ให้รางวัลกับการตะโกน และไม่มีเกณฑ์ว่ายิ่งเสียงจมูกต่ำยิ่งชนะ "การลองพูดที่ใช้ได้" ไม่ได้แปลว่าพูดถูก และปากเก่งไม่ได้ขายว่าวัดเสียงขึ้นจมูกได้แม่น</p>
+        <p class="sub">แนวคิดสั้น ๆ: การบ้านฝึกพูดที่เด็กอยากเล่น และนักแก้ไขการพูดมองเห็น</p>
+      </section>
+
+      <section class="box box--sol" aria-labelledby="b4">
+        <header><span class="n">4</span><h3 id="b4">ทางแก้ <span class="en">Solution</span></h3></header>
+        <ul>
+          <li>เกมภาษาไทย 8 แบบบนเว็บ ไม่ต้องติดตั้ง ใช้บนมือถือได้ ฉากขยับเมื่อจับการลองพูดที่ใช้ได้</li>
+          <li>ชุดบอร์ด ESP32 กับไมค์ INMP441 สองตัว แยกเสียงจมูกกับปาก</li>
+          <li>นักแก้ไขการพูดตั้งชุดคำ หน้าสรุปแยกจำนวนครั้งที่ลอง คุณภาพสัญญาณ และผลตามเป้าที่ผู้เชี่ยวชาญตั้ง</li>
+          <li>ใช้รหัสเด็ก ไม่เก็บชื่อ และไม่เก็บเสียง</li>
+        </ul>
+      </section>
+
+      <section class="box box--ch" aria-labelledby="b5">
+        <header><span class="n">5</span><h3 id="b5">ช่องทาง <span class="en">Channels</span></h3></header>
+        <ul>
+          <li>ให้ยืมชุดผ่านนักแก้ไขการพูดในวันนัด ตามแนวทางระดับชาติที่ให้พ่อแม่เป็นผู้ฝึก<span class="ref"><a href="#s21">21</a></span></li>
+          <li>แพ็กเกจของมูลนิธิที่ทำงานกับศูนย์อยู่แล้ว</li>
+          <li>จุดฝึกประจำตำบลที่ รพ.สต. กับ อสม. หรือผู้ช่วยฝึกพูด ซึ่ง อสม. อยากได้การอบรม<span class="ref"><a href="#s14">14</a></span> <span class="chip chip--hyp">สมมติฐาน</span></li>
+          <li>งานประชุมด้านปากแหว่งเพดานโหว่ และหลักสูตรการแก้ไขการพูดในมหาวิทยาลัย</li>
+        </ul>
+      </section>
+
+      <section class="box box--rev" aria-labelledby="b6">
+        <header><span class="n">6</span><h3 id="b6">รายได้ <span class="en">Revenue Streams</span></h3><span class="chip chip--hyp">สมมติฐาน</span></header>
+        <ul>
+          <li>แพ็กเกจชุดพร้อมอบรม จ่ายครั้งเดียวต่อศูนย์ ให้ตรงกติกาทุนของ Smile Train<span class="ref"><a href="#s4">4</a></span></li>
+          <li>ค่าระบบรายปีคิดต่อศูนย์ ไม่ใช่ต่อชุด เพราะคลังให้ยืมใช้ชุดซ้ำ</li>
+          <li>ทุน NIA ในช่วงนำร่อง<span class="ref"><a href="#s3">3</a></span> และทุนวิจัยสำหรับทดสอบความแม่น</li>
+          <li>ระยะยาว: รุ่นสำหรับคลินิกเอกชนและเด็กพูดไม่ชัดทั่วไป</li>
+        </ul>
+        <p class="sub">ราคาตั้งต้นไว้ถามผู้ซื้อ: ชุดละ 1,500–2,500 บาท และค่าระบบ 1,000 บาทต่อเด็กต่อปี ถ้าเป็นคลังให้ยืม ค่าระบบต้องสูงกว่านี้</p>
+      </section>
+
+      <section class="box box--cost" aria-labelledby="b7">
+        <header><span class="n">7</span><h3 id="b7">ต้นทุน <span class="en">Cost Structure</span></h3></header>
+        <ul>
+          <li>ชิ้นส่วนต่อชุดราว 475–575 บาทจากร้านในไทย เช่น บอร์ด ESP32 170 บาท<span class="ref"><a href="#s22">22</a></span> และไมค์ INMP441 ตัวละ 45 บาท<span class="ref"><a href="#s23">23</a></span> ประกอบ ทดสอบ และส่งแล้วราว 780–1,040 บาท <span class="chip chip--est">ประมาณ</span></li>
+          <li>ทีมเล็ก เงินเดือนราว 1.3–2 ล้านบาทต่อปี จากข้อมูลเงินเดือนนักพัฒนา<span class="ref"><a href="#s24">24</a></span> <span class="chip chip--est">ประมาณ</span></li>
+          <li>ดูแล เปลี่ยน และทำความสะอาดชุด ราว 200–300 บาทต่อเด็กต่อปี <span class="chip chip--hyp">สมมติฐาน</span></li>
+          <li>ทดสอบเทียบเครื่องอ้างอิง เวลาของนักแก้ไขการพูด และการขอรับรองจริยธรรม</li>
+          <li>การจัดประเภทเครื่องมือแพทย์กับ อย. และหน้าที่ตาม PDPA</li>
+        </ul>
+      </section>
+
+      <section class="box box--met" aria-labelledby="b8">
+        <header><span class="n">8</span><h3 id="b8">ตัวชี้วัด <span class="en">Key Metrics</span></h3></header>
+        <ul>
+          <li>การลองพูดที่ใช้ได้ต่อเด็กต่อสัปดาห์</li>
+          <li>วันที่ฝึกต่อสัปดาห์ และสัดส่วนเด็กที่ยังฝึกในสัปดาห์ที่ 4</li>
+          <li>นาทีที่นักแก้ไขการพูดใช้ต่อเด็ก</li>
+          <li>ความตรงของการนับเทียบกับการตัดสินของนักแก้ไขการพูด</li>
+          <li>ระยะยาว: ผลประเมินการพูดโดยนักแก้ไขการพูดที่ไม่รู้ว่าเป็นช่วงก่อนหรือหลัง</li>
+        </ul>
+      </section>
+
+      <section class="box box--adv" aria-labelledby="b9">
+        <header><span class="n">9</span><h3 id="b9">ข้อได้เปรียบ <span class="en">Unfair Advantage</span></h3></header>
+        <p>ตอนนี้ยังไม่มี ฮาร์ดแวร์ลอกง่าย มีเครื่องวัดราคาถูกแบบโอเพนซอร์สแล้ว<span class="ref"><a href="#s25">25</a></span> และมีผลิตภัณฑ์ไมค์สองตัวกับเกมในต่างประเทศ<span class="ref"><a href="#s26">26</a></span></p>
+        <p class="sub">สิ่งที่ต้องสร้าง: ผลทดสอบเทียบ Nasometer ด้วยคำภาษาไทย ความร่วมมือกับศูนย์รักษา ชุดคำที่นักแก้ไขการพูดรับรอง และข้อมูลการฝึกจริง</p>
+      </section>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="money">
+    <header>
+      <h2 id="money">คุ้มทุนไหม</h2>
+      <p class="lead">ฮาร์ดแวร์ราคาหลักร้อย แต่ทีมงานราคาหลักล้าน ตารางนี้เทียบสองแบบ ตัวเลขทุกช่องคำนวณจากราคาที่ยังเป็นสมมติฐาน</p>
+    </header>
+    <div class="table-wrap">
+      <table class="figures">
+        <thead><tr><th></th><th>แบบ A: หนึ่งชุดต่อเด็กหนึ่งคน</th><th>แบบ B: คลังให้ยืม ชุดหนึ่งใช้ 2 คนต่อปี นาน 3 ปี</th></tr></thead>
+        <tbody>
+          <tr><td>รายได้ต่อเด็กต่อปี <span class="chip chip--hyp">สมมติฐาน</span></td><td>2,500–3,500 บาท</td><td>1,250–1,417 บาท</td></tr>
+          <tr><td>ต้นทุนผันแปรต่อเด็กต่อปี <span class="chip chip--est">ประมาณ</span></td><td>980–1,340 บาท</td><td>330–473 บาท</td></tr>
+          <tr><td>กำไรส่วนเกินต่อเด็ก <span class="chip chip--est">ประมาณ</span></td><td>1,160–2,520 บาท</td><td>777–1,087 บาท</td></tr>
+          <tr><td>ต้นทุนคงที่ทีมเล็ก <span class="chip chip--est">ประมาณ</span></td><td>1.52–1.82 ล้านบาทต่อปี</td><td>1.52–1.82 ล้านบาทต่อปี</td></tr>
+          <tr class="key"><td>เด็กที่ต้องมีต่อปีจึงคุ้มทุน</td><td>ราว 600–1,570 คน</td><td>ราว 1,400–2,340 คน</td></tr>
+          <tr><td>เทียบเด็กไทยที่ต้องฝึกพูด 4,000–10,000 คน</td><td>6–39%</td><td>14–59%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small-note">แบบคลังให้ยืมดีต่อโรงพยาบาล แต่ทำให้รายได้จากชุดหายไป ถ้าเลือกแบบนี้ ค่าระบบต้องคิดต่อศูนย์และสูงกว่า 1,000 บาทต่อเด็ก ตัวเลขนี้แทนตัวเลขเดิมที่ว่าต้องมีเด็ก 300 คน ซึ่งตั้งค่าใช้จ่ายคงที่ไว้ต่ำเกินกว่าจะจ้างทีมได้</p>
+    <div class="verdict">
+      <div>
+        <h3>ระดับนำร่อง</h3>
+        <p>1–2 ศูนย์ เด็ก 50–100 คน รายได้ 125,000–350,000 บาทต่อปี ไม่พอเลี้ยงทีม แต่คุ้มในฐานะการซื้อคำตอบ ใช้เงินราว 1.5–2 ล้านบาทใน 12–18 เดือน ซึ่งทุน NIA ครอบคลุมได้<span class="ref"><a href="#s3">3</a></span> <span class="chip chip--hyp">สมมติฐาน</span></p>
+      </div>
+      <div>
+        <h3>ระดับประเทศ</h3>
+        <p>ถ้าครอบคลุมครึ่งหนึ่งของเด็กที่ต้องฝึก (2,000–5,000 คน) กำไรส่วนเกินราว 1.6–12.6 ล้านบาทต่อปี เลี้ยงทีม 2–4 คนได้ แต่โตเป็นธุรกิจใหญ่ไม่ได้ จึงเหมาะเป็นกิจการเพื่อสังคมหรือหน่วยงานในมหาวิทยาลัย <span class="chip chip--est">ประมาณ</span></p>
+      </div>
+      <div>
+        <h3>ถ้าจะใหญ่กว่านั้น</h3>
+        <p>ต้องได้ปริมาณจากภูมิภาค เริ่มที่ลาว หรือจากเด็กพูดไม่ชัดทั่วไป ซึ่งเป็นอีกตลาดที่ต้องพิสูจน์ใหม่ และต้องมีผู้จ่ายเชิงสถาบัน เช่น สปสช. หรือ Smile Train</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="risk">
+    <header>
+      <h2 id="risk">สมมติฐานที่เสี่ยงที่สุด <span class="en">Riskiest assumptions</span></h2>
+      <p class="lead">เรียงตามผลกระทบถ้าผิดและความไม่รู้ ข้อบนสุดควรทดสอบก่อน</p>
+    </header>
+    <ol class="risks">
+      <li class="risk">
+        <h3>มูลนิธิ ทุน หรือศูนย์รักษามีงบและยอมจ่าย</h3>
+        <dl>
+          <div><dt>ถ้าผิด</dt><dd>ไม่มีรายได้ เพราะครอบครัวส่วนใหญ่ไม่น่าจะจ่ายเอง</dd></div>
+          <div><dt>ทดสอบที่ถูกที่สุด</dt><dd>คุยกับศูนย์ 3–5 แห่งและมูลนิธิ 2 แห่ง ขอจดหมายแสดงความสนใจ (LOI) สำหรับนำร่อง 20 ชุด และโทรถาม สปสช. ที่ 1330 เรื่องอัตราค่าฝึกพูดตามข้อ 33.4</dd></div>
+          <div><dt>ผ่านเมื่อ</dt><dd>ได้ LOI หรือเห็นงบที่ใช้ได้จริงอย่างน้อย 1 แห่ง</dd></div>
+        </dl>
+        <p class="evidence">หลักฐานตอนนี้: ทุนฝึกพูดของ Smile Train จ่ายครั้งเดียวและห้ามใช้จ่ายเงินเดือน<span class="ref"><a href="#s4">4</a></span> และยังไม่พบช่องที่ สปสช. จ่ายค่าฝึกที่บ้านหรือค่าอุปกรณ์<span class="ref"><a href="#s8">8</a></span> อัตรา 150 บาทต่อครั้งที่เห็นในผลค้นหา <span class="chip chip--unv">ยังไม่ยืนยัน</span></p>
+      </li>
+      <li class="risk">
+        <h3>นักแก้ไขการพูดยอมสั่งใช้ และเสียเวลาน้อยกว่าที่ประหยัดได้</h3>
+        <dl>
+          <div><dt>ถ้าผิด</dt><dd>ไปไม่ถึงเด็ก เพราะช่องทางหลักคือนักแก้ไขการพูด</dd></div>
+          <div><dt>ทดสอบที่ถูกที่สุด</dt><dd>สัมภาษณ์ 10 คน แล้วให้ 3 คนตั้งแผนให้เด็กจริง 2 สัปดาห์ จับเวลาการตั้งแผน การสอนพ่อแม่ และการรับคืนชุด</dd></div>
+          <div><dt>ผ่านเมื่อ</dt><dd>6 ใน 10 คนบอกว่าจะให้คนไข้ใช้ และนาทีที่ใช้ต่อเด็กน้อยกว่าที่ประหยัดได้</dd></div>
+        </dl>
+      </li>
+      <li class="risk">
+        <h3>เด็กยังเล่นหลังหายตื่นเต้น และพ่อแม่หรือปู่ย่าตั้งอุปกรณ์เองได้</h3>
+        <dl>
+          <div><dt>ถ้าผิด</dt><dd>ฝึกไม่ต่อเนื่อง และข้อมูลที่ส่งให้นักแก้ไขการพูดไม่มีความหมาย</dd></div>
+          <div><dt>ทดสอบที่ถูกที่สุด</dt><dd>นำร่องที่บ้าน 10–20 ครอบครัว 4 สัปดาห์ ภายใต้นักแก้ไขการพูด และได้รับความยินยอมก่อน</dd></div>
+          <div><dt>ผ่านเมื่อ</dt><dd>สัปดาห์ที่ 4 ยังฝึกอย่างน้อย 3 วันต่อสัปดาห์ และตั้งเครื่องเองได้ใน 10 นาที</dd></div>
+        </dl>
+        <p class="evidence">ทำไมสำคัญ: งานทดลองในเด็กที่มีปัญหาออกเสียง 54 คนพบว่าฝึก 3 ครั้งต่อสัปดาห์ได้ผลดีกว่าสัปดาห์ละครั้ง แม้เวลารวมเท่ากัน<span class="ref"><a href="#s27">27</a></span></p>
+      </li>
+      <li class="risk">
+        <h3>ชุดไมค์ราคาถูกอ่านค่าได้สม่ำเสมอพอใช้ฝึก</h3>
+        <dl>
+          <div><dt>ถ้าผิด</dt><dd>เหลือแค่เกม ซึ่งมีคู่แข่งมาก</dd></div>
+          <div><dt>ทดสอบที่ถูกที่สุด</dt><dd>วัดเทียบ Nasometer ที่ศูนย์ด้วยคำภาษาไทย และเทียบการนับการลองพูดกับการตัดสินของนักแก้ไขการพูด</dd></div>
+          <div><dt>ผ่านเมื่อ</dt><dd>ความต่างอยู่ในช่วงที่นักแก้ไขการพูดกำหนดไว้ก่อนวัด</dd></div>
+        </dl>
+        <p class="evidence">หลักฐานตอนนี้: งานปี 2026 ที่สร้างเครื่องวัดราคาถูกแบบโอเพนซอร์สพบว่าแยกเสียงจมูกกับปากได้น้อยกว่าเครื่องอ้างอิง<span class="ref"><a href="#s25">25</a></span> ข้อนี้จึงเสี่ยงจริง</p>
+      </li>
+      <li class="risk">
+        <h3>ขายเป็นเครื่องมือฝึกได้โดยไม่ต้องขึ้นทะเบียนแบบเครื่องมือวินิจฉัย</h3>
+        <dl>
+          <div><dt>ถ้าผิด</dt><dd>ต้องใช้เวลาและเงินขึ้นทะเบียนก่อนขาย</dd></div>
+          <div><dt>ทดสอบที่ถูกที่สุด</dt><dd>ถาม อย. เรื่องการจัดประเภท โดยแนบข้อความที่ไม่อ้างการวินิจฉัยหรือการรักษา</dd></div>
+          <div><dt>ผ่านเมื่อ</dt><dd>ได้คำตอบเป็นลายลักษณ์อักษร</dd></div>
+        </dl>
+        <p class="evidence">ถ้านับเป็นเครื่องมือแพทย์ ตั้งแต่ 20 มิ.ย. 2026 เครื่องที่ใช้ที่บ้านต้องมีฉลากและคู่มือภาษาไทย<span class="ref"><a href="#s28">28</a></span> และข้อมูลสุขภาพของเด็กอายุต่ำกว่า 10 ปีต้องได้ความยินยอมจากผู้ปกครองตาม PDPA<span class="ref"><a href="#s29">29</a></span></p>
+      </li>
+      <li class="risk">
+        <h3>ฝึกมากขึ้นแล้วเสียงพูดดีขึ้นจริง</h3>
+        <dl>
+          <div><dt>ถ้าผิด</dt><dd>ขายต่อในระยะยาวได้ยาก และเข้าระบบจ่ายของรัฐไม่ได้</dd></div>
+          <div><dt>ทดสอบที่ถูกที่สุด</dt><dd>การศึกษาที่มีกลุ่มเปรียบเทียบ ให้นักแก้ไขการพูดประเมินเสียงโดยไม่รู้ว่าเป็นกลุ่มไหน</dd></div>
+          <div><dt>ผ่านเมื่อ</dt><dd>ต้องรอผล และไม่อ้างผลการรักษาในการนำเสนอจนกว่าจะมีผล</dd></div>
+        </dl>
+        <p class="evidence">หลักฐานใกล้เคียง: งานทดลอง 44 คนพบว่าพ่อแม่ที่ฝึกภายใต้นักแก้ไขการพูดได้ผลไม่ต่างจากการฝึกปกติ<span class="ref"><a href="#s30">30</a></span> แต่ยังไม่มีหลักฐานของปากเก่งเอง</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="section" aria-labelledby="disc">
+    <header>
+      <h2 id="disc">Customer discovery</h2>
+    </header>
+    <div class="disc">
+
+      <div class="part">
+        <h3>ความต้องการที่ยังไม่มีใครตอบ <span class="en">Unmet need</span></h3>
+        <ul class="facts">
+          <li>ช่องว่างระหว่างนัด เด็กต่างจังหวัดเจอนักแก้ไขการพูด 1 ครั้งทุก 1–3 เดือน<span class="ref"><a href="#s2">2</a></span> แม้คลินิกฝึกพูดทางไกลของโรงพยาบาลรามาธิบดี ผู้ป่วยส่วนใหญ่ก็ได้เดือนละครั้ง (40.46% จาก 524 คน)<span class="ref"><a href="#s31">31</a></span> <span class="chip chip--fact">มีที่มา</span></li>
+          <li>หนึ่งนัดกินราว 12–20% ของรายได้ทั้งเดือนของครอบครัว<span class="ref"><a href="#s12">12</a></span> <span class="chip chip--est">ประมาณ</span></li>
+          <li>ที่บ้านไม่มีใครบอกว่าลองแล้วใช้ได้ไหม<span class="ref"><a href="#s16">16</a></span> และวิธีฝึกพูดที่บ้านคือความต้องการอันดับต้นของพ่อแม่<span class="ref"><a href="#s17">17</a></span> <span class="chip chip--fact">มีที่มา</span></li>
+          <li>ข้อมูลการฝึกระหว่างนัดไม่ถึงมือนักแก้ไขการพูด <span class="chip chip--hyp">สมมติฐาน</span></li>
+        </ul>
+      </div>
+
+      <div class="part">
+        <h3>ขนาดตลาด <span class="en">Market size</span></h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ข้อมูล</th><th>ตัวเลข</th><th>ประเภท</th></tr></thead>
+            <tbody>
+              <tr><td>เด็กเกิดในไทยปี 2568</td><td>416,574 คน<span class="ref"><a href="#s32">32</a></span> ลดจาก 462,240 คนในปี 2567<span class="ref"><a href="#s33">33</a></span> ราว 9.9%</td><td><span class="chip chip--fact">มีที่มา</span></td></tr>
+              <tr><td>อุบัติการณ์ปากแหว่งเพดานโหว่ในไทย</td><td>2.14 ต่อ 1,000 จากข้อมูลทะเบียนปี 2555–2558<span class="ref"><a href="#s34">34</a></span> และ 1.51 ต่อ 1,000 จากการศึกษาหลายจังหวัด<span class="ref"><a href="#s35">35</a></span></td><td><span class="chip chip--fact">มีที่มา</span></td></tr>
+              <tr><td>เด็กเพดานโหว่ที่ต้องฝึกพูด</td><td>50–75%<span class="ref"><a href="#s7">7</a></span></td><td><span class="chip chip--fact">มีที่มา</span></td></tr>
+              <tr><td>เด็กที่ใช้บริการฝึกพูดผ่าน สปสช.</td><td>6,185 คนสะสมในปีงบ 2555–2562 หรือราว 770 คนต่อปี<span class="ref"><a href="#s36">36</a></span> และเขตสุขภาพที่ 9 เขตเดียวกว่า 1,000 คนในปีงบ 2568<span class="ref"><a href="#s11">11</a></span></td><td><span class="chip chip--fact">มีที่มา</span></td></tr>
+              <tr><td>รายใหม่ต่อปี</td><td>416,574 × 1.51–2.14 ÷ 1,000 ≈ 630–890 คน ต้องฝึกพูดราว 300–670 คน</td><td><span class="chip chip--est">ประมาณ</span></td></tr>
+              <tr><td>เด็กวัย 3–12 ปีที่ต้องฝึกพูด</td><td>10 รุ่นอายุ × 1,000–1,500 คน × 50–75% ≈ 4,000–10,000 คน</td><td><span class="chip chip--est">ประมาณ</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small-note">ตัวเลข "กว่า 700 คนต่อปีในภาคอีสาน"<span class="ref"><a href="#s37">37</a></span> ที่หน้านี้เคยใช้ เข้ากันไม่ได้กับการประมาณระดับประเทศ จึงเลิกใช้จนกว่าจะถามมูลนิธิว่านับแบบไหน</p>
+        <div class="sizes">
+          <div class="size">
+            <span class="label">TAM ตลาดทั้งหมดในไทย</span>
+            <span class="value">4,000–10,000 คน</span>
+            <span class="how">ราว 8–35 ล้านบาทต่อปี ที่ราคา 2,000–3,500 บาทต่อเด็กต่อปี</span>
+            <span><span class="chip chip--est">ประมาณ</span></span>
+          </div>
+          <div class="size">
+            <span class="label">SAM ตลาดที่ไปถึงได้</span>
+            <span class="value">1,000–3,000 คน</span>
+            <span class="how">เด็กในความดูแลของศูนย์ที่มีนักแก้ไขการพูด ราว 1.25–10.5 ล้านบาทต่อปี</span>
+            <span><span class="chip chip--hyp">สมมติฐาน</span></span>
+          </div>
+          <div class="size">
+            <span class="label">SOM ปีแรก</span>
+            <span class="value">50–100 คน</span>
+            <span class="how">นำร่อง 1–2 ศูนย์ รายได้ 125,000–350,000 บาท ส่วนใหญ่น่าจะมาจากทุน</span>
+            <span><span class="chip chip--hyp">สมมติฐาน</span></span>
+          </div>
+        </div>
+        <p class="lead">ไทยเป็นสนามพิสูจน์ ไม่ใช่ตลาดที่ทำเงิน ตลาดเด็กปากแหว่งในไทยมีเพดานหลักสิบล้านบาทต่อปี และเล็กลงทุกปีตามจำนวนเด็กเกิด ทางขยายมีดังนี้</p>
+        <ul class="facts">
+          <li><b>เด็กพูดไม่ชัดทั่วไป</b> งานในออสเตรเลียพบราว 3.4% ของเด็กอายุ 4 ปี<span class="ref"><a href="#s38">38</a></span> ถ้าใช้กับเด็กไทยวัย 3–5 ปีราว 1.5 ล้านคน จะได้ราว 51,000 คน ใช้โหมดเกมได้โดยไม่ต้องมีไมค์จมูก แต่เป็นอีกผลิตภัณฑ์ที่มีคู่แข่งมาก <span class="chip chip--est">ประมาณ</span></li>
+          <li><b>อาเซียน</b> เด็กเกิดราว 10.1 ล้านคนต่อปี<span class="ref"><a href="#s39">39</a></span> จึงมีรายใหม่ที่มีภาวะนี้ราว 10,000–20,000 คนต่อปี <span class="chip chip--est">ประมาณ</span> ลาวไม่มีนักแก้ไขการพูด ทีมไทยเคยอบรมพยาบาลลาวเป็นผู้ช่วยฝึกพูด และภาษาลาวกับอีสานใช้เสียงร่วมกันมาก<span class="ref"><a href="#s40">40</a></span> กัมพูชามีนักแก้ไขการพูดไม่ถึง 12 คน<span class="ref"><a href="#s41">41</a></span> <span class="chip chip--unv">ยังไม่ยืนยัน</span> และตำแหน่งนักแก้ไขการพูดในโรงพยาบาลรัฐของฟิลิปปินส์ว่าง 79%<span class="ref"><a href="#s42">42</a></span></li>
+          <li><b>ทั้งโลก</b> เด็กเกิดพร้อมปากแหว่งราว 1 ใน 700<span class="ref"><a href="#s43">43</a></span> หรือรายใหม่ราว 60,000–190,000 คนต่อปี ผู้จ่ายหลักคือองค์กรการกุศล <span class="chip chip--est">ประมาณ</span></li>
+        </ul>
+      </div>
+
+      <div class="part">
+        <h3>คู่แข่งและทางเลือก <span class="en">Competition</span></h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ตัวเลือก</th><th>ทำอะไรได้</th><th>ช่องว่างที่ปากเก่งเติม</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Nasometer II</strong> ของ PENTAX Medical<span class="ref"><a href="#s18">18</a></span> และเครื่องวัดในคลินิกอื่น</td><td>วัด nasalance มาตรฐาน ขายตามใบเสนอราคา รายการขายในอินเดียตั้งไว้ราว 1 ล้านรูปี<span class="ref"><a href="#s19">19</a></span></td><td>อยู่ในคลินิก ไม่ได้ทำให้เด็กฝึกเองที่บ้าน</td></tr>
+              <tr><td><strong>icSpeech</strong><span class="ref"><a href="#s26">26</a></span></td><td>ไมค์สองตัวกับแผ่นกั้น มีเกม ใช้เยี่ยมบ้านและฝึกทางไกล และระบุว่าไม่ใช่เครื่องมือแพทย์</td><td>คล้ายปากเก่งที่สุด แต่ไม่ใช่ภาษาไทย</td></tr>
+              <tr><td><strong>See-Scape</strong><span class="ref"><a href="#s44">44</a></span></td><td>ตัวบอกลมออกจมูก ราว 138–296 ดอลลาร์ ไม่บันทึกข้อมูล</td><td>ไม่มีข้อมูลให้นักแก้ไขการพูด</td></tr>
+              <tr><td><strong>AAT-T</strong> แอปฝึกออกเสียงภาษาไทยสำหรับเด็กปากแหว่ง<span class="ref"><a href="#s9">9</a></span></td><td>ครอบคลุมพยัญชนะไทย 27 เสียง ผู้ใหญ่ให้คะแนนเองว่าถูกหรือผิด ไม่มีเซนเซอร์และไม่มีเกม</td><td>คู่แข่งตรงที่สุดและพันธมิตรที่ดีที่สุด ควรคุยก่อนเริ่มนำร่อง</td></tr>
+              <tr><td><strong>แอปฝึกพูดของ Smile Train</strong><span class="ref"><a href="#s45">45</a></span></td><td>ฟรี มีภาษาอังกฤษ สเปน และฟิลิปีโน</td><td>ยังไม่มีภาษาไทย ไม่วัดเสียงจมูก และไม่มีหน้าสรุปให้นักแก้ไขการพูด</td></tr>
+              <tr><td><strong>Thai Cleft Care</strong> ของ ม.นเรศวร<span class="ref"><a href="#s46">46</a></span></td><td>บันทึกข้อมูลและเตือนนัด</td><td>ไม่ได้ใช้ฝึกพูด อาจเชื่อมต่อกันได้</td></tr>
+              <tr><td><strong>แอปฝึกพูดทั่วไป</strong> เช่น Speech Doki ราคา 529 บาทต่อเดือน<span class="ref"><a href="#s47">47</a></span> และ Speech Tutor ราคา 999 บาท<span class="ref"><a href="#s48">48</a></span></td><td>ฝึกออกเสียงทั่วไป</td><td>ไม่เฉพาะคำไทยและภาวะปากแหว่ง</td></tr>
+              <tr><td><strong>การฝึกพบตัวและทางไกล</strong></td><td>รัฐ 300 บาทต่อครั้ง<span class="ref"><a href="#s49">49</a></span> เอกชน 800 บาทต่อ 30 นาทีขึ้นไป<span class="ref"><a href="#s10">10</a></span> และคลินิกทางไกลในโรงพยาบาลมหาวิทยาลัย<span class="ref"><a href="#s31">31</a></span></td><td>เป็นมาตรฐานการดูแล แต่นัดห่าง ปากเก่งเสริมช่วงระหว่างนัด</td></tr>
+              <tr><td><strong>วิธีเดิมในชุมชน</strong> ผู้ช่วยฝึกพูดและค่ายฝึกพูด<span class="ref"><a href="#s20">20</a>,<a href="#s15">15</a></span></td><td>ได้ผลในงานวิจัยไทย</td><td>ต้องใช้คนมากและจัดได้เป็นช่วง</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="part">
+        <h3>กลุ่มที่ยังเข้าไม่ถึงบริการ <span class="en">Underserved</span></h3>
+        <ul class="facts">
+          <li>เด็กต่างจังหวัด โดยเฉพาะภาคอีสาน เพราะนักแก้ไขการพูดราว 70% อยู่กรุงเทพฯ และภาคกลาง<span class="ref"><a href="#s1">1</a></span> <span class="chip chip--fact">มีที่มา</span></li>
+          <li>ครอบครัวรายได้น้อยที่มีหนี้ และเด็กที่ปู่ย่าตายายเลี้ยง ซึ่งเป็น 25% ของเด็กในงานเยี่ยมบ้านที่ขอนแก่น<span class="ref"><a href="#s14">14</a></span> <span class="chip chip--fact">มีที่มา</span></li>
+          <li>เด็กในลาวที่ไม่มีนักแก้ไขการพูด<span class="ref"><a href="#s40">40</a></span> และประเทศเพื่อนบ้านที่ขาดแคลนหนัก<span class="ref"><a href="#s42">42</a></span> <span class="chip chip--fact">มีที่มา</span></li>
+          <li>ช่วงระหว่างนัดและหลังค่ายฝึกพูด ที่ไม่มีผู้เชี่ยวชาญดูอยู่</li>
+        </ul>
+      </div>
+
+      <div class="part">
+        <h3>ข้อกังวลที่ต้องออกแบบรับ</h3>
+        <p class="lead">มาจากการจำลองมุมมองพ่อแม่ นักแก้ไขการพูด และผู้จ่าย โดยอิงข้อมูลวิจัย ไม่ใช่การสัมภาษณ์คนจริง <span class="chip chip--hyp">สมมติฐาน</span></p>
+        <ul class="facts">
+          <li>ยืมฟรี และชุดพังไม่ต้องจ่าย ไม่มีเงินมัดจำ</li>
+          <li>หน้าสรุปต้องไม่กลายเป็นเครื่องตัดสินพ่อแม่ ไม่อย่างนั้นพ่อแม่อาจเลิกใช้หรือให้ลูกตะโกนเพื่อให้ตัวเลขขึ้น</li>
+          <li>ใช้ได้บนมือถือเครื่องเดียวที่ใช้ร่วมกันทั้งบ้าน ปู่ย่าใช้แทนได้ และใช้ได้เมื่อเน็ตไม่ดี</li>
+          <li>นักแก้ไขการพูดใช้เวลาตั้งแผน สอน และรับคืนชุด น้อยกว่าเวลาที่ประหยัดได้</li>
+        </ul>
+      </div>
+
+      <div class="part">
+        <h3>สำรวจใคร ถามอะไร</h3>
+        <p class="lead">ถามเรื่องที่เกิดขึ้นจริงแล้ว ไม่ถามว่า “ถ้ามีจะซื้อไหม” เพราะคนมักตอบว่าซื้อเพื่อเกรงใจ</p>
+        <div class="groups">
+          <div class="group">
+            <span class="who">นักแก้ไขการพูด</span>
+            <span class="count">10 คน</span>
+            <ul>
+              <li>เด็กปากแหว่งที่ดูแลอยู่ตอนนี้กี่คน นัดห่างกันแค่ไหน</li>
+              <li>ครั้งล่าสุดที่ให้การบ้านฝึกที่บ้าน ให้อะไร และรู้ได้อย่างไรว่าเด็กฝึกจริง</li>
+              <li>ตอนนี้ใช้เครื่องมือหรือแอปอะไร ใครเป็นคนจ่าย</li>
+              <li>ถ้าต้องตั้งแผน สอนพ่อแม่ และรับคืนชุด จะใช้เวลาเท่าไร</li>
+              <li>ถ้าจะให้ครอบครัวยืมอุปกรณ์ ต้องผ่านใครอนุมัติ</li>
+            </ul>
+            <p class="yes"><b>สัญญาณว่าใช่</b> เล่าปัญหาการบ้านเองโดยไม่ต้องชี้นำ ขอทดลองใช้ หรือแนะนำคนที่ตัดสินใจซื้อ</p>
+          </div>
+          <div class="group">
+            <span class="who">พ่อแม่</span>
+            <span class="count">10–15 ครอบครัว ติดต่อผ่านศูนย์รักษาและได้รับความยินยอม</span>
+            <ul>
+              <li>เดือนที่แล้วไปฝึกพูดกี่ครั้ง ใช้เวลาเดินทางเท่าไร</li>
+              <li>สัปดาห์ที่แล้วฝึกที่บ้านกี่วัน อะไรทำให้ไม่ได้ฝึก</li>
+              <li>รู้ได้อย่างไรว่าลูกพูดถูก</li>
+              <li>ที่บ้านมีมือถือหรือแท็บเล็ตอะไร ใครใช้บ้าง และอินเทอร์เน็ตเป็นอย่างไร</li>
+              <li>เคยจ่ายเงินซื้ออะไรช่วยลูกฝึกพูด เท่าไร</li>
+            </ul>
+            <p class="yes"><b>สัญญาณว่าใช่</b> ฝึกได้น้อยกว่าที่ถูกสั่ง และเคยหาตัวช่วยเอง</p>
+          </div>
+          <div class="group">
+            <span class="who">ผู้จ่าย</span>
+            <span class="count">หัวหน้าศูนย์ ฝ่ายจัดซื้อ และมูลนิธิ 3–5 แห่ง</span>
+            <ul>
+              <li>งบช่วยเด็กหนึ่งคนต่อปีใช้กับอะไรบ้าง และมีงบอุปกรณ์ต่อศูนย์เท่าไร</li>
+              <li>ต้องมีหลักฐานอะไรก่อนซื้อหรือสนับสนุนอุปกรณ์</li>
+              <li>จัดซื้อใช้เวลานานแค่ไหน และใครเป็นคนตัดสินใจ</li>
+            </ul>
+            <p class="yes"><b>สัญญาณว่าใช่</b> บอกตัวเลขงบได้ หรือยอมเซ็น LOI นำร่อง</p>
+          </div>
+        </div>
+        <p class="small-note">ถ้าสัมภาษณ์ผู้ปกครองผ่านโรงพยาบาล อาจต้องขอรับรองจริยธรรมการวิจัยก่อน และไม่เก็บชื่อหรือเสียงของเด็ก</p>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="section sources" aria-labelledby="src">
+    <header><h2 id="src">แหล่งข้อมูล</h2></header>
+    <ol>
+      <li id="s1">นักแก้ไขการพูด 252 คนในปี 2565 ราว 70% อยู่กรุงเทพฯ และภาคกลาง, J Assoc Med Sci 2023 <a href="https://he01.tci-thaijo.org/index.php/bulletinAMS/article/download/260042/176876">tci-thaijo.org</a></li>
+      <li id="s2">เด็กต่างจังหวัดพบนักแก้ไขการพูดทุก 1–3 เดือน และการฝึกที่บ้าน 5 ครั้งต่อสัปดาห์, Arch Craniofac Surg 2025 <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12235304/">pmc.ncbi.nlm.nih.gov</a></li>
+      <li id="s3">ทุนขยายตลาดของ NIA สูงสุด 2 ล้านบาท จ่าย 100% เมื่อขยายไปหน่วยงานรัฐ, Thairath English 2026 <a href="https://en.thairath.co.th/news/politic/2943483">en.thairath.co.th</a></li>
+      <li id="s4">กติกาทุนฝึกพูดของ Smile Train 2025 <a href="https://www.smiletrain.org/sites/default/files/2025-04/speech-funding-requirements-app-english.docx">smiletrain.org</a></li>
+      <li id="s5">ศูนย์ตะวันฉายกับ Smile Train, บล็อก Smile Train 2025 <a href="https://www.smiletrain.org/blog/nurses-yupin-and-suteera-beating-heart-cleft-care-thailand">smiletrain.org</a></li>
+      <li id="s6">ค่าใช้จ่ายของ Smile Train ปีงบ 2025, ProPublica <a href="https://projects.propublica.org/nonprofits/organizations/133661416">propublica.org</a></li>
+      <li id="s7">Smile Train Impact Report 2026: การฝึกพูด 80,214 ครั้ง และเด็กเพดานโหว่ 50–75% ต้องฝึกพูด <a href="https://www.smiletrain.org/sites/default/files/2026-06/impact-report-spring-fy26.pdf">smiletrain.org</a></li>
+      <li id="s8">ประกาศกองทุนหลักประกันสุขภาพปีงบ 2569 ข้อ 33.4 และกองทุนท้องถิ่น, UC@KKPHO <a href="https://www.uckkpho.com/uc-fund-2569/">uckkpho.com</a></li>
+      <li id="s9">AAT-T Application for Articulation Therapy-Thai, Clinical and Experimental Dental Research 2025 <a href="https://doi.org/10.1002/cre2.70194">doi.org/10.1002/cre2.70194</a></li>
+      <li id="s10">ราคาฝึกพูดโรงพยาบาลรามคำแหง 800 บาทต่อ 30 นาที, RAM Health Mart <a href="https://ramhealthmart.com/product/detail/1700/%E0%B9%81%E0%B8%9E%E0%B9%87%E0%B8%81%E0%B9%80%E0%B8%81%E0%B8%88%E0%B8%9D%E0%B8%B6%E0%B8%81%E0%B9%81%E0%B8%81%E0%B9%89%E0%B9%84%E0%B8%82%E0%B8%81%E0%B8%B2%E0%B8%A3%E0%B8%9E%E0%B8%B9%E0%B8%94-%E0%B8%84%E0%B8%A3%E0%B8%B1%E0%B9%89%E0%B8%87%E0%B8%A5%E0%B8%B030%E0%B8%99%E0%B8%B2%E0%B8%97%E0%B8%B5.html">ramhealthmart.com</a></li>
+      <li id="s11">เขตสุขภาพที่ 9 จ่ายค่าฝึกพูดและจัดฟันกว่า 37 ล้านบาท และศูนย์ รพ.มหาราชนครราชสีมา, Newsalive 2026 <a href="https://www.newsalive.net/news-829/">newsalive.net</a></li>
+      <li id="s12">ค่าใช้จ่ายต่อนัดและรายได้ครอบครัวที่เชียงราย, J Med Assoc Thai 2017 <a href="https://kkucleft.kku.ac.th/wp-content/uploads/2021/07/2017-S123-130.pdf">kkucleft.kku.ac.th</a></li>
+      <li id="s13">รายได้ครอบครัวในค่ายของศูนย์ตะวันฉายปี 2024, วารสารกองการพยาบาล 2025 <a href="https://he01.tci-thaijo.org/index.php/JND/article/download/278597/186605/1265351">tci-thaijo.org</a></li>
+      <li id="s14">การเยี่ยมบ้านครอบครัวเด็กปากแหว่งที่ขอนแก่น, J Med Assoc Thai 2017 <a href="https://kkucleft.kku.ac.th/wp-content/uploads/2021/07/2017-S76-83.pdf">kkucleft.kku.ac.th</a></li>
+      <li id="s15">ต้นทุนการเดินทางไปฝึกพูดและความคุ้มค่าของค่ายฝึกพูด, J Med Assoc Thai 2011 <a href="https://kkucleft.kku.ac.th/wp-content/uploads/2021/07/2011-S33-39-Cost-Effectiveness-of-Speech-Camps-for-Children-with.pdf">kkucleft.kku.ac.th</a></li>
+      <li id="s16">ปัญหาการฝึกที่บ้านและรีเทนเนอร์อัจฉริยะ AdaptiveSpeech, UNC TraCS <a href="https://tracs.unc.edu/index.php/news-articles/2209-using-a-smart-retainer-and-gaming-app-to-make-speech-therapy-fun">tracs.unc.edu</a></li>
+      <li id="s17">ความต้องการของผู้ปกครอง "วิธีฝึกพูดที่บ้าน" 4.89 จาก 5, J Med Assoc Thai 2016 <a href="https://kkucleft.kku.ac.th/wp-content/uploads/2021/07/2016-S21-S28.pdf">kkucleft.kku.ac.th</a></li>
+      <li id="s18">Nasometer II Model 6450, PENTAX Medical <a href="https://www.pentaxmedical.com/pentax/en/97/1/Nasometer-II-Model-6450">pentaxmedical.com</a></li>
+      <li id="s19">รายการขาย Nasometer II ในอินเดีย (ไม่ใช่ราคาทางการ), TradeIndia <a href="https://www.tradeindia.com/products/nasometer-ii-model-6450-c8899079.html">tradeindia.com</a></li>
+      <li id="s20">โมเดลฝึกพูดชุมชนขอนแก่น, SE Asian J Trop Med 2014 <a href="https://www.tm.mahidol.ac.th/seameo/2014-45-5/27-MS05-201417.pdf">tm.mahidol.ac.th</a></li>
+      <li id="s21">แนวทางดูแลผู้ป่วยปากแหว่งเพดานโหว่ระดับชาติ (TCCC 2021) <a href="https://www.thaicleft.org/thailand_consensus_cleft_care_2021">thaicleft.org</a></li>
+      <li id="s22">ราคาบอร์ด ESP32 DOIT ในร้านไทย, ArduinoAll <a href="https://www.allnewstep.com/product/3787/esp32-doit-esp32-devkit-v1-esp-32s-nodemcu-esp-wroom-32-wi-fi-and-bluetooth-dual-core-esp-32-esp-32s-2">allnewstep.com</a></li>
+      <li id="s23">ราคาไมค์ INMP441 ในร้านไทย, ArduinoAll <a href="https://www.allnewstep.com/product/4864/inmp441-%E0%B9%82%E0%B8%A1%E0%B8%94%E0%B8%B9%E0%B8%A5%E0%B9%84%E0%B8%A1%E0%B9%82%E0%B8%84%E0%B8%A3%E0%B9%82%E0%B8%9F%E0%B8%99%E0%B8%A3%E0%B8%AD%E0%B8%9A%E0%B8%97%E0%B8%B4%E0%B8%A8%E0%B8%97%E0%B8%B2%E0%B8%87-omnidirectional-microphone-module-i2s-interface-mems-%E0%B9%81%E0%B8%9A%E0%B8%9A%E0%B8%9A%E0%B8%B1%E0%B8%94%E0%B8%81%E0%B8%A3%E0%B8%B5%E0%B8%82%E0%B8%B2%E0%B9%81%E0%B8%A5%E0%B9%89%E0%B8%A7">allnewstep.com</a></li>
+      <li id="s24">เงินเดือนนักพัฒนาซอฟต์แวร์ในไทย, Payscale 2026 <a href="https://www.payscale.com/research/TH/Job=Software_Developer/Salary/cd1242bf/Early-Career">payscale.com</a></li>
+      <li id="s25">เครื่องวัด nasalance ราคาถูกแบบโอเพนซอร์ส เทียบ Nasometer 6500, Sensors 2026 <a href="https://doi.org/10.3390/s26092739">doi.org/10.3390/s26092739</a></li>
+      <li id="s26">icSpeech Nasality Microphone <a href="https://icspeech.com/nasometry.html">icspeech.com</a></li>
+      <li id="s27">ความถี่การฝึก 3 ครั้งต่อสัปดาห์เทียบสัปดาห์ละครั้ง, JSLHR 2013 <a href="https://pubs.asha.org/doi/10.1044/1092-4388%282012/11-0076%29">pubs.asha.org</a></li>
+      <li id="s28">กฎฉลากและ UDI ของเครื่องมือแพทย์และซอฟต์แวร์ในไทย, Tilleke &amp; Gibbins 2026 <a href="https://www.tilleke.com/insights/thailand-introduces-udi-labeling-requirements-for-software-as-a-medical-device/">tilleke.com</a></li>
+      <li id="s29">พระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล (คำแปล) <a href="https://cc.kmutt.ac.th/Files/Act%20Eng/personal-data-protection-act-2019-en.pdf">kmutt.ac.th</a></li>
+      <li id="s30">พ่อแม่ฝึกภายใต้นักแก้ไขการพูดเทียบการฝึกปกติ, IJLCD 2020 <a href="https://doi.org/10.1111/1460-6984.12542">doi.org/10.1111/1460-6984.12542</a></li>
+      <li id="s31">คลินิกฝึกพูดทางไกลของโรงพยาบาลรามาธิบดี, Rama Med J 2023 <a href="https://www.rama.mahidol.ac.th/commdis/sites/default/files/public/pdf/Effectiveness%20of%20Speech%20Telepractice%20System%20Service.pdf">rama.mahidol.ac.th</a></li>
+      <li id="s32">จำนวนเด็กเกิดในไทยปี 2568, Chiang Rai Times <a href="https://www.chiangraitimes.com/health/thailand-birth-rate-plunges/">chiangraitimes.com</a></li>
+      <li id="s33">จำนวนเด็กเกิดในไทยปี 2567, Khaosod English <a href="https://www.khaosodenglish.com/news/2025/01/17/thailands-population-drops-below-66-million-as-births-hit-75-year-low/">khaosodenglish.com</a></li>
+      <li id="s34">อุบัติการณ์จากข้อมูลทะเบียนปี 2555–2558, คลังข้อมูล ม.มหิดล <a href="https://repository.li.mahidol.ac.th/handle/123456789/76778">repository.li.mahidol.ac.th</a></li>
+      <li id="s35">อุบัติการณ์จากการศึกษาหลายจังหวัด, PMC4727692 <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4727692">pmc.ncbi.nlm.nih.gov</a></li>
+      <li id="s36">เด็กที่ใช้บริการฝึกพูดผ่าน สปสช. ปีงบ 2555–2562, ข่าวมูลนิธิตะวันฉาย <a href="https://tawanchai-foundation.kku.ac.th/news/6039/">tawanchai-foundation.kku.ac.th</a></li>
+      <li id="s37">มูลนิธิตะวันฉาย: เด็กในภาคอีสานที่ต้องการความช่วยเหลือ <a href="https://tawanchai-foundation.kku.ac.th/?p=8306">tawanchai-foundation.kku.ac.th</a></li>
+      <li id="s38">Speech sound disorder at 4 years, Monash 2015 <a href="https://research.monash.edu/en/publications/speech-sound-disorder-at-4-years-prevalence-comorbidities-and-pre/">research.monash.edu</a></li>
+      <li id="s39">จำนวนเด็กเกิดในเอเชียตะวันออกเฉียงใต้, IndexMundi <a href="https://www.indexmundi.com/clocks/indicator/births/south-eastern-asia">indexmundi.com</a></li>
+      <li id="s40">โมเดลฝึกพูดสำหรับเด็กเพดานโหว่ใน สปป.ลาว, IJPORL 2020 <a href="https://www.rama.mahidol.ac.th/commdis/sites/default/files/public/pdf/Speech%20Therapy%20Model%20for%20Patients%20with%20Cleft%20Palate%20in%20Lao%20People%E2%80%99s%20Democratic%20Republic%20Lack%20of%20Speech%20Services.pdf">rama.mahidol.ac.th</a></li>
+      <li id="s41">จำนวนนักแก้ไขการพูดในกัมพูชา (ยังไม่ยืนยัน), OIC Cambodia <a href="https://oic-website-2024.squarespace.com/news/situationalreview">oic-website-2024.squarespace.com</a></li>
+      <li id="s42">ตำแหน่งนักแก้ไขการพูดในโรงพยาบาลรัฐฟิลิปปินส์ว่าง 79%, Daily Tribune 2026 <a href="https://tribune.net.ph/2026/11/03/79-of-speech-therapist-posts-in-doh-hospitals-vacant-edcom-2">tribune.net.ph</a></li>
+      <li id="s43">CLAPA: เด็กเกิดพร้อมปากแหว่งราว 1 ใน 700 <a href="https://www.clapa.com/?p=19">clapa.com</a></li>
+      <li id="s44">See-Scape, PRO-ED <a href="https://proedinc.com/products-2166.html">proedinc.com</a></li>
+      <li id="s45">แอปของ Smile Train <a href="https://smiletrain.org/apps">smiletrain.org/apps</a></li>
+      <li id="s46">ม.นเรศวรพัฒนาแอป Thai Cleft Care, Nation Thailand <a href="https://www.nationthailand.com/news/30314474">nationthailand.com</a></li>
+      <li id="s47">Speech Doki ใน App Store ไทย <a href="https://apps.apple.com/th/app/speech-doki/id1641274729?l=th">apps.apple.com</a></li>
+      <li id="s48">Speech Tutor ใน App Store ไทย <a href="https://apps.apple.com/th/app/speech-tutor/id424752543?l=th">apps.apple.com</a></li>
+      <li id="s49">ค่าฝึกพูดและต้นทุนของสถาบันสิรินธรเพื่อการฟื้นฟูฯ, วารสารกรมการแพทย์ 2024 <a href="https://he02.tci-thaijo.org/index.php/JDMS/article/download/265726/184719">tci-thaijo.org</a></li>
+    </ol>
+    <div class="foot">
+      <p>ราคา รายได้ และจุดคุ้มทุนในหน้านี้เป็นสมมติฐานสำหรับไปถามผู้ซื้อ ตัวเลขที่ติดป้ายยังไม่ยืนยันมาจากผลค้นหาหรือบทคัดย่อ ต้องตรวจต้นฉบับก่อนนำเสนอ</p>
+      <p>อย่าอ้างว่าปากเก่งวินิจฉัยหรือรักษาได้ ต้นแบบนี้ยังไม่ได้ตรวจสอบเทียบกับ Nasometer ใช้ดูแนวโน้มจากการฝึกเท่านั้น ไม่ใช้วินิจฉัย</p>
+    </div>
+  </section>
+
+</main>
+
+</body>
+</html>
