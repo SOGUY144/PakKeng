@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import doc from "../../../docs/WORDS.md?raw";
+import rawDoc from "../../../docs/WORDS.md?raw";
 import { wordBankTableMarkdown } from "./table";
 import { WORD_BANK } from "./wordBank";
+
+// Git on Windows can check the doc out with CRLF line endings, so compare the text, not the line-ending style.
+const doc = rawDoc.replace(/\r\n?/g, "\n");
 
 describe("docs/WORDS.md review table", () => {
   const start = "<!-- WORD_TABLE:START -->";
