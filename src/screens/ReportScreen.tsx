@@ -8,6 +8,7 @@ import { callGroupNasal, RESONANCE_LABEL } from "../data/callWords";
 import { GAME_NAME, POSITIONING, VALIDATION_NOTE } from "../data/copy";
 import { fmtDayMonth, fmtDuration, fmtPct, fmtRange, fmtTime } from "../data/format";
 import { fmtThaiDate, gameRows, reportKpis, reportTitle, trendSessions } from "../data/report";
+import { isMeasured } from "../data/listenRound";
 import { rewardsOf } from "../data/rewards";
 import { GAME_LABEL, LEVEL_LABEL, type Session } from "../data/schema";
 import { findChild, useDB } from "../data/store";
@@ -33,7 +34,7 @@ function weekBars(weeks: WeekBucket[], pick: (w: WeekBucket) => number | null): 
 
 function gamePicture(game: Session["game"]): ReactNode {
   // the newest games have no rendered picture yet: draw them directly
-  if (game === "plane" || game === "bakery" || game === "kick" || game === "tower" || game === "train") return <GameThumb game={game} />;
+  if (game === "plane" || game === "bakery" || game === "kick" || game === "tower" || game === "train" || game === "listen") return <GameThumb game={game} />;
   return <RenderImg name={`thumb-${game}`} fallback={null} />;
 }
 
@@ -233,6 +234,8 @@ export function ReportScreen() {
           </span>
         </div>
 
+        {/* a listening round measured nothing: no thresholds and no empty values that look like a bad result */}
+        {isMeasured(s) ? (
         <div className="rp-kpis">
           <Kpi label="ลองพูด" value={`${k.tries} ครั้ง`} sub={`สัญญาณใช้ได้ ${k.usable} ครั้ง`} />
           <Kpi
@@ -244,6 +247,7 @@ export function ReportScreen() {
           <Kpi label="ออกจมูกเฉลี่ย · คำด้านปาก" value={fmtPct(k.oralNasal)} sub={`แผนไม่เกิน ${oralCeiling}%`} tone="nasal" />
           <Kpi label="ออกจมูกเฉลี่ย · คำนาสิก" value={fmtPct(k.nasalNasal)} sub={k.nasalNasal === null ? "รอบนี้ไม่มีคำนาสิก" : `ควรถึง ${s.gateThreshold}% ขึ้นไป`} tone="nasal" />
         </div>
+        ) : null}
 
         <Section n={N.game} title="ผลในเกม" aside="บันทึกจากรอบนี้">
           <table className="rp-table rp-table--rows">

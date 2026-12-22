@@ -3,7 +3,8 @@ import { DemoPanel } from "../components/DemoPanel";
 import { Icon } from "../components/Icon";
 import { appendAttempt } from "../data/attempts";
 import { POSITIONING, VALIDATION_NOTE } from "../data/copy";
-import { useDB } from "../data/store";
+import { attemptDailyCheck } from "../data/dailyChecks";
+import { getDB, useDB } from "../data/store";
 import { SET_DONE_COPY } from "../lesson/curriculum/copy";
 import { CELEBRATE_COPY, clusterNote, HINT_COPY, PARENT_NO_RATING_LABEL, STEP_BACK_COPY, VALUES_ONLY_COPY } from "../lesson/flow/copy";
 import type { HintReason } from "../lesson/flow/types";
@@ -137,7 +138,7 @@ export function LessonScreen() {
           example: deviceVoiceExample,
           onRecord: (r) => {
             try {
-              appendAttempt(toNewAttempt(r, { lessonId, fw: src.identity?.().fw ?? null }));
+              appendAttempt(toNewAttempt(r, { lessonId, fw: src.identity?.().fw ?? null, dailyCheck: attemptDailyCheck(getDB(), childId, mock ? "demo" : "device", new Date()) }));
             } catch {
               // storage trouble never stops the lesson (the attempt log reports its own status)
             }

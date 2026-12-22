@@ -105,6 +105,12 @@ const PATHS: Record<string, ReactElement> = {
   external: <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5" />,
   wave: <path d="M3 12h2l2-5 3 10 3-12 3 10 2-3h3" />,
   flag: <path d="M6 21V4m0 1h11l-2 4 2 4H6" />,
+  tissue: (
+    <>
+      <path d="M6 10h12l-1.2 9.5a1.5 1.5 0 01-1.5 1.3H8.7a1.5 1.5 0 01-1.5-1.3z" />
+      <path d="M9 10c0-3 1.5-5 3-6 1.5 1 3 3 3 6" />
+    </>
+  ),
   plus: <path d="M12 5v14M5 12h14" />,
   ear: (
     <>

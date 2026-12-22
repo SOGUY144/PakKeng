@@ -49,7 +49,8 @@
 | `seededAt`, `activeChildId` | string | `activeChildId` ที่ไม่มีเด็กแล้ว → ใช้เด็กคนแรก |
 | `children[]` | `Child` | `id` = รหัสเด็ก, `nickname` = ตัวแทนเสมอ (`[ชื่อเล่น]`), `plan`, `sampleStars`, `registration?` |
 | `sessions[]` | `Session` | สรุปต่อรอบเหมือนเดิม + `deviceId?`, `fw?` (ใหม่, รอบเก่าไม่มี — ไม่เดา) |
-| `calibrations` | map | ค่าปรับเครื่องจำลอง |
+| `calibrations` | map | วันที่เครื่องพร้อมล่าสุด (`at`, `simulated`) เขียนเมื่อเช็กก่อนเล่นผ่าน · ค่า อาาา/มาาา ของหน้าปรับเครื่องเดิมเก็บไว้พร้อมวันที่วัดจริง (`valuesAt`) |
+| `dailyChecks?` | map | ผลเช็กก่อนเล่นล่าสุดต่อเด็ก แยก `demo` / `device` (`outcome`, `detail`, `humPct`, `papaPct`, `separationPts`, `flagForClinician`) |
 | `rewards?` | map | ตัวเลือกรางวัลของเด็ก แยกกองตามแหล่งสัญญาณ |
 | `meta.migratedFrom?` | object | ย้ายมาจาก key ไหน เมื่อไร กี่เด็ก กี่รอบ ซ่อมแหล่งกี่รอบ |
 | `meta.invalid?` | `{ children[], sessions[] }` | รายการที่รูปแบบผิดตอนโหลด เก็บไว้ตามเดิม ไม่ลบ และไม่นำมาคิด |
@@ -225,6 +226,7 @@ UTF-8 มี BOM · ขึ้นบรรทัดแบบ CRLF · ช่อง
 | `gate_passed` | ครั้งที่ถึงเกณฑ์ด่านประตู |
 | `gate_mean_nasal` | ค่าออกจมูกเฉลี่ยที่ด่านประตู |
 | `stars` | ดาวของรอบ |
+| `measured` | `false` = เกมฟังแล้วแตะ (ไม่วัดค่า): นับเป็นวันที่ฝึก ไม่มีครั้งที่ลองพูดและไม่มีค่า |
 | `ended_early` | กดจบรอบเอง |
 
 ## 11. ข้อจำกัดที่รู้อยู่

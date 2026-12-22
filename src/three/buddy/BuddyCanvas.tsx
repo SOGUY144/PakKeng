@@ -5,7 +5,7 @@ import { lowerAutoTier, publishGfxStats, reportGfxFailure, type Tier } from "../
 import { KitProvider } from "../KitProvider";
 import { Lights } from "../parts";
 import type { BuddyController } from "./buddyController";
-import { BUDDY_LOOKS, buddyFraming, type BuddyShot, type BuddyWho } from "./buddyLook";
+import { BUDDY_LOOKS, buddyFraming, roomyShot, type BuddyShot, type BuddyWho } from "./buddyLook";
 import { TalkingBuddy } from "./TalkingBuddy";
 
 /**
@@ -27,19 +27,20 @@ const FOV = 30;
 const VIEW_DIR = new THREE.Vector3(0, 0.1, 1).normalize();
 
 /** Whole buddy in view, a little left of centre, open space on the right for the air (buddyFraming, tested). */
-function BuddyCamera({ shot }: { shot: BuddyShot }) {
+function BuddyCamera({ shot, roomy }: { shot: BuddyShot; roomy: boolean }) {
   const get = useThree((s) => s.get);
   const w = useThree((s) => s.size.width);
   const h = useThree((s) => s.size.height);
   useLayoutEffect(() => {
     const cam = get().camera as THREE.PerspectiveCamera;
-    const f = buddyFraming(shot, w / Math.max(1, h));
+    const aspect = w / Math.max(1, h);
+    const f = buddyFraming(roomy ? roomyShot(shot, aspect) : shot, aspect);
     const d = f.height / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     cam.fov = FOV;
     cam.position.set(f.x + VIEW_DIR.x * d, f.y + VIEW_DIR.y * d, VIEW_DIR.z * d);
     cam.lookAt(f.x, f.y, 0);
     cam.updateProjectionMatrix();
-  }, [get, w, h, shot]);
+  }, [get, w, h, shot, roomy]);
   return null;
 }
 
@@ -77,9 +78,11 @@ export interface BuddyCanvasProps {
   who: BuddyWho;
   tier: Tier;
   active: boolean;
+  /** Leave room above the ears (roomyShot). */
+  roomy?: boolean;
 }
 
-export default function BuddyCanvas({ ctl, who, tier, active }: BuddyCanvasProps) {
+export default function BuddyCanvas({ ctl, who, tier, active, roomy = false }: BuddyCanvasProps) {
   const look = BUDDY_LOOKS[who];
   return (
     <Canvas
@@ -111,7 +114,7 @@ export default function BuddyCanvas({ ctl, who, tier, active }: BuddyCanvasProps
         <Driver ctl={ctl} />
         <Probe tier={tier} />
         <Lights tier={tier} sun={[-2.5, 5, 6]} box={2.5} intensity={2.3} hemi={1.6} />
-        <BuddyCamera shot={look.shot} />
+        <BuddyCamera shot={look.shot} roomy={roomy} />
         <TalkingBuddy key={who} ctl={ctl} who={who} tier={tier} />
       </KitProvider>
     </Canvas>

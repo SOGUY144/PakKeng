@@ -312,6 +312,15 @@ describe("records → attempt log", () => {
     expect(res.ok).toBe(true);
   });
 
+  it("carries today's device-check mark (null when the caller does not know it)", () => {
+    const { s, feed, records } = lesson();
+    s.modelDone(feed.now);
+    feed.say(ORAL);
+    s.rate("like", feed.now);
+    expect(toNewAttempt(records[0], { dailyCheck: "fail" }).dailyCheck).toBe("fail");
+    expect(toNewAttempt(records[0]).dailyCheck).toBeNull();
+  });
+
   it("keeps no nasalance for an unusable try and names its issue", () => {
     const { s, feed, records } = lesson();
     s.modelDone(feed.now);

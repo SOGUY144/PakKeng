@@ -33,6 +33,8 @@ export interface WeekBucket {
   start: Date;
   end: Date;
   practiceDays: number;
+  /** Practice days with a round that measured something (a listening-only day is a practice day, but no data). */
+  measuredDays: number;
   sessions: number;
   attempts: number;
   passed: number;
@@ -80,13 +82,14 @@ export function weeklyBuckets(all: Session[], now: Date, weeks = 8, source?: Dat
       const off = dayDiff(today, new Date(s.startedAt));
       return off >= endOffset && off <= endOffset + 6;
     });
-    const days = new Set(inWeek.map((s) => startOfDay(new Date(s.startedAt)).getTime()));
+    const daysOf = (rounds: Session[]) => new Set(rounds.map((s) => startOfDay(new Date(s.startedAt)).getTime())).size;
     buckets.push({
       index: i + 1,
       source: src,
       start,
       end,
-      practiceDays: days.size,
+      practiceDays: daysOf(inWeek),
+      measuredDays: daysOf(inWeek.filter((s) => s.measured !== false)),
       sessions: inWeek.length,
       // Call rounds apply no oral criterion, so they stay out of the pass rate.
       attempts: inWeek.reduce((n, s) => n + (s.call ? 0 : s.attempts), 0),
@@ -128,7 +131,7 @@ export function reviewStatus(weeks: WeekBucket[], plan: Plan): ReviewStatus {
 
   // Rule A — oral-target words should move toward the plan (nasal % down toward ≤ target).
   const lastA = weeks.slice(-R.oralWeeks);
-  const usableA = lastA.filter((w) => w.practiceDays >= R.minDaysPerWeek && w.nasalOral !== null);
+  const usableA = lastA.filter((w) => w.measuredDays >= R.minDaysPerWeek && w.nasalOral !== null);
   const usedA = lastA.map((w) => ({ week: w.index, value: w.nasalOral }));
   const ruleA: RuleResult = {
     id: "oral-trend",

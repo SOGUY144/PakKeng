@@ -6,7 +6,7 @@ import { CORE_KEY, LEGACY_KEY_V1, loadCore, SCHEMA_VERSION } from "./migrations/
 import { DEFAULT_PLAN } from "./plan";
 import { validateRegistration, type RegistrationCheck, type RegistrationInput } from "./registration";
 import { createSeed } from "./seed";
-import type { Calibration, Child, DemoDB, Plan, RewardState, Session } from "./schema";
+import type { Calibration, Child, DailyCheckRecord, DemoDB, Plan, RewardState, Session } from "./schema";
 import type { DataSource } from "./sources";
 import { SYNC_SOURCES } from "./sync/types";
 
@@ -201,6 +201,19 @@ export function saveCalibration(childId: string, cal: Calibration): void {
   commit((d) => ({ ...d, calibrations: { ...d.calibrations, [childId]: cal } }));
 }
 
+const isDeviceReady = (r: DailyCheckRecord | undefined): r is DailyCheckRecord => r?.outcome === "ok";
+
+/** Keep the latest check of this child on its source; a ready one also ticks today's mic step (see Calibration). */
+export function saveDailyCheck(childId: string, r: DailyCheckRecord): void {
+  commit((d) => {
+    const next = { ...d, dailyChecks: { ...d.dailyChecks, [childId]: { ...d.dailyChecks?.[childId], [r.source]: r } } };
+    if (r.outcome !== "ok") return next;
+    const old = d.calibrations[childId];
+    const kept = old?.aaNasal !== undefined || old?.maNasal !== undefined ? { aaNasal: old.aaNasal, maNasal: old.maNasal, valuesAt: old.valuesAt ?? old.at } : {};
+    return { ...next, calibrations: { ...d.calibrations, [childId]: { at: r.at, simulated: r.source === "demo", ...kept } } };
+  });
+}
+
 /** ลบเฉพาะข้อมูลตัวอย่าง (ประวัติ seed และดาวตัวอย่าง) — คงแผนและรอบที่เล่นในเดโมไว้ */
 export function clearSampleData(): void {
   clearTables("sample");
@@ -211,13 +224,25 @@ export function clearSampleData(): void {
   }));
 }
 
-/** ลบรอบที่เล่นในเดโมและค่าปรับเครื่องจำลอง */
+/** Without the demo's calibrations; where a demo check had replaced a device's, the device's comes back. */
+function deviceCalibrations(d: DemoDB): DemoDB["calibrations"] {
+  const out: DemoDB["calibrations"] = {};
+  for (const [id, c] of Object.entries(d.calibrations)) {
+    const device = d.dailyChecks?.[id]?.device;
+    if (!c.simulated) out[id] = c;
+    else if (isDeviceReady(device)) out[id] = { at: device.at, simulated: false };
+  }
+  return out;
+}
+
+/** ลบรอบที่เล่นในเดโม ผลเช็กเครื่องจำลอง และค่าปรับเครื่องจำลอง (ของเครื่องจริงอยู่ครบ) */
 export function clearDemoPlays(): void {
   clearTables("demo");
   commit((d) => ({
     ...d,
     sessions: d.sessions.filter((s) => s.source !== "demo"),
-    calibrations: {},
+    calibrations: deviceCalibrations(d),
+    dailyChecks: d.dailyChecks ? Object.fromEntries(Object.entries(d.dailyChecks).flatMap(([id, c]) => (c.device ? [[id, { device: c.device }]] : []))) : undefined,
     // the demo rewards those rounds grew go with them (device practice and the picked character/clothes stay)
     rewards: d.rewards
       ? Object.fromEntries(Object.entries(d.rewards).map(([id, r]) => [id, { ...r, ledgers: { device: r.ledgers.device } }]))

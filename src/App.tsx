@@ -5,7 +5,6 @@ import { ToastRegion } from "./components/Toast";
 import { useActiveChild } from "./data/store";
 import { navigate, useRoute, type Route } from "./lib/router";
 import { BalloonScreen } from "./screens/BalloonScreen";
-import { CalibrateScreen } from "./screens/CalibrateScreen";
 import { DashboardScreen } from "./screens/DashboardScreen";
 import { FrogScreen } from "./screens/FrogScreen";
 import { GateScreen } from "./screens/GateScreen";
@@ -26,11 +25,14 @@ import { WelcomeScreen } from "./screens/WelcomeScreen";
 const BuddyLabScreen = lazy(() => import("./screens/BuddyLabScreen"));
 // screen A “ครูพาพูด” (#/lesson): the same buddy chunk plus the lesson flow
 const LessonScreen = lazy(() => import("./screens/LessonScreen"));
+// screen B, the pre-play device check (#/calibrate: Home's mic step), and the game that measures nothing (#/listen)
+const CheckScreen = lazy(() => import("./screens/CheckScreen"));
+const ListenScreen = lazy(() => import("./screens/ListenScreen"));
 
 const TITLES: Record<Route, string> = {
   welcome: "ยินดีต้อนรับ",
   home: "หน้าหลัก",
-  calibrate: "ปรับเครื่อง",
+  calibrate: "เช็กเครื่องก่อนเล่น",
   runner: "กระต่ายวิ่ง",
   gate: "เปิดประตู",
   result: "สรุปรอบ",
@@ -47,6 +49,7 @@ const TITLES: Record<Route, string> = {
   lab: "ห้องแล็บทดสอบเครื่อง",
   buddy: "เพื่อนพูดเก่ง (ต้นแบบ)",
   lesson: "ครูพาพูด",
+  listen: "ฟังแล้วแตะ",
 };
 
 /** A game the teacher has not enabled for this child cannot be opened by URL either. */
@@ -86,7 +89,11 @@ function Screen({ route }: { route: Route }) {
     case "home":
       return <HomeScreen />;
     case "calibrate":
-      return <CalibrateScreen />;
+      return (
+        <Suspense fallback={null}>
+          <CheckScreen />
+        </Suspense>
+      );
     case "runner":
       return <RunnerScreen />;
     case "gate":
@@ -125,6 +132,12 @@ function Screen({ route }: { route: Route }) {
       return (
         <Suspense fallback={null}>
           <LessonScreen />
+        </Suspense>
+      );
+    case "listen":
+      return (
+        <Suspense fallback={null}>
+          <ListenScreen />
         </Suspense>
       );
   }

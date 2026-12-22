@@ -75,7 +75,8 @@ export function ResultScreen() {
   const id = getLastResultId();
   const session = db.sessions.find((x) => x.id === id);
 
-  if (!session) {
+  // a listening round has nothing to sum up (it measures nothing) and never links here
+  if (!session || session.game === "listen") {
     return (
       <div className="kid-screen">
         <div className="kid-frame kid-frame--page">

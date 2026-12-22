@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BUDDY_LOOKS, BUDDY_WHO, buddyFraming, FRAMING, mouthBusy } from "./buddyLook";
+import { BUDDY_LOOKS, BUDDY_WHO, buddyFraming, FRAMING, mouthBusy, roomyShot } from "./buddyLook";
 
 const PHONE = 366 / 472;
 const DESKTOP = 780 / 650;
@@ -44,5 +44,17 @@ describe("mouthBusy: when the dog's own ink smile steps aside for our mouth", ()
     expect(mouthBusy(0.5, 0, 0)).toBe(true);
     expect(mouthBusy(0, 0.6, 0)).toBe(true);
     expect(mouthBusy(0, 0, 1)).toBe(true);
+  });
+});
+
+describe("roomyShot: the check's scene is one big picture behind the bubble", () => {
+  it("leaves room for the happy jump above the ears, more on an upright screen", () => {
+    const { shot } = BUDDY_LOOKS.bunny;
+    const tall = roomyShot(shot, 0.8);
+    const wide = roomyShot(shot, 1.8);
+    expect(wide.top - shot.top).toBeCloseTo(0.4);
+    expect(tall.top).toBeGreaterThan(wide.top);
+    expect(tall.bottom).toBe(shot.bottom);
+    expect(buddyFraming(tall, 0.8).height).toBeGreaterThan(buddyFraming(shot, 0.8).height);
   });
 });

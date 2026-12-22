@@ -1,6 +1,13 @@
+import type { DailyCheckDetail, DailyCheckOutcome } from "../signal/calc/dailyCheck";
 import type { ChildRegistration } from "./registration";
 
 export type GameId = "runner" | "balloon" | "frog" | "kick" | "tower" | "train" | "plane" | "bakery";
+/**
+ * What a saved round can be: a game of the plan, or "listen" (ฟังแล้วแตะ), the listening game offered when the daily
+ * check cannot vouch for the device. "listen" measures nothing, so it is not a game of the plan (GameId) and its
+ * rounds are built only by data/listenRound.ts.
+ */
+export type SessionGame = GameId | "listen";
 export type Level = 1 | 2 | 3;
 
 /** แผนการฝึกที่นักแก้ไขการพูดตั้งต่อเด็กหนึ่งคน — แหล่งเดียวของเกณฑ์ทุกค่าในเกม */
@@ -162,7 +169,7 @@ export interface Session {
   source: "sample" | SignalKind;
   startedAt: string;
   durationSec: number;
-  game: GameId;
+  game: SessionGame;
   rounds: number;
   words: string[];
   level: Level;
@@ -198,6 +205,8 @@ export interface Session {
   /** The child's own pick for this round (older sessions have none). */
   choice?: RoundChoice | null;
   stars: number;
+  /** false = the round measured nothing (the listening game): a practice day, never a try. Absent = a measuring round. */
+  measured?: false;
   /** Ended early by the child/demo user ("จบรอบ"). */
   endedEarly: boolean;
   /** Device that produced the round (schema v2; older rounds have none — never guessed). "mock-…" for the demo signal. */
@@ -206,12 +215,29 @@ export interface Session {
   fw?: string | null;
 }
 
+/** "The device was ready": written when a pre-play check ends ready. Home ticks today's mic step from `at`. */
 export interface Calibration {
   at: string;
-  aaNasal: number;
-  maNasal: number;
-  /** Always true in this prototype: values come from the mock source. */
-  simulated: true;
+  /** True when the check ran on the simulated demo signal. */
+  simulated: boolean;
+  /** อาาา / มาาา nasal % of the earlier calibration screen (gone since the pre-play check replaced it): kept as saved. */
+  aaNasal?: number;
+  maNasal?: number;
+  /** When those two values were taken, once `at` has moved on. */
+  valuesAt?: string;
+}
+
+/** The latest pre-play check (screen B) of one child on one signal source. Values are null when not measured. */
+export interface DailyCheckRecord {
+  at: string;
+  source: SignalKind;
+  deviceId: string | null;
+  outcome: DailyCheckOutcome;
+  detail: DailyCheckDetail | null;
+  humPct: number | null;
+  papaPct: number | null;
+  separationPts: number | null;
+  flagForClinician: boolean;
 }
 
 export type AvatarSpecies = "bunny" | "puppy" | "dino" | "kitty";
@@ -274,12 +300,14 @@ export interface DemoDB {
   children: Child[];
   sessions: Session[];
   calibrations: Record<string, Calibration>;
+  /** Per child id, then per source (never mixed); absent in older saved data. */
+  dailyChecks?: Record<string, Partial<Record<SignalKind, DailyCheckRecord>>>;
   /** Per child id; absent in older saved data (= nothing chosen yet). */
   rewards?: Record<string, RewardState>;
   meta?: DbMeta;
 }
 
-export const GAME_LABEL: Record<GameId, string> = {
+export const GAME_LABEL: Record<SessionGame, string> = {
   runner: "กระต่ายวิ่ง",
   balloon: "บอลลูน",
   frog: "กบข้ามบึง",
@@ -288,6 +316,7 @@ export const GAME_LABEL: Record<GameId, string> = {
   train: "รถไฟส่งของ",
   plane: "นักบินฟองสบู่",
   bakery: "ร้านขนมของเพื่อน",
+  listen: "ฟังแล้วแตะ (ไม่วัดค่า)",
 };
 
 export const LEVEL_LABEL: Record<Level, string> = {

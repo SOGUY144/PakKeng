@@ -333,7 +333,22 @@ const TOPPING_DRAW: Record<string, (x: number) => ReactNode> = {
   ),
 };
 
-export function GameThumb({ game }: { game: "runner" | "balloon" | "frog" | "kick" | "tower" | "train" | "plane" | "bakery" }) {
+export function GameThumb({ game }: { game: "runner" | "balloon" | "frog" | "kick" | "tower" | "train" | "plane" | "bakery" | "listen" }) {
+  if (game === "listen")
+    // three picture cards and one hand-size card lifted up: the picture that was heard
+    return (
+      <svg viewBox="0 0 120 84" width="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect width="120" height="84" fill="#eee8ff" />
+        <rect x="10" y="32" width="30" height="34" rx="8" fill="#dcf6e5" stroke={LINE} strokeWidth="2" />
+        <rect x="80" y="32" width="30" height="34" rx="8" fill="#fff6c9" stroke={LINE} strokeWidth="2" />
+        <circle cx="25" cy="49" r="8" fill="#ff9fb4" stroke={LINE} strokeWidth="2" />
+        <path d="M86 56 q9 -16 18 0 Z" fill="#8fe3b0" stroke={LINE} strokeWidth="2" strokeLinejoin="round" />
+        <rect x="42" y="20" width="36" height="42" rx="9" fill="#ffffff" stroke="#6c4bf4" strokeWidth="3" />
+        <path d="M50 42 q8 -10 17 0 q-9 10 -17 0 M67 42 l5 -5 v10 Z" fill="#ffd34d" stroke={LINE} strokeWidth="2" strokeLinejoin="round" />
+        <circle cx="55" cy="41" r="1.4" fill={LINE} />
+        <path d="M46 12 q14 -8 28 0 M52 16 q8 -4 16 0" fill="none" stroke="#6c4bf4" strokeWidth="2.5" strokeLinecap="round" />
+      </svg>
+    );
   if (game === "plane")
     return (
       <svg viewBox="0 0 120 84" width="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true">

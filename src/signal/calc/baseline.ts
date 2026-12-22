@@ -123,8 +123,9 @@ function isDead(level: number, kind: LevelKind, deadDb: number): boolean {
 
 function channelFloor(levels: number[], kind: LevelKind, cfg: BaselineConfig, deadShare: number): ChannelFloor {
   const live = levels.filter((v) => !isDead(v, kind, cfg.deadDb));
-  const dead = deadShare > cfg.maxDeadFraction || live.length === 0;
-  if (dead) return { db: null, p90Db: null, dead: true };
+  if (deadShare > cfg.maxDeadFraction) return { db: null, p90Db: null, dead: true };
+  // no quiet window at all (talking from start to end): the floor is unknown, but the mic is alive
+  if (live.length === 0) return { db: null, p90Db: null, dead: false };
   return { db: median(live), p90Db: percentile(live, 90), dead: false };
 }
 
