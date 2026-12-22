@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { BuddySays, BuddyScene, PauseCard, SCENE_WHO } from "../components/BuddyScene";
 import { AdultSheet, AdviceSheet, CheckCircle, CheckPicture, CheckSteps, ListenPreview } from "../components/CheckParts";
 import { Icon } from "../components/Icon";
-import { dailyCheckRecord, noteCheckGivenUp, recordDailyCheck } from "../data/dailyChecks";
+import { CheckLog } from "../data/dailyChecks";
 import { useActiveChild, useDB } from "../data/store";
 import { practiceDaysThisWeek } from "../data/todayPath";
 import { useReducedMotion } from "../lib/hooks";
@@ -12,7 +12,7 @@ import { checkAdvice, checkScene } from "../signal/check/checkScene";
 import { CheckSession, type CheckView } from "../signal/check/checkSession";
 import { demoSignalFor, type DemoCheck } from "../signal/check/demoChecks";
 import type { MockParams } from "../signal/MockSignalSource";
-import { currentDevice, mockSource, signalSource } from "../signal/mock";
+import { currentDevice, mockSource, signalKind, signalSource } from "../signal/mock";
 import { BuddyController } from "../three/buddy/buddyController";
 import { useGameRuntime } from "./useGameRuntime";
 import { useSourceGuard } from "./useSourceGuard";
@@ -42,11 +42,16 @@ export function CheckScreen() {
   const adultBtn = useRef<HTMLButtonElement>(null);
   const [ctl] = useState(() => new BuddyController({ who: SCENE_WHO, source: "device", loopModel: false, reduced }));
 
+  const [log] = useState(() => new CheckLog());
+
   const runtime = useGameRuntime(
     () => new CheckSession(),
     (s, frame, now) => {
       if (signalSource().kind === "mock") driveDemo(demoRef.current, s.view(now));
       s.tick(frame.samples ?? [], now);
+      // saved in the frame that made it, under the source that was listening
+      const { result: done } = s.view(now);
+      if (done) log.finished(child.id, done, { source: signalKind(), at: new Date(), deviceId: currentDevice().deviceId });
     },
   );
   const session = runtime.game;
@@ -97,15 +102,12 @@ export function CheckScreen() {
     ctl.set({ reduced });
   }, [ctl, reduced]);
 
-  // keep the result once it is there; tell the clinician's log only when the child is sent to the listening game
+  // the clinician's log hears about it only when the child is sent to the listening game
   const { result } = v;
-  useEffect(() => {
-    if (result) recordDailyCheck(child.id, dailyCheckRecord(result, { source, at: new Date(), deviceId: currentDevice().deviceId }));
-  }, [result, child.id, source]);
   const toListen = v.next === "listen";
   useEffect(() => {
-    if (toListen && result) noteCheckGivenUp(child.id, dailyCheckRecord(result, { source, at: new Date(), deviceId: currentDevice().deviceId }));
-  }, [toListen, result, child.id, source]);
+    if (toListen && result) log.givenUp(child.id, result);
+  }, [toListen, result, child.id, log]);
 
   const go = v.autoInMs === 0;
   useEffect(() => {

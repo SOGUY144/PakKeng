@@ -50,6 +50,28 @@ export function noteCheckGivenUp(childId: string, r: DailyCheckRecord): RaiseRes
   return raiseDailyCheckFailed({ childId, source: r.source, at: r.at, deviceId: r.deviceId, reason, humNasalance: r.humPct, papaNasalance: r.papaPct });
 }
 
+/**
+ * One visit to the check screen. A result is saved once, under the source that was listening when it appeared: the
+ * adult can switch between the demo and the real device while it is still on screen, and a demo result must never be
+ * saved again as the device's.
+ */
+export class CheckLog {
+  private readonly saved = new WeakMap<ResultPart, DailyCheckRecord>();
+
+  finished(childId: string, r: ResultPart, on: { source: SignalKind; at: Date; deviceId: string | null }): void {
+    if (this.saved.has(r)) return;
+    const record = dailyCheckRecord(r, on);
+    this.saved.set(r, record);
+    recordDailyCheck(childId, record);
+  }
+
+  /** The child goes to the listening game because of this result. */
+  givenUp(childId: string, r: ResultPart): void {
+    const record = this.saved.get(r);
+    if (record) noteCheckGivenUp(childId, record);
+  }
+}
+
 /** The mark a lesson try carries: today's check of the same child and the same source. */
 export function attemptDailyCheck(db: DemoDB, childId: string, source: SignalKind, now: Date): DailyCheck {
   const r = db.dailyChecks?.[childId]?.[source];

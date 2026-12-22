@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { listAlerts } from "./alerts";
-import { attemptDailyCheck, dailyCheckRecord, noteCheckGivenUp, recordDailyCheck } from "./dailyChecks";
+import { attemptDailyCheck, CheckLog, dailyCheckRecord, noteCheckGivenUp, recordDailyCheck } from "./dailyChecks";
 import type { DailyCheckRecord } from "./schema";
 import { clearDemoPlays, getDB, resetAllDemoData, saveCalibration } from "./store";
 
@@ -54,6 +54,37 @@ describe("a check that is not ready", () => {
     expect(all).toHaveLength(2);
     expect(all.find((a) => a.source === "device")?.detail).toEqual({ reason: "not-separated", humNasalance: 48, papaNasalance: 44 });
     expect(all.find((a) => a.source === "demo")?.detail).toMatchObject({ reason: "too-quiet" });
+  });
+});
+
+describe("CheckLog: a result belongs to the source that made it", () => {
+  const demo = { source: "demo", at: AT, deviceId: "MOCK-0001" } as const;
+  const device = { source: "device", at: LATER, deviceId: "pk-1" } as const;
+
+  it("switching from demo to the real device while a result is on screen saves nothing as the device's", () => {
+    const log = new CheckLog();
+    const ok = result();
+    log.finished(ID, ok, demo);
+    log.finished(ID, ok, device);
+    expect(getDB().dailyChecks?.[ID]).toEqual({ demo: expect.objectContaining({ source: "demo", at: AT.toISOString(), deviceId: "MOCK-0001" }) });
+    expect(getDB().calibrations[ID]).toMatchObject({ simulated: true, at: AT.toISOString() });
+  });
+
+  it("the clinician's note also keeps the source of the result", () => {
+    const log = new CheckLog();
+    const r = result(refit);
+    log.finished(ID, r, demo);
+    log.finished(ID, r, device);
+    log.givenUp(ID, r);
+    log.givenUp(ID, r);
+    expect(listAlerts({ childId: ID, kinds: ["daily-check-failed"] }).map((a) => a.source)).toEqual(["demo"]);
+  });
+
+  it("a new check on the device is saved as the device's", () => {
+    const log = new CheckLog();
+    log.finished(ID, result(), demo);
+    log.finished(ID, result(), device);
+    expect(Object.keys(getDB().dailyChecks?.[ID] ?? {}).sort()).toEqual(["demo", "device"]);
   });
 });
 
