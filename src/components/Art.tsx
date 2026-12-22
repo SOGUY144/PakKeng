@@ -336,7 +336,7 @@ const TOPPING_DRAW: Record<string, (x: number) => ReactNode> = {
 export function GameThumb({ game }: { game: "runner" | "balloon" | "frog" | "kick" | "tower" | "train" | "plane" | "bakery" }) {
   if (game === "plane")
     return (
-      <svg viewBox="0 0 120 84" width="100%" aria-hidden="true">
+      <svg viewBox="0 0 120 84" width="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <defs>
           <linearGradient id="thumb-plane-sky" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#cdf2df" />
@@ -365,7 +365,7 @@ export function GameThumb({ game }: { game: "runner" | "balloon" | "frog" | "kic
     );
   if (game === "bakery")
     return (
-      <svg viewBox="0 0 120 84" width="100%" aria-hidden="true">
+      <svg viewBox="0 0 120 84" width="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <rect width="120" height="84" fill="#ffeef0" />
         <path d="M0 0 H120 V16 C110 22 100 16 90 22 C80 16 70 22 60 16 C50 22 40 16 30 22 C20 16 10 22 0 16 Z" fill="#ff9fb4" />
         <rect y="58" width="120" height="26" fill="#fff6ea" />

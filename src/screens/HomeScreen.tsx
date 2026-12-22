@@ -446,6 +446,25 @@ export function HomeScreen() {
           </p>
         </section>
 
+        {/* the word lesson “ครูพาพูด” (#/lesson): in view without scrolling on every screen; not one of the day's rounds */}
+        <a className="home-lesson" href={hrefFor("lesson")} onClick={() => haptics.buzz("tap")}>
+          <span className="home-lesson__pic" aria-hidden="true">
+            <RenderImg name="hero-bunny" fallback={<Bunny size={64} />} />
+          </span>
+          <span className="home-lesson__text">
+            <strong>ครูพาพูด</strong>
+            <small>
+              ฟังกระต่ายพูด <span className="nowrap">แล้วพูดตามทีละคำ</span>
+            </small>
+          </span>
+          <span className="home-lesson__word" aria-hidden="true">
+            <RenderImg name="friend-crab" fallback={null} />ปู
+          </span>
+          <span className="home-lesson__go" aria-hidden="true">
+            <Icon name="next" size={22} />
+          </span>
+        </a>
+
         <section className="home-path" aria-labelledby="path-title">
           <h2 id="path-title" className="sr-only">
             เส้นทางวันนี้
