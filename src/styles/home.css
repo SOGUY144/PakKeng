@@ -1499,6 +1499,22 @@ button.trail__node:focus-visible {
   }
 }
 
+/* big desktop screens: the card is wide, so the dots and the chest grow with it */
+@media (min-width: 1700px) and (orientation: landscape) and (min-height: 1000px) {
+  .home > .home-today {
+    --dot: 26px;
+    --no: 26px;
+    grid-template-columns: minmax(0, 1fr) 84px;
+  }
+  .home-sets {
+    max-width: none;
+  }
+  .home-today__chest {
+    width: 84px;
+    height: 84px;
+  }
+}
+
 /* short wide screens (laptops, laptops at 125% zoom, iPad sideways): everything tightens so the path, today's card
    and two rows of cards still fit one screen */
 @media (min-width: 900px) and (orientation: landscape) and (max-height: 830px) {
