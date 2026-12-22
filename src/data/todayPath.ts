@@ -28,6 +28,8 @@ export interface TodayPath {
   /** Rounds played beyond the plan (the path is complete; they are not new steps). */
   extra: number;
   complete: boolean;
+  /** The day has one chest (on the path and on the "วันนี้" card): all the rounds, or all the lesson's words, open it. */
+  chestOpen: boolean;
   nodes: PathNode[];
   practiceSec: number;
   targetSec: number;
@@ -54,7 +56,7 @@ function playOf(s: Session): PathPlay {
   return isDoorAlone(s) ? "gate" : s.game;
 }
 
-export function todayPath(input: { dailyMinutes: number; sessions: Session[]; calibratedToday: boolean; now: Date; childId?: string }): TodayPath {
+export function todayPath(input: { dailyMinutes: number; sessions: Session[]; calibratedToday: boolean; now: Date; childId?: string; lessonDone?: boolean }): TodayPath {
   const { dailyMinutes, calibratedToday, now, childId } = input;
   const today = input.sessions
     .filter((s) => (childId === undefined || s.childId === childId) && isSameDay(new Date(s.startedAt), now))
@@ -66,13 +68,14 @@ export function todayPath(input: { dailyMinutes: number; sessions: Session[]; ca
   const rounds = roundsFor(dailyMinutes);
   const played = tried.length;
   const complete = played >= rounds;
+  const chestOpen = complete || input.lessonDone === true;
 
   const nodes: PathNode[] = [{ kind: "mic", state: calibratedToday ? "done" : "open" }];
   for (let i = 0; i < rounds; i++) {
     if (i < played) nodes.push({ kind: "round", state: "done", round: i + 1, play: playOf(tried[i]) });
     else nodes.push({ kind: "round", state: i === played ? "current" : "locked", round: i + 1 });
   }
-  nodes.push({ kind: "chest", state: complete ? "open" : "locked" });
+  nodes.push({ kind: "chest", state: chestOpen ? "open" : "locked" });
 
   const practiceSec = today.reduce((n, s) => n + s.durationSec, 0);
   const targetSec = dailyMinutes * 60;
@@ -81,6 +84,7 @@ export function todayPath(input: { dailyMinutes: number; sessions: Session[]; ca
     played,
     extra: Math.max(0, played - rounds),
     complete,
+    chestOpen,
     nodes,
     practiceSec,
     targetSec,

@@ -7,86 +7,64 @@
   gap: var(--sp-4);
 }
 
-/* a step or card that takes focus never hides under the sticky banner */
+/* a step or card that takes focus keeps some room above it */
 .home button {
-  scroll-margin-top: 120px;
+  scroll-margin-top: 48px;
 }
 
-/* slim utility bar: data source (honest demo label) + teacher link */
+/* the adult corner, top right (decision 14): the teacher's page, with the signal source as a quiet second line.
+   On phones and portrait tablets it shares the greeting's row. */
 .home-top {
+  position: relative;
+  z-index: 1;
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--sp-2);
+  justify-content: flex-end;
+  height: 48px;
+  margin-bottom: calc(-48px - var(--sp-4));
+  pointer-events: none;
 }
 
-.device {
-  display: grid;
-  justify-items: start;
-  gap: 6px;
-}
-
-.device__pill {
+.home-adult {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 12px;
-  border: none;
-  border-radius: var(--r-pill);
-  background: var(--info-soft);
-  color: #4c3a99;
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.device__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #7c66d9;
-}
-
-.device__pill--connecting .device__dot {
-  background: var(--warn);
-}
-
-.device__pill--disconnected {
-  background: #fde8e8;
-  color: #8f2424;
-}
-
-.device__pill--disconnected .device__dot {
-  background: #c24141;
-}
-
-.device__info {
-  max-width: 280px;
-  padding: 8px 12px;
+  gap: 8px;
+  min-height: 48px;
+  padding: 2px 4px 2px 12px;
   border-radius: var(--r-md);
-  background: var(--surface);
-  box-shadow: var(--shadow-2);
   color: var(--ink-2);
-  font-size: var(--fs-xs);
-}
-
-.home-top__adult {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 12px;
-  border-radius: var(--r-pill);
-  color: var(--ink-2);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-small);
   font-weight: 600;
+  line-height: 1.35;
   text-decoration: none;
+  pointer-events: auto;
 }
 
-.home-top__adult:hover {
+.home-adult:hover {
   background: var(--surface);
   color: var(--ink);
+}
+
+.home-adult:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.home-adult small {
+  display: block;
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  font-weight: 400;
+}
+
+.home-adult--connecting small {
+  color: var(--warn-text);
+  font-weight: 600;
+}
+
+/* the device dropped: the one adult note that has to be noticed */
+.home-adult--disconnected small {
+  color: #8f2424;
+  font-weight: 600;
 }
 
 /* greeting + two counters */
@@ -128,6 +106,8 @@
 .home-head__who {
   grid-area: who;
   min-width: 0;
+  /* room for the adult corner on the same row */
+  padding-right: 124px;
 }
 
 .home-head__hello {
@@ -175,14 +155,15 @@
   color: var(--candy-mint-ink);
 }
 
-/* today banner: stays in view while the path scrolls (like a unit banner) */
+/* "วันนี้": one dot for every time the child speaks in the lesson, 3 sets of 8 (design/mockups/D1-home.html) */
 .home-today {
-  position: sticky;
-  top: 8px;
-  z-index: 5;
+  --dot: 20px;
+  --no: 26px;
   display: grid;
-  gap: 8px;
-  padding: 12px 18px 14px;
+  grid-template-columns: minmax(0, 1fr) 64px;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 14px 16px 18px 18px;
   border-radius: var(--r-lg);
   background: var(--primary);
   color: var(--primary-ink);
@@ -191,43 +172,127 @@
     0 14px 24px -14px rgba(76, 45, 191, 0.7);
 }
 
-.home-today__text {
+.home-today__head {
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 2px 10px;
-  margin: 0;
+  gap: 0 10px;
 }
 
-.home-today__text strong {
+.home-today__title {
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.3;
+}
+
+.home-today__title small {
+  margin-left: 4px;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.home-today__count {
+  margin: 0;
+  font-size: var(--fs-small);
+}
+
+.home-sets {
+  display: grid;
+  gap: 8px;
+  max-width: 340px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-set {
+  display: grid;
+  grid-template-columns: var(--no) minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 8px;
+}
+
+.home-set__no {
+  display: grid;
+  place-items: center;
+  width: var(--no);
+  height: var(--no);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: 0.8rem;
   font-weight: 600;
 }
 
-.home-today__text span {
-  font-size: var(--fs-small);
-  opacity: 0.92;
+.home-set.is-now .home-set__no {
+  background: var(--surface);
+  color: var(--primary-text);
 }
 
-.home-today__track {
+/* the dots shrink before the row can overflow (360 px phones, the narrow column of a sideways iPad) */
+.home-set__dots {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 48px;
-  align-items: center;
-  gap: 10px;
+  grid-template-columns: repeat(var(--dots, 8), minmax(0, var(--dot)));
+  justify-content: space-between;
+  gap: 4px;
 }
 
-.home-today__bar {
-  height: 10px;
-  background: rgba(255, 255, 255, 0.28);
+.home-dot {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.28);
+}
+
+.home-dot.is-on {
+  background: var(--surface);
+  box-shadow:
+    inset 0 -3px 0 rgba(108, 75, 244, 0.18),
+    0 2px 0 rgba(34, 31, 59, 0.15);
+}
+
+/* the next dot: a thick ring that is always there, and a soft pulse around it (transform + opacity only) */
+.home-dot.is-next {
+  box-shadow: inset 0 0 0 3px #fff;
+}
+
+.home-dot.is-next::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  animation: dot-pulse 1.8s ease-out infinite;
+}
+
+@keyframes dot-pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+
+.home-set__star {
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.home-set.is-done .home-set__star {
+  color: var(--star);
 }
 
 .home-today__chest {
   display: block;
-  width: 48px;
-  height: 48px;
-  margin: -12px 0 -8px;
+  width: 64px;
+  height: 64px;
 }
 
 .home-today__chest img {
@@ -237,20 +302,12 @@
   object-fit: contain;
 }
 
-.home-today__bar .progress__fill {
-  background: var(--surface);
-}
-
-/* darker green: white text stays ≥ 4.5:1 */
+/* all 24 said: darker green, white text stays ≥ 4.5:1 */
 .home-today.is-complete {
   background: #157a59;
   box-shadow:
     0 5px 0 #0e5c42,
     0 14px 24px -14px rgba(17, 105, 76, 0.7);
-}
-
-.home-today.is-complete .home-today__text span {
-  opacity: 1;
 }
 
 /* the path */
@@ -613,7 +670,7 @@ button.trail__node:focus-visible {
   color: var(--primary-text);
 }
 
-/* the way into the word lesson "ครูพาพูด": one wide lemon card, under today's banner (phones) or above the games */
+/* the way into the word lesson "ครูพาพูด": one wide lemon card, under today's card (phones) or above the games */
 .home-lesson {
   display: flex;
   align-items: center;
@@ -894,7 +951,8 @@ button.trail__node:focus-visible {
   line-height: 1.35;
 }
 
-/* the other games: small tiles with a square picture and the verb (the colours come from .play-card--<game>) */
+/* the other games: small tiles (the colours come from .play-card--<game>). Picture beside the verb when the tile is
+   wide enough; a tile under 150 px (most computers) puts the picture on top and the name below (decision 19) */
 .plays-all {
   display: grid;
   gap: 16px;
@@ -920,6 +978,10 @@ button.trail__node:focus-visible {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.minis > li {
+  container-type: inline-size;
 }
 
 .mini {
@@ -979,8 +1041,33 @@ button.trail__node:focus-visible {
   line-height: 1.3;
 }
 
-/* the "new" / "play on" badges sit a little tighter on a small tile */
-.mini .play-card__new,
+@container (max-width: 149.98px) {
+  .mini {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    min-height: 0;
+    padding: 4px 4px 8px;
+    text-align: center;
+  }
+  .mini__pic {
+    width: auto;
+    height: var(--mini-pic, 68px);
+    aspect-ratio: auto;
+  }
+  .mini__pic img {
+    object-position: 50% 60%;
+  }
+  .mini__verb {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 0.85rem;
+  }
+}
+
+/* the "play on" badge sits a little tighter on a small tile */
 .mini .play-card__again {
   top: -9px;
   padding: 1px 8px;
@@ -1139,6 +1226,10 @@ button.trail__node:focus-visible {
 }
 
 /* adult footer */
+.home-foot__notice a {
+  white-space: nowrap;
+}
+
 .home-foot {
   display: grid;
   gap: 6px;
@@ -1149,16 +1240,25 @@ button.trail__node:focus-visible {
   font-size: var(--fs-xs);
 }
 
-/* the frame clips the sticky banner on wider screens; let the page scroll it instead */
-@media (min-width: 600px) {
-  .kid-frame.home {
-    overflow: visible;
-  }
-}
-
 @media (min-width: 700px) and (orientation: portrait) {
   .kid-frame.home {
     max-width: 760px;
+  }
+  .home-today {
+    --dot: 32px;
+    --no: 32px;
+    grid-template-columns: minmax(0, 1fr) 104px;
+    padding-inline: 24px;
+  }
+  .home-sets {
+    max-width: none;
+  }
+  .home-set {
+    column-gap: 16px;
+  }
+  .home-today__chest {
+    width: 104px;
+    height: 104px;
   }
   .trail__step {
     --step: 64px;
@@ -1188,7 +1288,7 @@ button.trail__node:focus-visible {
 }
 
 /* wide landscape (computer, iPad sideways): the home fills the whole screen, with no frame around it.
-   Left: greeting, today's banner and the path down the full height. Right: the teacher bar, the game cards in at
+   Left: greeting, today's card and the path down the full height. Right: the teacher bar, the game cards in at
    most two rows (an odd count makes the newest game a wide card), collectibles beside "my island". The adult footer
    runs along the bottom. The card pictures take the height that is left, so common desktop screens need no scroll;
    a long path (5–6 rounds) on a short screen lets the page grow instead of squeezing the steps. */
@@ -1210,7 +1310,7 @@ button.trail__node:focus-visible {
       "path  . collect island"
       "foot  foot foot foot";
     /* 1fr (not minmax(0, 1fr)): content that needs more room grows the page instead of overlapping.
-       The lesson row is fixed, so the taller "today" banner beside it does not stretch the card. */
+       The lesson row is fixed, so the taller "today" card beside it does not stretch the card. */
     --lesson-row: 88px;
     grid-template-rows: auto var(--lesson-row) auto 1fr auto auto;
     column-gap: var(--sp-4);
@@ -1228,14 +1328,19 @@ button.trail__node:focus-visible {
   .home > .home-top {
     grid-area: top;
     align-self: center;
-    align-items: center;
+    margin-bottom: 0;
+  }
+  .home-head__who {
+    padding-right: 0;
   }
   .home > .home-head {
     grid-area: head;
   }
   .home > .home-today {
+    --no: 22px;
     grid-area: today;
-    position: static;
+    gap: 6px 12px;
+    padding-block: 12px 16px;
   }
   .home > .home-lesson {
     grid-area: lesson;
@@ -1296,7 +1401,7 @@ button.trail__node:focus-visible {
     margin-top: 0;
     padding-top: var(--sp-3);
   }
-  .home-foot > .disclaimer {
+  .home-foot > .home-foot__notice {
     grid-column: 2;
     grid-row: 1 / span 2;
     text-align: end;
@@ -1377,7 +1482,11 @@ button.trail__node:focus-visible {
     /* 26px = the card's side padding and border; 1.3 = a little squarer than the renders' 360 × 252 */
     max-height: calc((100cqi - 26px) / 1.3);
   }
+  .home-sets {
+    gap: 5px;
+  }
   .home-choose .minis {
+    --mini-pic: clamp(50px, 7.2vh, 72px);
     grid-template-columns: none;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
@@ -1390,7 +1499,7 @@ button.trail__node:focus-visible {
   }
 }
 
-/* short wide screens (laptops, laptops at 125% zoom, iPad sideways): everything tightens so the path, the banner
+/* short wide screens (laptops, laptops at 125% zoom, iPad sideways): everything tightens so the path, today's card
    and two rows of cards still fit one screen */
 @media (min-width: 900px) and (orientation: landscape) and (max-height: 830px) {
   .kid-frame.home {
@@ -1412,12 +1521,20 @@ button.trail__node:focus-visible {
   .home-head__name {
     font-size: 1.45rem;
   }
-  .home-today {
-    gap: 6px;
-    padding-block: 10px;
+  .home > .home-today {
+    --dot: 18px;
+    gap: 3px 12px;
+    padding-block: 7px 11px;
   }
-  .home-today__minutes {
-    margin-top: 0;
+  .home-today__title {
+    font-size: 1.15rem;
+  }
+  .home-sets {
+    gap: 4px;
+  }
+  .home-today__chest {
+    width: 56px;
+    height: 56px;
   }
   .home > .home-lesson {
     padding-block: 0 4px;
@@ -1519,11 +1636,9 @@ button.trail__node:focus-visible {
     font-size: 0.7rem;
     line-height: 1.2;
   }
-  .home-today__minutes {
-    font-size: var(--fs-xs);
-  }
 }
 
+[data-motion="reduce"] .home-dot.is-next::after,
 [data-motion="reduce"] .trail__node.is-current::after,
 [data-motion="reduce"] .trail__bubble,
 [data-motion="reduce"] .home-sheet,
@@ -1542,15 +1657,6 @@ button.trail__node:focus-visible {
   animation: none;
   outline: 4px solid var(--primary-soft);
   outline-offset: 8px;
-}
-
-/* วันนี้: เวลาที่บันทึกเป็นข้อมูลรอง (เส้นทางนับรอบที่ได้ลองพูด) */
-.home-today__minutes {
-  margin: 6px 0 0;
-  /* on the card's purple / done-green: the card's own light text, a little softer (gray ink was unreadable there) */
-  color: inherit;
-  opacity: 0.88;
-  font-size: var(--fs-small, 0.85rem);
 }
 
 /* ทางรองไปเกาะของฉัน: ไม่แย่งปุ่มเริ่มเล่น */
