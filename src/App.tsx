@@ -41,7 +41,7 @@ const TITLES: Record<Route, string> = {
   kick: "ยิงจุดโทษ",
   tower: "หอคอยเมฆ",
   train: "รถไฟส่งของ",
-  plane: "นักบินฟองสบู่",
+  plane: "นักบินเมฆยิ้ม",
   bakery: "ร้านขนมของเพื่อน",
   island: "เกาะของฉัน",
   dashboard: "แดชบอร์ดนักแก้ไขการพูด",
@@ -81,7 +81,7 @@ function Screen({ route }: { route: Route }) {
   if (route === "kick" && !plan.games.kick) return <Locked game="เกมยิงจุดโทษ" />;
   if (route === "tower" && !plan.games.tower) return <Locked game="เกมหอคอยเมฆ" />;
   if (route === "train" && !plan.games.train) return <Locked game="เกมรถไฟส่งของ" />;
-  if (route === "plane" && !plan.games.plane) return <Locked game="เกมนักบินฟองสบู่" />;
+  if (route === "plane" && !plan.games.plane) return <Locked game="เกมนักบินเมฆยิ้ม" />;
   if (route === "bakery" && !plan.games.bakery) return <Locked game="เกมร้านขนมของเพื่อน" />;
   switch (route) {
     case "welcome":
