@@ -364,7 +364,8 @@ export function HomeScreen() {
   // stars of the current signal source only (demo play and real-device practice are kept apart)
   const source = signalKind();
   const lesson = lessonDay(useLessonTries(child.id, source));
-  const path = todayPath({ dailyMinutes: plan.dailyMinutes, sessions, calibratedToday: calToday, now, lessonDone: lesson.complete });
+  // the rounds, the chest and today's stars are of this source too, like the dots: a demo round never opens the device's chest
+  const path = todayPath({ dailyMinutes: plan.dailyMinutes, sessions: childSessions(db, child.id, source), calibratedToday: calToday, now, lessonDone: lesson.complete });
   const stars = starsFor(db, child, source);
   const ledger = ledgerOf(rewardsOf(db, child.id), source);
   // the child's character (chosen on the island) stands on the path and in the header
