@@ -1,9 +1,12 @@
 import { HapticsSetting } from "../components/HapticsSetting";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { BarChart, type ChartBar } from "../components/BarChart";
 import { AdultNotice, ViewSwitch } from "../components/Chrome";
 import { GAME_NAME } from "../data/copy";
 import { Icon, type IconName } from "../components/Icon";
+import { OpenStepBacks, StepBackHistory } from "../components/StepBackNotes";
+import { openStepBacks, stepBacksOf, subscribeAlerts } from "../data/alerts";
+import { alertsTable } from "../data/local/tables";
 import { showToast } from "../lib/toast";
 import { childSessions, lastSevenDays, REVIEW_RULES, reviewStatus, SOURCE_LABEL, weeklyBuckets, type ReviewStatus, type RuleState, type WeekBucket } from "../data/analytics";
 import { CALL_WORDS, callGroupNasal, RESONANCE_LABEL } from "../data/callWords";
@@ -434,6 +437,8 @@ const TABS: { id: Tab; label: string; icon: IconName }[] = [
 
 type ChartKind = "oral" | "nasal";
 
+const allAlerts = () => alertsTable().all();
+
 /** The character the child picked in the game: a small round portrait (falls back to the bunny). */
 function KidFace({ childId, db, size }: { childId: string; db: ReturnType<typeof useDB>; size: "sm" | "lg" }) {
   const species = rewardsOf(db, childId).species;
@@ -445,7 +450,8 @@ function KidFace({ childId, db, size }: { childId: string; db: ReturnType<typeof
 }
 
 /** Status dot + short label for a child: one place for what used to be a dropdown, a sidebar and a banner. */
-function statusOf(r: ReviewStatus): { cls: string; text: string } {
+function statusOf(r: ReviewStatus, openNotes: number): { cls: string; text: string } {
+  if (r.overall !== "review" && openNotes > 0) return { cls: "is-review", text: "มีเรื่องให้ดู" };
   return r.overall === "review" ? { cls: "is-review", text: "ควรทบทวน" } : r.overall === "insufficient" ? { cls: "is-insufficient", text: "ข้อมูลยังไม่พอ" } : { cls: "is-clear", text: "ไม่มีแจ้งเตือน" };
 }
 
@@ -459,13 +465,16 @@ export function DashboardScreen() {
   const now = new Date();
 
   const log = useLessonLog();
+  const alerts = useSyncExternalStore(subscribeAlerts, allAlerts, allAlerts);
 
   const all = db.children.map((c) => {
     const weeks = weeklyBuckets(childSessions(db, c.id), now, 8, undefined, lessonTries(log, c.id));
     return { child: c, weeks, review: reviewStatus(weeks, c.plan) };
   });
   const sel = all.find((x) => x.child.id === child.id) ?? all[0];
-  const status = statusOf(sel.review);
+  const notes = stepBacksOf(alerts, child.id);
+  const openNotes = openStepBacks(alerts, child.id);
+  const status = statusOf(sel.review, openNotes.length);
   const flagRule = sel.review.overall === "review" ? sel.review.rules.find((r) => r.state === "flag") : undefined;
   const wk = sel.weeks[sel.weeks.length - 1];
   const prev = sel.weeks[sel.weeks.length - 2];
@@ -518,7 +527,7 @@ export function DashboardScreen() {
         </h2>
         <ul className="kids">
           {all.map((x) => {
-            const s = statusOf(x.review);
+            const s = statusOf(x.review, openStepBacks(alerts, x.child.id).length);
             const last = x.weeks[x.weeks.length - 1];
             return (
               <li key={x.child.id}>
@@ -589,6 +598,8 @@ export function DashboardScreen() {
             </div>
           </section>
         ) : null}
+
+        <OpenStepBacks alerts={openNotes} />
 
         <div className="dash-tabs" role="tablist" aria-label={`ข้อมูลของ ${child.id}`}>
           {TABS.map((t) => (
@@ -879,6 +890,7 @@ export function DashboardScreen() {
               </table>
             </div>
           </div>
+          <StepBackHistory alerts={notes} />
         </section>
 
         <section role="tabpanel" id="panel-plan" aria-labelledby="tab-plan" className="dash-panel" hidden={tab !== "plan"}>

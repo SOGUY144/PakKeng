@@ -100,7 +100,7 @@ API: `appendAttempt` · `rateAttempt` · `listAttempts(query)` · `attemptsByChi
 
 | kind | id (กันซ้ำ) | detail |
 |---|---|---|
-| `step-back` | ตาม `eventId` ของบทเรียน หรือ เด็ก+เวลา+คำ | `fromStep`, `toStep`, `itemId`, `consecutiveFails`, `sessionId` |
+| `step-back` | ตาม `eventId` ของบทเรียน หรือ เด็ก+เวลา+คำ | `fromStep`, `toStep` (null = ไม่มีคำที่ง่ายกว่า), `itemId`, `toItemId`, `consecutiveFails`, `sessionId` (รหัสบทเรียน) |
 | `daily-check-failed` | หนึ่งอันต่อ เด็ก+แหล่ง+วัน | `reason` (`not-separated` / `no-signal` / `too-quiet` / `other`), `humNasalance`, `papaNasalance` |
 
 ทุกอันมี `at`, `day`, `source`, `deviceId`, `message` (ไทย) และ `acknowledgedAt` (หมอกดรับทราบ = ทำเครื่องหมาย ไม่ลบ)

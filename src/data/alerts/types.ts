@@ -13,8 +13,11 @@ export type CheckFailure = "not-separated" | "no-signal" | "too-quiet" | "other"
 export interface StepBackDetail {
   /** Step / level ids of the plan (or of the lesson flow when there is no monthly plan). */
   fromStep: string;
-  toStep: string;
+  /** null = the word bank has no easier word: the child kept the same one. */
+  toStep: string | null;
   itemId: string | null;
+  /** The easier word the lesson went to (absent on records written before 28 ธ.ค. 2569). */
+  toItemId?: string | null;
   /** Fails in a row that triggered the step back (brief 4.4: 3). */
   consecutiveFails: number;
   sessionId: string | null;

@@ -46,11 +46,15 @@ export interface LessonPlan {
 
 export interface LessonDeps extends Pick<FlowContext, "item" | "easierItem" | "example" | "config"> {
   onRecord?(record: AttemptRecord): void;
-  onAlert?(alert: ClinicianAlert): void;
+  /** Returns true when the note for the therapist was really saved (the screen says so only then). */
+  onAlert?(alert: ClinicianAlert): boolean;
   /** Wall clock (epoch ms) stamped on records. Default Date.now. */
   clock?(): number;
   timings?: Partial<LessonTimings>;
 }
+
+/** A note for the therapist and whether it was saved. */
+export type LessonAlert = ClinicianAlert & { saved: boolean };
 
 /** What the screen shows (rebuilt on demand; `version` changes when phase, stage or progress change). */
 export interface LessonView {
@@ -79,7 +83,7 @@ export interface LessonView {
   lastValues: UtteranceValues | null;
   lastOutcome: AttemptRecord["outcome"] | null;
   aiWarning: string | null;
-  alerts: readonly ClinicianAlert[];
+  alerts: readonly LessonAlert[];
   version: number;
 }
 
@@ -93,7 +97,7 @@ export class LessonSession {
   spokenToday = 0;
   lastValues: UtteranceValues | null = null;
   lastOutcome: AttemptRecord["outcome"] | null = null;
-  readonly alerts: ClinicianAlert[] = [];
+  readonly alerts: LessonAlert[] = [];
   version = 0;
 
   private readonly ctx: FlowContext;
@@ -301,8 +305,7 @@ export class LessonSession {
         this.lastOutcome = e.record.outcome;
         this.deps.onRecord?.(e.record);
       } else {
-        this.alerts.push(e.alert);
-        this.deps.onAlert?.(e.alert);
+        this.alerts.push({ ...e.alert, saved: this.deps.onAlert?.(e.alert) === true });
       }
     }
     const phaseChanged = res.state.phase !== this.flow.phase || res.state.item.id !== this.flow.item.id;

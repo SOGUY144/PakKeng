@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DemoPanel } from "../components/DemoPanel";
 import { Icon } from "../components/Icon";
+import { alertsStorageStatus, raiseStepBack } from "../data/alerts";
 import { appendAttempt } from "../data/attempts";
 import { POSITIONING, VALIDATION_NOTE } from "../data/copy";
 import { attemptDailyCheck } from "../data/dailyChecks";
@@ -8,7 +9,7 @@ import { getDB, useDB } from "../data/store";
 import { SET_DONE_COPY } from "../lesson/curriculum/copy";
 import { CELEBRATE_COPY, clusterNote, HINT_COPY, PARENT_NO_RATING_LABEL, STEP_BACK_COPY, VALUES_ONLY_COPY } from "../lesson/flow/copy";
 import type { HintReason } from "../lesson/flow/types";
-import { DEFAULT_LESSON_ITEMS, deviceVoiceExample, easierItemId, lessonItemRef, LessonSession, toNewAttempt, type LessonView } from "../lesson/session";
+import { DEFAULT_LESSON_ITEMS, deviceVoiceExample, easierItemId, lessonItemRef, LessonSession, toNewAttempt, toStepBack, type LessonView } from "../lesson/session";
 import { getItem } from "../lesson/words/wordBank";
 import { useReducedMotion } from "../lib/hooks";
 import { navigate } from "../lib/router";
@@ -142,6 +143,13 @@ export function LessonScreen() {
               appendAttempt(toNewAttempt(r, { lessonId, fw: src.identity?.().fw ?? null, dailyCheck: attemptDailyCheck(getDB(), childId, mock ? "demo" : "device", new Date()) }));
             } catch {
               // storage trouble never stops the lesson (the attempt log reports its own status)
+            }
+          },
+          onAlert: (a) => {
+            try {
+              return raiseStepBack(toStepBack(a, { deviceId: id, lessonId })).ok && alertsStorageStatus().persisted;
+            } catch {
+              return false;
             }
           },
         },
@@ -326,7 +334,7 @@ export function LessonScreen() {
               <div>
                 <dt>ยังไม่ผ่านติดกัน</dt>
                 <dd>
-                  {v.notPassedStreak} จาก {v.stepBackAfter} (ครบแล้วถอยไปคำที่ง่ายกว่า และแจ้งหมอ)
+                  {v.notPassedStreak} จาก {v.stepBackAfter} (ครบแล้วไปฝึกคำที่ง่ายกว่าก่อน และบันทึกไว้ให้หมอดู)
                 </dd>
               </div>
               <div>
@@ -345,11 +353,11 @@ export function LessonScreen() {
             </dl>
 
             {v.alerts.length > 0 ? (
-              <ul className="lesson-alerts" aria-label="แจ้งหมอแล้ว">
+              <ul className="lesson-alerts" aria-label="ที่บันทึกไว้ให้หมอ">
                 {v.alerts.map((a) => (
                   <li key={`${a.itemId}-${a.at}`}>
-                    แจ้งหมอแล้ว: {lessonItemRef(a.itemId)?.word ?? a.itemId} ยังไม่ผ่าน {a.streak} ครั้งติด
-                    {a.toItemId ? ` จึงถอยไปฝึก “${lessonItemRef(a.toItemId)?.word ?? a.toItemId}” ก่อน` : " และไม่มีคำที่ง่ายกว่า"}
+                    {a.saved ? "แจ้งหมอแล้ว ดูได้ในแดชบอร์ด" : "บันทึกให้หมอในเครื่องนี้ไม่ได้ ช่วยบอกหมอเองนะ"}: “{lessonItemRef(a.itemId)?.word ?? a.itemId}” ค่ายังไม่อยู่ในเกณฑ์ หรือผู้ใหญ่ฟังแล้วยังไม่เหมือนตัวอย่าง {a.streak} ครั้งติดกัน
+                    {a.toItemId ? ` จึงไปฝึก “${lessonItemRef(a.toItemId)?.word ?? a.toItemId}” ก่อน` : " ไม่มีคำที่ง่ายกว่านี้ จึงฝึกคำเดิมต่อ"}
                     {a.source === "mock" ? " (โหมดสาธิต)" : ""}
                   </li>
                 ))}

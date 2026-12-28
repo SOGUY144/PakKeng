@@ -61,7 +61,7 @@ class Feed {
   }
 }
 
-function lesson(plan: Partial<LessonPlan> = {}) {
+function lesson(plan: Partial<LessonPlan> = {}, saves = true) {
   const records: AttemptRecord[] = [];
   const alerts: ClinicianAlert[] = [];
   let wall = Date.UTC(2026, 11, 21, 3, 0, 0);
@@ -72,7 +72,10 @@ function lesson(plan: Partial<LessonPlan> = {}) {
       easierItem: easierItemId,
       example: deviceVoiceExample,
       onRecord: (r) => records.push(r),
-      onAlert: (a) => alerts.push(a),
+      onAlert: (a) => {
+        alerts.push(a);
+        return saves;
+      },
       clock: () => (wall += 16),
     },
     1000,
@@ -235,10 +238,22 @@ describe("LessonSession (screen A)", () => {
     expect(s.phase).toBe("stepBack");
     const easier = easierItemId("p-syl-uu");
     expect(alerts).toEqual([expect.objectContaining({ kind: "stepBack", itemId: "p-syl-uu", toItemId: easier, source: "mock" })]);
+    expect(s.view(feed.now).alerts).toEqual([expect.objectContaining({ itemId: "p-syl-uu", saved: true })]);
     expect(s.view(feed.now).stepBackWord).toBe(lessonItemRef(easier as string)?.word);
     feed.run(LESSON_TIMINGS.stepBackMs + 50);
     expect(s.phase).toBe("modelDemo");
     expect(s.flow.item.id).toBe(easier);
+  });
+
+  it("does not claim the therapist was told when the note was not saved", () => {
+    const { s, feed } = lesson({}, false);
+    for (let i = 0; i < 3; i++) {
+      s.modelDone(feed.now);
+      feed.say(NASAL_HIGH);
+      s.rate("notLike", feed.now);
+      feed.run(LESSON_TIMINGS.hintMs + 50);
+    }
+    expect(s.view(feed.now).alerts.map((a) => a.saved)).toEqual([false]);
   });
 
   it("pauses after a full set before the mic opens again, then goes on with set 2", () => {

@@ -13,8 +13,13 @@ export interface StepBackInput {
   at: string;
   deviceId?: string | null;
   fromStep: string;
-  toStep: string;
+  /** null = there was no easier step to go to. */
+  toStep: string | null;
   itemId?: string | null;
+  toItemId?: string | null;
+  /** The words as shown, for the message (the ids are kept either way). */
+  word?: string;
+  toWord?: string;
   consecutiveFails: number;
   sessionId?: string | null;
   /** Stable id of the event from the lesson flow; otherwise derived from child, time and item. */
@@ -50,6 +55,14 @@ const REASON_TEXT: Record<CheckFailure, string> = {
   other: "เช็กไม่ผ่าน",
 };
 
+/** One line for the therapist: what was counted and what the lesson did next. Never the child's failure or a diagnosis. */
+function stepBackMessage(i: StepBackInput): string {
+  const named = i.word ?? i.itemId;
+  const what = `${named ? `คำ “${named}” (ขั้น${i.fromStep})` : `ขั้น${i.fromStep}`}: ค่ายังไม่อยู่ในเกณฑ์ หรือผู้ใหญ่ฟังแล้วยังไม่เหมือนตัวอย่าง ${i.consecutiveFails} ครั้งติดกัน`;
+  if (i.toStep === null) return `${what} · ไม่มีคำที่ง่ายกว่านี้ในคลังคำ บทเรียนจึงให้ฝึกคำเดิมต่อ`;
+  return `${what} · บทเรียนพาไปฝึก${i.toWord ? ` “${i.toWord}”` : ""} (ขั้น${i.toStep}) ก่อน`;
+}
+
 const fmt = (v: number | null | undefined) => (typeof v === "number" ? `${Math.round(v)}%` : "—");
 
 export function createAlertLog(deps: { table: Collection<AlertRecord>; onWrite?: (a: AlertRecord) => void; now?: () => Date }) {
@@ -69,7 +82,7 @@ export function createAlertLog(deps: { table: Collection<AlertRecord>; onWrite?:
     /** The lesson flow stepped the child back (brief 4.4: three fails in a row). One alert per event. */
     raiseStepBack(i: StepBackInput): RaiseResult {
       const at = when(i.at);
-      if (!at || !i.childId || !i.fromStep || !i.toStep) return { ok: false, error: "childId, at, fromStep and toStep are required" };
+      if (!at || !i.childId || !i.fromStep || i.toStep === "") return { ok: false, error: "childId, at, fromStep and toStep are required" };
       const id = i.eventId ? `al-step-${i.eventId}` : `al-step-${i.source}-${i.childId}-${at.getTime().toString(36)}-${i.itemId ?? "none"}`;
       return insert({
         id,
@@ -79,8 +92,8 @@ export function createAlertLog(deps: { table: Collection<AlertRecord>; onWrite?:
         at: at.toISOString(),
         day: localDay(at),
         deviceId: i.deviceId ?? null,
-        detail: { fromStep: i.fromStep, toStep: i.toStep, itemId: i.itemId ?? null, consecutiveFails: i.consecutiveFails, sessionId: i.sessionId ?? null },
-        message: `ถอยจากขั้น ${i.fromStep} ไปขั้น ${i.toStep} หลังไม่ผ่าน ${i.consecutiveFails} ครั้งติด${i.itemId ? ` (คำ ${i.itemId})` : ""}`,
+        detail: { fromStep: i.fromStep, toStep: i.toStep, itemId: i.itemId ?? null, toItemId: i.toItemId ?? null, consecutiveFails: i.consecutiveFails, sessionId: i.sessionId ?? null },
+        message: stepBackMessage(i),
         acknowledgedAt: null,
       });
     },
@@ -130,6 +143,16 @@ export function createAlertLog(deps: { table: Collection<AlertRecord>; onWrite?:
 
 export type AlertLog = ReturnType<typeof createAlertLog>;
 
+/** One child's step backs from the lesson, newest first (each with its own source label; never added up across sources). */
+export function stepBacksOf(alerts: readonly AlertRecord[], childId: string): AlertRecord[] {
+  return alerts.filter((a) => a.kind === "step-back" && a.childId === childId).sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/** Those the therapist has not marked as seen. */
+export function openStepBacks(alerts: readonly AlertRecord[], childId: string): AlertRecord[] {
+  return stepBacksOf(alerts, childId).filter((a) => a.acknowledgedAt === null);
+}
+
 let log: AlertLog | null = null;
 function defaultLog(): AlertLog {
   if (!log) {
@@ -147,4 +170,6 @@ export const raiseStepBack = (i: StepBackInput) => defaultLog().raiseStepBack(i)
 export const raiseDailyCheckFailed = (i: DailyCheckInput) => defaultLog().raiseDailyCheckFailed(i);
 export const listAlerts = (q?: AlertQuery) => defaultLog().list(q);
 export const acknowledgeAlert = (id: string) => defaultLog().acknowledge(id);
+/** Is the alert log saved on this device (and if not, why)? */
+export const alertsStorageStatus = () => alertsTable().status();
 export const subscribeAlerts = (l: () => void) => alertsTable().subscribe(l);

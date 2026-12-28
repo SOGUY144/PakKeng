@@ -18,7 +18,7 @@ describe("step-back alerts", () => {
     expect(r.ok && r.status).toBe("added");
     if (!r.ok) return;
     expect(r.alert).toMatchObject({ kind: "step-back", childId: "C-014", source: "device", day: "2026-12-15", deviceId: "pk-esp32-01", acknowledgedAt: null, detail: { fromStep: "word", toStep: "syllable", itemId: "pla", consecutiveFails: 3, sessionId: "d-runner-x" } });
-    expect(r.alert.message).toMatch(/ถอยจากขั้น word ไปขั้น syllable หลังไม่ผ่าน 3 ครั้งติด/);
+    expect(r.alert.message).toMatch(/คำ “pla” \(ขั้นword\).*3 ครั้งติดกัน.*ขั้นsyllable/);
     expect(open(s).list()).toHaveLength(1);
   });
 
@@ -34,6 +34,7 @@ describe("step-back alerts", () => {
   it("refuses an alert without child, time or steps", () => {
     expect(open().raiseStepBack({ ...stepBack, at: "not a time" }).ok).toBe(false);
     expect(open().raiseStepBack({ ...stepBack, fromStep: "" }).ok).toBe(false);
+    expect(open().raiseStepBack({ ...stepBack, toStep: "" }).ok).toBe(false);
   });
 });
 
