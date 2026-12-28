@@ -12,10 +12,14 @@ export type MicChannels = "both" | "nasal-missing" | "oral-missing";
  * - "none": no airflow field at all (today's firmware has no sensor)
  * - "voice": flow follows the nasal share while speaking (nasal sounds let air out of the nose), none in silence
  * - "leak": as "voice", plus a puff of air through the nose on each simulated pressure consonant (nasal air emission)
+ * - "steady": air through the nose at full strength for as long as there is speech
+ * - "still": the sensor is there and reads 0
  * - "breath": as "voice", plus slow nose breathing between words (what scoring has to cut out)
  * Not to be confused with `leak` below (the phone speaker leaking into the mics).
  */
-export type AirflowPattern = "none" | "voice" | "leak" | "breath";
+export type AirflowPattern = "none" | "voice" | "still" | "leak" | "steady" | "breath";
+/** The simulated sensor itself: sending, unplugged, or not part of the device. Without it a packet has no airflow value. */
+export type AirflowSensor = "on" | "lost" | "none";
 
 export interface MockParams {
   /** Slider value: simulated oral % (nasal = 100 - oral). */
@@ -36,6 +40,7 @@ export interface MockParams {
   speaker: boolean;
   /** Simulated nasal airflow pattern (see AirflowPattern). */
   airflowPattern: AirflowPattern;
+  airflowSensor: AirflowSensor;
   /** Peak simulated airflow, 0–100 in the mock's "raw" units (not ml/s). */
   airflowLevel: number;
 }
@@ -53,6 +58,7 @@ export const MOCK_DEFAULTS: MockParams = {
   leak: false,
   speaker: false,
   airflowPattern: "voice",
+  airflowSensor: "on",
   airflowLevel: 40,
 };
 
@@ -151,8 +157,10 @@ export function mockReading(params: MockParams, oral: number, speech: boolean) {
  * `nasalShare` = 0–1. undefined = no sensor ("none").
  */
 export function mockAirflowAt(params: MockParams, elapsedMs: number, speech: boolean, nasalShare: number): number | undefined {
-  if (params.airflowPattern === "none") return undefined;
+  if (params.airflowSensor !== "on" || params.airflowPattern === "none") return undefined;
+  if (params.airflowPattern === "still") return 0;
   const level = clamp(params.airflowLevel, 0, 100);
+  if (params.airflowPattern === "steady") return speech ? round1(level) : 0;
   const voice = speech ? level * clamp(nasalShare, 0, 1) : 0;
   if (params.airflowPattern === "leak" && speech && elapsedMs % AIRFLOW_PUFF_PERIOD_MS < AIRFLOW_PUFF_MS) {
     return round1(Math.max(voice, level));

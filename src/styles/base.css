@@ -457,6 +457,27 @@ svg {
   background: var(--ink);
 }
 
+/* simulated nasal airflow: the peach of the air picture, never the orange of the nasal voice */
+.range--air::-webkit-slider-runnable-track {
+  background: linear-gradient(90deg, var(--air-nose-line) 0 var(--pct), var(--air-nose) var(--pct) 100%);
+}
+
+.range--air::-moz-range-track {
+  background: var(--air-nose);
+}
+
+.range--air::-moz-range-progress {
+  background: var(--air-nose-line);
+}
+
+.range--air::-webkit-slider-thumb {
+  border-color: var(--air-nose-line);
+}
+
+.range--air::-moz-range-thumb {
+  border-color: var(--air-nose-line);
+}
+
 .range:disabled {
   opacity: 0.55;
   cursor: not-allowed;

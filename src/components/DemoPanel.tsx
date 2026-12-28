@@ -1,11 +1,13 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { isPlaying, subscribePlaying } from "../lib/speech";
 import { mockSource, switchToDemo, useConnection, useMockParams, useSignalSource } from "../signal/mock";
-import type { MicChannels, SpeechMode, ValuePattern, VoiceLevel } from "../signal/MockSignalSource";
+import { AIR_BUTTONS, DEMO_PRESETS, demoFaults, isPreset, pickAirPattern, shownAir, shownOral } from "../signal/demoPanel";
+import type { AirflowSensor, MicChannels, SpeechMode, ValuePattern, VoiceLevel } from "../signal/MockSignalSource";
 import { renderDelayStats } from "../signal/latency";
 import { useMotionPref } from "../lib/hooks";
 import { setMotionPref, type MotionPref } from "../lib/motion";
 import { setGfxPref, stageMode, TIER_LABEL, useGfx, type GfxPref, type GfxState } from "../three/gfx";
+import { AirSpark } from "./AirSpark";
 import { Icon } from "./Icon";
 
 interface DemoPanelProps {
@@ -39,6 +41,12 @@ const CHANNELS: { id: MicChannels; label: string }[] = [
   { id: "oral-missing", label: "ไมค์ล่าง (ปาก) หลุด" },
 ];
 
+const SENSORS: { id: AirflowSensor; label: string }[] = [
+  { id: "on", label: "ต่ออยู่" },
+  { id: "lost", label: "หลุด" },
+  { id: "none", label: "เครื่องไม่มี" },
+];
+
 const GFX: { id: GfxPref; label: string }[] = [
   { id: "auto", label: "อัตโนมัติ" },
   { id: "high", label: "3D สูง" },
@@ -62,6 +70,9 @@ function gfxText(g: GfxState): string {
   if (!st) return `${tier} · กำลังวัดเฟรม…`;
   return `${tier} · ${st.fps} fps · ${st.calls} draw calls · ${(st.triangles / 1000).toFixed(1)}k สามเหลี่ยม · pixel ratio ${st.dpr}`;
 }
+
+/** Folded or not, kept while moving between screens. */
+let folded = false;
 
 function isTypingTarget(t: EventTarget | null): boolean {
   if (!(t instanceof HTMLElement)) return false;
@@ -91,6 +102,9 @@ function MockControls({ target, hint, children }: DemoPanelProps) {
   const conn = useConnection();
   const gfx = useGfx();
   const motion = useMotionPref();
+  const [mini, setMini] = useState(folded);
+  const foldBtn = useRef<HTMLButtonElement>(null);
+  const moved = useRef(false);
   const oscCenter = target.kind === "oral" ? target.threshold : 100 - target.threshold;
 
   useEffect(() => {
@@ -129,32 +143,75 @@ function MockControls({ target, hint, children }: DemoPanelProps) {
     };
   }, []);
 
-  const latest = mockSource.latest();
-  const liveOral = latest ? Math.round(100 - latest.nasalPercent) : params.oralPercent;
-  const shownOral = params.pattern === "manual" ? params.oralPercent : liveOral;
+  // the button that folds the panel goes away with it: focus moves on to its counterpart
+  useEffect(() => {
+    if (moved.current) foldBtn.current?.focus();
+    moved.current = false;
+  }, [mini]);
+  const fold = (on: boolean) => {
+    folded = on;
+    moved.current = true;
+    mockSource.setParams({ holding: false });
+    setMini(on);
+  };
+
+  const oral = shownOral(params, mockSource.latest()?.nasalPercent ?? null);
+  const air = shownAir(params);
+  const faults = demoFaults(params);
+  const airOff = params.airflowPattern === "still" || params.airflowSensor !== "on";
   const stats = renderDelayStats();
   const hold = (on: boolean) => mockSource.setParams({ holding: on });
+
+  if (mini) {
+    return (
+      <aside className="demo demo--mini" aria-label="เครื่องมือเดโม (ย่ออยู่)">
+        <span className="demo__title">เดโม</span>
+        <span className="demo__bars" role="img" aria-label={`ค่าจำลอง: เสียงออกปาก ${oral}% เสียงออกจมูก ${100 - oral}% ลมออกจมูก ${air ?? "ไม่มีค่า"}`}>
+          <i className="is-oral" style={{ height: `${oral}%` }} />
+          <i className="is-nasal" style={{ height: `${100 - oral}%` }} />
+          <i className="is-air" style={{ height: `${air ?? 0}%` }} />
+        </span>
+        <button ref={foldBtn} type="button" className="btn btn--secondary btn--sm" onClick={() => fold(false)}>
+          <Icon name="sliders" size={18} /> เปิดแผงเดโม
+        </button>
+        {children}
+      </aside>
+    );
+  }
 
   return (
     <aside className="demo" aria-label="เครื่องมือเดโม">
       <div className="demo__head">
         <span className="demo__title">จำลองสัญญาณจากอุปกรณ์</span>
         <span className="badge badge--demo">เดโม · ไม่ใช่ค่าจริง</span>
+        <button ref={foldBtn} type="button" className="demo__fold" onClick={() => fold(true)} aria-label="ย่อแผงเดโม">
+          <Icon name="close" size={20} />
+        </button>
       </div>
       {hint ? <p className="demo__hint">{hint}</p> : null}
 
-      <output htmlFor="demo-oral" className="demo__readout">
+      <output htmlFor="demo-oral demo-air" className="demo__readout">
         <span className="demo__stat demo__stat--oral">
-          <small>ออกปาก</small>
-          <strong>{shownOral}%</strong>
+          <small>
+            เสียง<span>ออกปาก</span>
+          </small>
+          <strong>{oral}%</strong>
         </span>
         <span className="demo__stat demo__stat--nasal">
-          <small>ออกจมูก</small>
-          <strong>{100 - shownOral}%</strong>
+          <small>
+            เสียง<span>ออกจมูก</span>
+          </small>
+          <strong>{100 - oral}%</strong>
+        </span>
+        <span className="demo__stat demo__stat--air">
+          <small>
+            ลม<span>ออกจมูก</span>
+          </small>
+          <strong>{air ?? "—"}</strong>
         </span>
       </output>
-      <label htmlFor="demo-oral" className="sr-only">
-        ค่าออกปาก (จำลอง)
+      <label htmlFor="demo-oral" className="demo__label">
+        เสียงปาก / เสียงจมูก <span className="sr-only">(จำลอง)</span>
       </label>
       <input
         id="demo-oral"
@@ -163,20 +220,85 @@ function MockControls({ target, hint, children }: DemoPanelProps) {
         min={0}
         max={100}
         step={1}
-        value={shownOral}
+        value={oral}
         disabled={params.pattern !== "manual"}
-        style={{ ["--pct" as string]: `${shownOral}%` }}
+        style={{ ["--pct" as string]: `${oral}%` }}
         onChange={(e) => mockSource.setParams({ oralPercent: Number(e.target.value) })}
         aria-describedby="demo-oral-note"
       />
       {/* plain ink: the track's own blue/orange already says which side is which */}
       <div className="demo__ends" aria-hidden="true">
-        <span>← ออกจมูกมาก</span>
-        <span>ออกปากมาก →</span>
+        <span>← เสียงออกจมูกมาก</span>
+        <span>เสียงออกปากมาก →</span>
       </div>
       <p id="demo-oral-note" className="sr-only">
-        ออกจมูกคำนวณจาก 100 ลบค่าออกปาก
+        เสียงออกจมูกคำนวณจาก 100 ลบค่าเสียงออกปาก
       </p>
+
+      <section className="demo__air" aria-labelledby="demo-air-title">
+        <h4 id="demo-air-title" className="demo__airtitle">
+          <Icon name="wind" size={18} /> ลมออกจมูก (เซนเซอร์ลม)
+        </h4>
+        <div className="demo__group">
+          <label htmlFor="demo-air" className="demo__label">
+            แรงลม <small>หน่วยจำลอง 0–100 · ไม่ใช่ ml/s</small>
+          </label>
+          <input
+            id="demo-air"
+            className="range range--air"
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={airOff ? 0 : params.airflowLevel}
+            disabled={airOff}
+            style={{ ["--pct" as string]: `${airOff ? 0 : params.airflowLevel}%` }}
+            onChange={(e) => mockSource.setParams({ airflowLevel: Number(e.target.value) })}
+          />
+          <div className="demo__ends" aria-hidden="true">
+            <span>ไม่มีลม</span>
+            <span>ลมออกมาก</span>
+          </div>
+        </div>
+        <div className="demo__group">
+          <span className="demo__label">จังหวะลม</span>
+          <div className="seg demo__two" role="group" aria-label="จังหวะลม (จำลอง)">
+            {AIR_BUTTONS.map((b) => (
+              <button key={b.id} type="button" className="seg__btn" aria-pressed={params.airflowPattern === b.id} onClick={() => mockSource.setParams(pickAirPattern(params, b.id))}>
+                {b.label}
+              </button>
+            ))}
+          </div>
+          {params.airflowPattern === "voice" ? <span className="demo__meta">ยังไม่ได้เลือก: ลมออกมากน้อยตามเสียงจมูกตอนพูด (ค่าตั้งต้น)</span> : null}
+        </div>
+        <AirSpark off={params.airflowSensor !== "on" ? "ไม่มีค่าลม" : conn !== "connected" ? "ไม่ได้เชื่อมต่อ" : null} />
+        <p className="demo__legend">
+          <svg viewBox="0 0 34 30" width="34" height="30" aria-hidden="true">
+            <ellipse cx="17" cy="20" rx="7" ry="5" />
+            <circle cx="12" cy="9" r="4" />
+            <circle cx="22" cy="6" r="3" />
+          </svg>
+          <span>
+            ในบทเรียนครูพาพูด ลมออกจมูก = <b>หมอกส้มลอยจากจมูก</b>กระต่าย ต่างจาก<b>วงส้ม</b>ที่หมายถึงเสียงขึ้นจมูก
+          </span>
+        </p>
+      </section>
+
+      <div className="demo__group">
+        <span className="demo__label">ตั้งค่าด่วน (เปลี่ยนทั้ง 3 ค่าพร้อมกัน)</span>
+        <div className="demo__presets" role="group" aria-label="ตั้งค่าด่วน (จำลอง)">
+          {DEMO_PRESETS.map((p) => (
+            <button key={p.id} type="button" className="demo__preset" aria-pressed={isPreset(params, p)} onClick={() => mockSource.setParams(p.set)}>
+              {p.label}
+            </button>
+          ))}
+        </div>
+        {faults.length > 0 ? (
+          <p className="demo__faults" role="status">
+            <Icon name="info" size={16} /> กำลังจำลองปัญหาอยู่ด้วย: {faults.join(" · ")} (แก้ได้ในตัวเลือกทดสอบเพิ่ม)
+          </p>
+        ) : null}
+      </div>
 
       <div className="demo__group">
         <span className="demo__label">เสียงพูด</span>
@@ -222,6 +344,17 @@ function MockControls({ target, hint, children }: DemoPanelProps) {
 
       <details className="demo__more">
         <summary>ตัวเลือกทดสอบเพิ่ม</summary>
+        <div className="demo__group">
+          <span className="demo__label">เซนเซอร์ลม (จำลอง)</span>
+          <div className="seg" role="group" aria-label="เซนเซอร์ลม (จำลอง)">
+            {SENSORS.map((o) => (
+              <button key={o.id} type="button" className="seg__btn" aria-pressed={params.airflowSensor === o.id} onClick={() => mockSource.setParams({ airflowSensor: o.id })}>
+                {o.label}
+              </button>
+            ))}
+          </div>
+          <span className="demo__meta">ถ้าเซนเซอร์ลมหลุดหรือไม่มี เกมยังเล่นได้ด้วย 2 ค่าเดิม และไม่มีหมอกจากจมูก</span>
+        </div>
         <div className="demo__group">
           <span className="demo__label">รูปแบบค่า</span>
           <div className="seg" role="group" aria-label="รูปแบบค่า (จำลอง)">
@@ -319,6 +452,7 @@ function MockControls({ target, hint, children }: DemoPanelProps) {
           วัดเฉพาะ mock → หน้าจอ ไม่ใช่เวลาตอบสนองของอุปกรณ์จริง (ยังไม่มีการวัด)
         </p>
       </details>
+      <p className="demo__meta">ค่าในแผงนี้สมมุติขึ้นเพื่อทดลองหน้าจอ</p>
       {children}
     </aside>
   );
