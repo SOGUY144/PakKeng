@@ -209,6 +209,15 @@ export class LessonSession {
     this.send({ type: "skip" }, now);
   }
 
+  /**
+   * The child is leaving (another page, the tab hidden or closed). A try still waiting for the adult's optional button is
+   * saved now, not rated and with no effect on the three in a row; it is then no longer waiting, so it is never saved
+   * twice. With nothing waiting this changes nothing: the same lesson can go on.
+   */
+  leave(now: number): void {
+    if (this.flow.phase === "awaitRating") this.skip(now);
+  }
+
   /** "ไปชุดต่อไป" after a full set. */
   continueAfterBreak(now: number): void {
     if (this.stage !== "setBreak") return;

@@ -21,6 +21,7 @@ import { wordInfo } from "../three/buddy/buddyScript";
 import { BuddyStage } from "../three/buddy/BuddyStage";
 import { WordPicture } from "../three/buddy/WordPicture";
 import { useGameRuntime } from "./useGameRuntime";
+import { useSourceGuard } from "./useSourceGuard";
 import "./BuddyLabScreen.css";
 import "../styles/lesson.css";
 
@@ -152,6 +153,28 @@ export function LessonScreen() {
     },
   );
   const session = runtime.game;
+
+  // leaving keeps the try that still waits for the adult's button. Hiding counts as leaving: a phone may never wake the
+  // page again. (A pause by the button keeps it waiting.)
+  const { gameRef } = runtime;
+  useEffect(() => {
+    const leave = () => gameRef.current?.leave(performance.now());
+    const onHide = () => {
+      if (document.visibilityState === "hidden") leave();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", leave);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", leave);
+      leave();
+    };
+  }, [gameRef]);
+  // the signal changed between demo and device: what was said belongs to the old one, and the lesson starts again
+  useSourceGuard(() => {
+    gameRef.current?.leave(performance.now());
+    runtime.restart();
+  });
   const v = session.view();
   const bState = buddyStateFor(v);
 

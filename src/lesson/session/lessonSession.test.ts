@@ -290,6 +290,71 @@ describe("LessonSession (screen A)", () => {
     expect(records).toHaveLength(0);
   });
 
+  describe("leaving while the adult's optional button is still open", () => {
+    const spoken = () => {
+      const l = lesson();
+      l.s.modelDone(l.feed.now);
+      l.feed.say(ORAL);
+      expect(l.s.phase).toBe("awaitRating");
+      expect(l.records).toHaveLength(0);
+      return l;
+    };
+
+    it("keeps the try, once, as not rated", () => {
+      const { s, feed, records } = spoken();
+      s.leave(feed.now);
+      s.leave(feed.now);
+      expect(records).toHaveLength(1);
+      expect(records[0]).toMatchObject({ itemId: "p-syl-uu", rating: null, closedBy: "skip" });
+      expect(toNewAttempt(records[0]).pass.usable).toBe(true);
+    });
+
+    it("a late button or the timer running out adds nothing to it", () => {
+      const { s, feed, records } = spoken();
+      s.leave(feed.now);
+      s.rate("notLike", feed.now);
+      s.noRating(feed.now);
+      feed.run(LESSON_TIMINGS.ratingMs + 50);
+      expect(records).toHaveLength(1);
+    });
+
+    it("a try already rated is not saved again", () => {
+      const { s, feed, records } = spoken();
+      s.rate("like", feed.now);
+      s.leave(feed.now);
+      expect(records).toHaveLength(1);
+      expect(records[0].rating).toBe("like");
+    });
+
+    it("never counts toward the three in a row and never tells the therapist", () => {
+      const { s, feed, records, alerts } = lesson();
+      for (let i = 0; i < 3; i++) {
+        s.modelDone(feed.now);
+        feed.say(NASAL_HIGH);
+        if (i < 2) {
+          s.rate("notLike", feed.now);
+          feed.run(LESSON_TIMINGS.hintMs + 50);
+        }
+      }
+      s.leave(feed.now);
+      expect(records).toHaveLength(3);
+      expect(records[2]).toMatchObject({ streakAfter: 2, stepBack: false });
+      expect(alerts).toEqual([]);
+    });
+
+    it("with nothing waiting it changes nothing, and the lesson can go on (the screen may only be re-mounting)", () => {
+      const { s, feed, records } = lesson();
+      s.leave(feed.now);
+      expect(s.phase).toBe("modelDemo");
+      s.modelDone(feed.now);
+      s.leave(feed.now);
+      expect(s.phase).toBe("childTurn");
+      feed.say(ORAL);
+      expect(s.phase).toBe("awaitRating");
+      expect(records).toHaveLength(0);
+    });
+  });
+
   it("'listen again' on the child's turn replays the word without counting", () => {
     const { s, feed } = lesson();
     s.modelDone(feed.now);
