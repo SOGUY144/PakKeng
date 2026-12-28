@@ -5,7 +5,7 @@ import { AdultNotice, ViewSwitch } from "../components/Chrome";
 import { GAME_NAME } from "../data/copy";
 import { Icon, type IconName } from "../components/Icon";
 import { showToast } from "../lib/toast";
-import { childSessions, REVIEW_RULES, reviewStatus, SOURCE_LABEL, weeklyBuckets, type ReviewStatus, type RuleState, type WeekBucket } from "../data/analytics";
+import { childSessions, lastSevenDays, REVIEW_RULES, reviewStatus, SOURCE_LABEL, weeklyBuckets, type ReviewStatus, type RuleState, type WeekBucket } from "../data/analytics";
 import { CALL_WORDS, callGroupNasal, RESONANCE_LABEL } from "../data/callWords";
 import { fmtDayMonth, fmtDuration, fmtPct, fmtRange, fmtTime } from "../data/format";
 import { PLAN_LIMITS, planToDraft, validatePlan, wordError, type PlanDraft, type PlanErrors } from "../data/plan";
@@ -14,10 +14,9 @@ import { clearDemoPlays, clearSampleData, findChild, resetAllDemoData, savePlan,
 import { navigate, reportHref } from "../lib/router";
 import { attemptsOnDay, dayKey, rewardsOf } from "../data/rewards";
 import { RenderImg } from "../components/RenderImg";
-import { DAY_MS, startOfDay } from "../data/format";
-import { lessonDay } from "../data/lessonToday";
+import { lessonDay, lessonTries, lessonTriesToday } from "../data/lessonToday";
 import { roundsFor, todayPath } from "../data/todayPath";
-import { useLessonTries } from "./useLessonTries";
+import { useLessonLog } from "./useLessonLog";
 
 const STATE_BADGE: Record<RuleState | "review", { cls: string; text: string }> = {
   review: { cls: "badge--warn", text: "ควรทบทวน" },
@@ -435,18 +434,6 @@ const TABS: { id: Tab; label: string; icon: IconName }[] = [
 
 type ChartKind = "oral" | "nasal";
 
-const WEEKDAY = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
-
-/** The last 7 days ending today (same window as the 7-day numbers): which days had any saved round. */
-function lastSevenDays(sessions: { startedAt: string }[], now: Date): { key: number; label: string; practiced: boolean; today: boolean }[] {
-  const today = startOfDay(now).getTime();
-  const days = new Set(sessions.map((s) => startOfDay(new Date(s.startedAt)).getTime()));
-  return Array.from({ length: 7 }, (_, i) => {
-    const key = today - (6 - i) * DAY_MS;
-    return { key, label: WEEKDAY[new Date(key).getDay()], practiced: days.has(key), today: i === 6 };
-  });
-}
-
 /** The character the child picked in the game: a small round portrait (falls back to the bunny). */
 function KidFace({ childId, db, size }: { childId: string; db: ReturnType<typeof useDB>; size: "sm" | "lg" }) {
   const species = rewardsOf(db, childId).species;
@@ -471,8 +458,10 @@ export function DashboardScreen() {
   const child = findChild(db, selectedId);
   const now = new Date();
 
+  const log = useLessonLog();
+
   const all = db.children.map((c) => {
-    const weeks = weeklyBuckets(childSessions(db, c.id), now);
+    const weeks = weeklyBuckets(childSessions(db, c.id), now, 8, undefined, lessonTries(log, c.id));
     return { child: c, weeks, review: reviewStatus(weeks, c.plan) };
   });
   const sel = all.find((x) => x.child.id === child.id) ?? all[0];
@@ -493,9 +482,9 @@ export function DashboardScreen() {
   // the child's Home shows no minutes (decision 17): today's recorded game time is here instead, one source at a time
   const gameTimeToday = (source: "device" | "demo") =>
     fmtDuration(todayPath({ dailyMinutes: plan.dailyMinutes, sessions: childSessions(db, child.id, source), calibratedToday: false, now }).practiceSec);
-  const lessonDevice = useLessonTries(child.id, "device");
-  const lessonDemo = useLessonTries(child.id, "demo");
-  const week = lastSevenDays(childSessions(db, child.id, wk.source ?? undefined), now);
+  const lessonDevice = lessonTriesToday(log, { childId: child.id, source: "device", now });
+  const lessonDemo = lessonTriesToday(log, { childId: child.id, source: "demo", now });
+  const week = lastSevenDays(childSessions(db, child.id), now, wk.source, lessonTries(log, child.id));
 
   const openKidView = () => {
     setActiveChild(child.id);

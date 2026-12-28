@@ -12,13 +12,13 @@ import { isSameDay } from "../data/format";
 import type { Plan, Session } from "../data/schema";
 import { findChild, useDB } from "../data/store";
 import { isDoorAlone } from "../data/resultCards";
-import { lessonDay, type LessonDay } from "../data/lessonToday";
+import { lessonDay, lessonTriesToday, type LessonDay } from "../data/lessonToday";
 import { splitFeatured } from "../data/featuredGames";
 import { freshPlays, practiceDaysThisWeek, todayPath, type PathNode, type PathPlay } from "../data/todayPath";
 import { haptics } from "../lib/haptics";
 import { hrefFor, navigate, type Route } from "../lib/router";
 import { signalKind, useConnection, useSignalSource } from "../signal/mock";
-import { useLessonTries } from "./useLessonTries";
+import { useLessonLog } from "./useLessonLog";
 import "../styles/home.css";
 
 type Play = PathPlay;
@@ -360,10 +360,11 @@ export function HomeScreen() {
   const sessions = childSessions(db, child.id);
   const cal = db.calibrations[child.id];
   const calToday = cal ? isSameDay(new Date(cal.at), now) : false;
-  const weekDays = practiceDaysThisWeek(sessions, now);
+  const log = useLessonLog();
+  const weekDays = practiceDaysThisWeek(sessions, now, child.id, undefined, log);
   // stars of the current signal source only (demo play and real-device practice are kept apart)
   const source = signalKind();
-  const lesson = lessonDay(useLessonTries(child.id, source));
+  const lesson = lessonDay(lessonTriesToday(log, { childId: child.id, source, now }));
   // the rounds, the chest and today's stars are of this source too, like the dots: a demo round never opens the device's chest
   const path = todayPath({ dailyMinutes: plan.dailyMinutes, sessions: childSessions(db, child.id, source), calibratedToday: calToday, now, lessonDone: lesson.complete });
   const stars = starsFor(db, child, source);

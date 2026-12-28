@@ -5,6 +5,7 @@ import { Icon } from "../components/Icon";
 import { CheckLog } from "../data/dailyChecks";
 import { useActiveChild, useDB } from "../data/store";
 import { practiceDaysThisWeek } from "../data/todayPath";
+import { useLessonLog } from "./useLessonLog";
 import { useReducedMotion } from "../lib/hooks";
 import { navigate } from "../lib/router";
 import { playExample, stopExample } from "../lib/speech";
@@ -35,6 +36,7 @@ function driveDemo(demo: DemoCheck, v: CheckView): void {
 export function CheckScreen() {
   const child = useActiveChild();
   const db = useDB();
+  const lessonLog = useLessonLog();
   const reduced = useReducedMotion();
   const [demo, setDemo] = useState<DemoCheck>("ok");
   const demoRef = useRef<DemoCheck>("ok");
@@ -136,7 +138,7 @@ export function CheckScreen() {
     runtime.restart();
   };
 
-  const days = practiceDaysThisWeek(db.sessions, new Date(), child.id);
+  const days = practiceDaysThisWeek(db.sessions, new Date(), child.id, undefined, lessonLog);
   // with less motion the ring moves once a second, like the number
   const left = reduced ? Math.ceil(v.leftMs / 1000) * 1000 : v.leftMs;
   const share = v.stage === "listen" ? Math.min(1, left / v.totalMs) : null;

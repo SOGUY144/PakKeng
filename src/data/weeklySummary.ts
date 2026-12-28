@@ -1,5 +1,6 @@
 import type { AlertRecord } from "./alerts/types";
 import type { AttemptRecord } from "./attempts/types";
+import type { Session } from "./schema";
 import type { DataSource } from "./sources";
 import { localDay, mondayOf, nextMondayOf } from "./weeks";
 
@@ -47,6 +48,7 @@ export interface WeeklySummary {
   attempts: { count: number; goalPerDay: number | null; goalWeek: number | null; ratio: number | null; byDay: { day: string; count: number }[] };
   passRate: { passed: number; judged: number; rate: number | null };
   parentRating: { rated: number; same: number; rate: number | null };
+  /** Days with a usable practice try or, when the rounds are handed over, a saved round: as on the other screens. */
   practiceDays: number;
   alerts: AlertRecord[];
   /** Tries whose signal was not usable (device trouble, not the child) and days the daily check failed. */
@@ -64,6 +66,8 @@ export function buildWeeklySummary(input: {
   weekOf: Date;
   attempts: readonly AttemptRecord[];
   alerts: readonly AlertRecord[];
+  /** Saved game rounds: they only add practice days here. */
+  sessions?: readonly Session[];
   dailyGoal?: number | null;
   clips?: readonly ClipRef[];
 }): WeeklySummary {
@@ -105,6 +109,8 @@ export function buildWeeklySummary(input: {
     const k = localDay(new Date(a.startedAt));
     days.set(k, (days.get(k) ?? 0) + 1);
   }
+  const practiced = new Set([...days].filter(([, count]) => count > 0).map(([day]) => day));
+  for (const s of input.sessions ?? []) if (s.childId === input.childId && s.source === input.source && inWeek(s.startedAt)) practiced.add(localDay(new Date(s.startedAt)));
   const goalPerDay = typeof input.dailyGoal === "number" && input.dailyGoal > 0 ? input.dailyGoal : null;
   const goalWeek = goalPerDay === null ? null : goalPerDay * 7;
 
@@ -126,7 +132,7 @@ export function buildWeeklySummary(input: {
     attempts: { count: usable.length, goalPerDay, goalWeek, ratio: goalWeek === null ? null : usable.length / goalWeek, byDay: [...days.entries()].map(([day, count]) => ({ day, count })) },
     passRate: { passed, judged: usable.length, rate: usable.length > 0 ? passed / usable.length : null },
     parentRating: { rated: rated.length, same, rate: rated.length > 0 ? same / rated.length : null },
-    practiceDays: [...days.values()].filter((n) => n > 0).length,
+    practiceDays: practiced.size,
     alerts: input.alerts.filter((a) => a.childId === input.childId && a.source === input.source && inWeek(a.at)).sort((a, b) => b.at.localeCompare(a.at)),
     dataQuality: {
       unusable: practice.length - usable.length + (probe.length - probe.filter((a) => a.pass.usable).length),

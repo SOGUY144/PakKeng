@@ -1,5 +1,6 @@
 import { DAY_MS, dayDiff, isSameDay, startOfDay } from "./format";
 import { callGroupNasal } from "./callWords";
+import type { LessonTry } from "./lessonToday";
 import type { Child, DemoDB, Plan, Session } from "./schema";
 import { DATA_SOURCES, ofSource, viewSource, type DataSource } from "./sources";
 
@@ -32,6 +33,7 @@ export interface WeekBucket {
   source: DataSource | null;
   start: Date;
   end: Date;
+  /** Days with a saved round or a usable try in the lesson "ครูพาพูด". */
   practiceDays: number;
   /** Practice days with a round that measured something (a listening-only day is a practice day, but no data). */
   measuredDays: number;
@@ -67,28 +69,31 @@ export function childSessions(d: DemoDB, childId: string, source?: DataSource): 
 
 /**
  * Weekly numbers for the charts. They come from ONE source: the one asked for, or else viewSource() of the given rounds
- * (device, else demo, else sample) — sample history is never averaged into real rounds, nor demo into device.
+ * and lesson tries (device, else demo, else sample) — sample history is never averaged into real rounds, nor demo into
+ * device. `lesson` (lessonTries() of the same child) adds practice days only: every other number is of game rounds.
  */
-export function weeklyBuckets(all: Session[], now: Date, weeks = 8, source?: DataSource | null): WeekBucket[] {
-  const src = source === undefined ? viewSource(all) : source;
+export function weeklyBuckets(all: Session[], now: Date, weeks = 8, source?: DataSource | null, lesson: readonly LessonTry[] = []): WeekBucket[] {
+  const src = source === undefined ? viewSource([...all, ...lesson]) : source;
   const sessions = ofSource(all, src);
+  const tries = ofSource(lesson, src);
   const today = startOfDay(now);
   const buckets: WeekBucket[] = [];
   for (let i = 0; i < weeks; i++) {
     const endOffset = (weeks - 1 - i) * 7;
     const end = new Date(today.getTime() - endOffset * DAY_MS);
     const start = new Date(end.getTime() - 6 * DAY_MS);
-    const inWeek = sessions.filter((s) => {
+    const within = (s: { startedAt: string }) => {
       const off = dayDiff(today, new Date(s.startedAt));
       return off >= endOffset && off <= endOffset + 6;
-    });
-    const daysOf = (rounds: Session[]) => new Set(rounds.map((s) => startOfDay(new Date(s.startedAt)).getTime())).size;
+    };
+    const inWeek = sessions.filter(within);
+    const daysOf = (rounds: { startedAt: string }[]) => new Set(rounds.map((s) => startOfDay(new Date(s.startedAt)).getTime())).size;
     buckets.push({
       index: i + 1,
       source: src,
       start,
       end,
-      practiceDays: daysOf(inWeek),
+      practiceDays: daysOf([...inWeek, ...tries.filter(within)]),
       measuredDays: daysOf(inWeek.filter((s) => s.measured !== false)),
       sessions: inWeek.length,
       // Call rounds apply no oral criterion, so they stay out of the pass rate.
@@ -99,6 +104,18 @@ export function weeklyBuckets(all: Session[], now: Date, weeks = 8, source?: Dat
     });
   }
   return buckets;
+}
+
+const WEEKDAY = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
+
+/** The 7 days ending today, the window of the last WeekBucket: which were practice days of the bucket's source. */
+export function lastSevenDays(all: Session[], now: Date, source: DataSource | null, lesson: readonly LessonTry[] = []): { key: number; label: string; practiced: boolean; today: boolean }[] {
+  const today = startOfDay(now).getTime();
+  const days = new Set(ofSource<LessonTry>([...all, ...lesson], source).map((s) => startOfDay(new Date(s.startedAt)).getTime()));
+  return Array.from({ length: 7 }, (_, i) => {
+    const key = today - (6 - i) * DAY_MS;
+    return { key, label: WEEKDAY[new Date(key).getDay()], practiced: days.has(key), today: i === 6 };
+  });
 }
 
 /** กฎแจ้งเตือนของเดโม — ไม่ใช่การวินิจฉัย แสดงเกณฑ์และข้อมูลที่ใช้เสมอ */

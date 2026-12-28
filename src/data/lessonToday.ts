@@ -13,9 +13,15 @@ import type { DataSource } from "./sources";
  * set 1 each time it is opened while this adds up the whole day, and a set there can take a try or two more than 8.
  */
 export function lessonTriesToday(attempts: readonly AttemptRecord[], q: { childId: string; source: DataSource; now: Date }): number {
-  return attempts.filter(
-    (a) => a.childId === q.childId && a.source === q.source && a.lessonId !== null && !a.probe && a.pass.usable && isSameDay(new Date(a.startedAt), q.now),
-  ).length;
+  return lessonTries(attempts, q.childId).filter((a) => a.source === q.source && isSameDay(new Date(a.startedAt), q.now)).length;
+}
+
+/** What practice days and island rewards need to know of a try in the lesson: whose, which signal, when. Never its result. */
+export type LessonTry = Pick<AttemptRecord, "childId" | "source" | "startedAt">;
+
+/** The tries that count (see above), of every child or of one. The same rule everywhere: dots, practice days, rewards. */
+export function lessonTries<T extends AttemptRecord>(attempts: readonly T[], childId?: string): T[] {
+  return attempts.filter((a) => (childId === undefined || a.childId === childId) && a.lessonId !== null && !a.probe && a.pass.usable);
 }
 
 export interface LessonDaySet {
