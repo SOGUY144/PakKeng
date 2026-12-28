@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { Bunny, CollectibleIcon, DoorPanel, GameThumb } from "../components/Art";
-import { Disclaimer } from "../components/Chrome";
+import { AdultNotice } from "../components/Chrome";
 import { Icon } from "../components/Icon";
 import { RenderImg } from "../components/RenderImg";
 import { childSessions, COLLECTIBLES, nextCollectible } from "../data/analytics";
@@ -12,11 +12,13 @@ import { isSameDay } from "../data/format";
 import type { Plan, Session } from "../data/schema";
 import { findChild, useDB } from "../data/store";
 import { isDoorAlone } from "../data/resultCards";
+import { lessonDay, type LessonDay } from "../data/lessonToday";
 import { splitFeatured } from "../data/featuredGames";
 import { freshPlays, practiceDaysThisWeek, todayPath, type PathNode, type PathPlay } from "../data/todayPath";
 import { haptics } from "../lib/haptics";
 import { hrefFor, navigate, type Route } from "../lib/router";
 import { signalKind, useConnection, useSignalSource } from "../signal/mock";
+import { useLessonTries } from "./useLessonTries";
 import "../styles/home.css";
 
 type Play = PathPlay;
@@ -24,7 +26,7 @@ type Play = PathPlay;
 /** What each game invites the child to do — the verb is the label, the game's name comes second. */
 /** The new games come first (marked “ใหม่” until played once), then the four first games in their usual order. */
 const PLAYS: { id: Play; verb: string; name: string; open: (p: Plan) => boolean }[] = [
-  { id: "plane", verb: "บินเป่าฟองสบู่", name: "นักบินฟองสบู่", open: (p) => p.games.plane },
+  { id: "plane", verb: "บินพาเมฆยิ้ม", name: "นักบินเมฆยิ้ม", open: (p) => p.games.plane },
   { id: "bakery", verb: "ทำขนมให้เพื่อน", name: "ร้านขนมของเพื่อน", open: (p) => p.games.bakery },
   { id: "train", verb: "ส่งของด้วยรถไฟ", name: "รถไฟส่งของ", open: (p) => p.games.train },
   { id: "tower", verb: "ปีนหอคอย", name: "หอคอยเมฆ", open: (p) => p.games.tower },
@@ -134,6 +136,47 @@ function ChestArt({ open }: { open: boolean }) {
   );
 }
 
+/**
+ * The purple "วันนี้" card: every time the child speaks in "ครูพาพูด" fills one dot, 3 sets of 8 (the same dots as the
+ * bar inside the lesson). A full row lights its star. No minutes here: they are on the teacher's side.
+ * The rows are "ชุด" (sets of the lesson), never "รอบ": rounds are the game steps on the path below.
+ */
+function TodayCard({ day, chestOpen }: { day: LessonDay; chestOpen: boolean }) {
+  return (
+    <section className={`home-today${day.complete ? " is-complete" : ""}`} aria-labelledby="today-title">
+      <div className="home-today__head">
+        <h2 id="today-title" className="home-today__title">
+          วันนี้ <small>ครูพาพูด</small>
+        </h2>
+        <p className="home-today__count">
+          พูดแล้ว {day.spoken} / {day.goal} ครั้ง
+        </p>
+      </div>
+      <ol className="home-sets" style={{ "--dots": day.setSize } as CSSProperties}>
+        {day.sets.map((s, i) => (
+          <li key={i} className={`home-set is-${s.state}`}>
+            <span className="home-set__no" aria-hidden="true">
+              {i + 1}
+            </span>
+            <span className="home-set__dots" role="img" aria-label={`ชุดที่ ${i + 1} พูดแล้ว ${s.filled} จาก ${day.setSize} ครั้ง`}>
+              {Array.from({ length: day.setSize }, (_, d) => (
+                <span key={d} className={`home-dot${d < s.filled ? " is-on" : s.state === "now" && d === s.filled ? " is-next" : ""}`} />
+              ))}
+            </span>
+            <span className="home-set__star" aria-hidden="true">
+              <Icon name="star" size={20} />
+            </span>
+          </li>
+        ))}
+      </ol>
+      {/* the day's one chest, the same as at the end of the path (that one has the name and opens) */}
+      <span className="home-today__chest" aria-hidden="true">
+        <ChestPic open={chestOpen} />
+      </span>
+    </section>
+  );
+}
+
 /** The last round played in this demo, if its game is still in the plan: marked "play on" among the choices. */
 function lastPlay(sessions: Session[], plan: Plan): Play | null {
   const last = sessions.filter((s) => s.source !== "sample").at(-1);
@@ -154,12 +197,7 @@ function GameCards({ plays, again, fresh, listRef }: { plays: typeof PLAYS; agai
     haptics.buzz("tap");
     navigate(id as Route);
   };
-  const badges = (id: Play) => (
-    <>
-      {fresh.includes(id) ? <span className="play-card__new">ใหม่</span> : null}
-      {again === id ? <span className="play-card__again">เล่นต่อ</span> : null}
-    </>
-  );
+  const playOn = (id: Play) => (again === id ? <span className="play-card__again">เล่นต่อ</span> : null);
   return (
     <div className="plays-all">
       <ul className="plays" data-count={top.length} ref={listRef}>
@@ -168,7 +206,9 @@ function GameCards({ plays, again, fresh, listRef }: { plays: typeof PLAYS; agai
           return (
             <li key={id}>
               <button type="button" className={`play-card play-card--${id}`} onClick={() => go(id)}>
-                {badges(id)}
+                {/* only the big cards wear the "new" badge: on a small tile it covered the picture */}
+                {fresh.includes(id) ? <span className="play-card__new">ใหม่</span> : null}
+                {playOn(id)}
                 <span className="play-card__pic">
                   <PlayThumb play={id} />
                 </span>
@@ -191,7 +231,7 @@ function GameCards({ plays, again, fresh, listRef }: { plays: typeof PLAYS; agai
               return (
                 <li key={id}>
                   <button type="button" className={`mini play-card--${id}`} onClick={() => go(id)}>
-                    {badges(id)}
+                    {playOn(id)}
                     <span className="mini__pic">
                       <PlayThumb play={id} />
                     </span>
@@ -259,7 +299,7 @@ function MeImg({ species }: { species: AvatarSpecies }) {
   return species === "bunny" ? bunny : <RenderImg key={species} name={`hero-${species}`} fallback={bunny} />;
 }
 
-function ChestDialog({ starsToday, nextText, onMore, onClose, returnTo, me }: { starsToday: number; nextText: string; onMore: (() => void) | null; onClose: () => void; returnTo: RefObject<HTMLElement | null>; me: AvatarSpecies }) {
+function ChestDialog({ title, starsToday, nextText, onMore, onClose, returnTo, me }: { title: string; starsToday: number; nextText: string; onMore: (() => void) | null; onClose: () => void; returnTo: RefObject<HTMLElement | null>; me: AvatarSpecies }) {
   const card = useRef<HTMLDivElement>(null);
   useDialog(onClose, card, returnTo);
   return (
@@ -268,10 +308,13 @@ function ChestDialog({ starsToday, nextText, onMore, onClose, returnTo, me }: { 
         <span className="home-chest__bunny" aria-hidden="true">
           <MeImg species={me} />
         </span>
-        <h2 id="chest-title">ครบรอบวันนี้แล้ว!</h2>
-        <p className="home-chest__stars">
-          <Icon name="star" size={22} /> วันนี้ได้ {starsToday} ดาว
-        </p>
+        <h2 id="chest-title">{title}</h2>
+        {/* the word lesson gives no stars yet: a day of only the lesson says nothing about them */}
+        {starsToday > 0 ? (
+          <p className="home-chest__stars">
+            <Icon name="star" size={22} /> วันนี้ได้ {starsToday} ดาว
+          </p>
+        ) : null}
         <p className="overlay__text">{nextText}</p>
         <div className="overlay__actions">
           {onMore ? (
@@ -302,7 +345,6 @@ export function HomeScreen() {
   const plan = child.plan;
   const conn = useConnection();
   const src = useSignalSource();
-  const [deviceInfo, setDeviceInfo] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [chest, setChest] = useState(false);
   const [nudge, setNudge] = useState(false);
@@ -318,10 +360,12 @@ export function HomeScreen() {
   const sessions = childSessions(db, child.id);
   const cal = db.calibrations[child.id];
   const calToday = cal ? isSameDay(new Date(cal.at), now) : false;
-  const path = todayPath({ dailyMinutes: plan.dailyMinutes, sessions, calibratedToday: calToday, now });
   const weekDays = practiceDaysThisWeek(sessions, now);
   // stars of the current signal source only (demo play and real-device practice are kept apart)
   const source = signalKind();
+  const lesson = lessonDay(useLessonTries(child.id, source));
+  // the rounds, the chest and today's stars are of this source too, like the dots: a demo round never opens the device's chest
+  const path = todayPath({ dailyMinutes: plan.dailyMinutes, sessions: childSessions(db, child.id, source), calibratedToday: calToday, now, lessonDone: lesson.complete });
   const stars = starsFor(db, child, source);
   const ledger = ledgerOf(rewardsOf(db, child.id), source);
   // the child's character (chosen on the island) stands on the path and in the header
@@ -349,7 +393,8 @@ export function HomeScreen() {
   const demo = src.kind === "mock";
   // the seed keeps a placeholder (child codes only, no real names): greet without it until an adult sets one
   const named = child.nickname.trim() !== "" && !child.nickname.startsWith("[");
-  const deviceText = conn === "connected" ? (demo ? "สัญญาณจำลอง" : "ต่ออุปกรณ์แล้ว") : conn === "connecting" ? "กำลังเชื่อมต่อ…" : "อุปกรณ์หลุด";
+  // the adult corner names the source, or what is wrong with it
+  const deviceText = conn === "connecting" ? "กำลังเชื่อมต่อ…" : conn === "disconnected" ? "อุปกรณ์หลุด" : demo ? "โหมดสาธิต" : "อุปกรณ์จริง";
   const nextText = next ? `อีก ${next.stars - stars} ดาว ได้${next.name}` : "สะสมของครบทุกชิ้นแล้ว";
 
   /**
@@ -380,30 +425,13 @@ export function HomeScreen() {
   return (
     <div className="kid-screen">
       <div className="kid-frame kid-frame--page home" inert={sheet || chest ? true : undefined}>
+        {/* everything for the adult in one place (decision 14): the teacher's page, with the signal source under it */}
         <div className="home-top">
-          <div className="device">
-            <button
-              type="button"
-              className={`device__pill device__pill--${conn}`}
-              aria-expanded={deviceInfo}
-              aria-controls="device-info"
-              onClick={() => setDeviceInfo((v) => !v)}
-            >
-              <span className="device__dot" aria-hidden="true" />
-              {demo ? "โหมดสาธิต" : "อุปกรณ์จริง"}
-              <span className="sr-only">: {deviceText}</span>
-            </button>
-            {deviceInfo ? (
-              <p id="device-info" className="device__info">
-                {deviceText} ·{" "}
-                {demo
-                  ? "ยังไม่ได้ต่ออุปกรณ์จริง ค่าในเกมมาจากเครื่องมือสาธิตในมุมผู้ดูแลของแต่ละเกม"
-                  : "ค่าในเกมมาจากอุปกรณ์ ESP32 ที่ต่อไว้ ดูสถานะไมค์ได้ในมุมผู้ดูแลของแต่ละเกม"}
-              </p>
-            ) : null}
-          </div>
-          <a className="home-top__adult" href={hrefFor("dashboard")}>
-            <Icon name="user" size={16} /> สำหรับครู
+          <a className={`home-adult home-adult--${conn}`} href={hrefFor("dashboard")}>
+            <Icon name="user" size={18} />
+            <span className="home-adult__text">
+              สำหรับครู <small>{deviceText}</small>
+            </span>
           </a>
         </div>
 
@@ -425,26 +453,7 @@ export function HomeScreen() {
           </div>
         </header>
 
-        <section className={`home-today${path.complete ? " is-complete" : ""}`} aria-label="วันนี้">
-          <p className="home-today__text">
-            <strong>
-              วันนี้ {Math.min(path.played, path.rounds)} / {path.rounds} รอบ
-            </strong>
-            <span>{path.complete ? "ครบรอบที่ตั้งไว้แล้ว!" : `อีก ${path.rounds - path.played} รอบ`}</span>
-          </p>
-          <div className="home-today__track">
-            <div className="progress home-today__bar" role="progressbar" aria-label="รอบฝึกวันนี้" aria-valuemin={0} aria-valuemax={path.rounds} aria-valuenow={Math.min(path.played, path.rounds)}>
-              <div className="progress__fill" style={{ transform: `scaleX(${Math.min(1, path.played / Math.max(1, path.rounds))})` }} />
-            </div>
-            {/* the reward at the end of the bar: always in view (the banner stays on top while the path scrolls) */}
-            <span className="home-today__chest" aria-hidden="true">
-              <ChestPic open={path.complete} />
-            </span>
-          </div>
-          <p className="home-today__minutes">
-            เวลาฝึกที่บันทึก {Math.floor(path.practiceSec / 60)} นาที · ครูตั้งไว้ {plan.dailyMinutes} นาที ({path.rounds} รอบ)
-          </p>
-        </section>
+        <TodayCard day={lesson} chestOpen={path.chestOpen} />
 
         {/* the word lesson “ครูพาพูด” (#/lesson): in view without scrolling on every screen; not one of the day's rounds */}
         <a className="home-lesson" href={hrefFor("lesson")} onClick={() => haptics.buzz("tap")}>
@@ -540,10 +549,12 @@ export function HomeScreen() {
                         >
                             <ChestPic open />
                           </button>
-                          {/* the day is done: the bunny comes to stand by the chest */}
-                          <span className={`trail__buddy trail__buddy--${x >= 0 ? "left" : "right"}`} aria-hidden="true">
-                            <MeImg species={me} />
-                          </span>
+                          {/* the rounds are done: the bunny comes to stand by the chest (else it waits at the step to play) */}
+                          {path.complete ? (
+                            <span className={`trail__buddy trail__buddy--${x >= 0 ? "left" : "right"}`} aria-hidden="true">
+                              <MeImg species={me} />
+                            </span>
+                          ) : null}
                         </>
                       ) : (
                         <span className={cls} role="img" aria-label={label}>
@@ -625,9 +636,10 @@ export function HomeScreen() {
         <footer className="home-foot">
           {closed > 0 && plays.length > 0 ? <p>เกมอื่นจะเปิดเมื่อครูตั้งไว้ในแผน</p> : null}
           <p>
-            รหัสเด็ก {child.id} · เส้นทางวันนี้มี {path.rounds} รอบ ตามเวลาฝึก {plan.dailyMinutes} นาทีที่ครูตั้ง (นับรอบที่ได้ลองพูด) · ดาวและวันที่ฝึกมีข้อมูลตัวอย่างรวมอยู่
+            รหัสเด็ก {child.id} · เป้าวันนี้ {lesson.goal} ครั้ง · เวลาฝึกและรายละเอียดอยู่หน้า “สำหรับครู” ·{" "}
+            {demo ? "โหมดสาธิต ค่าในเกมมาจากสัญญาณจำลอง ยังไม่ได้ต่ออุปกรณ์จริง" : "ค่าในเกมมาจากอุปกรณ์จริงที่ต่อไว้"} · ดาวและวันที่ฝึกมีข้อมูลตัวอย่างรวมอยู่
           </p>
-          <Disclaimer />
+          <AdultNotice className="home-foot__notice" />
         </footer>
       </div>
 
@@ -635,6 +647,7 @@ export function HomeScreen() {
       {chest ? (
         <ChestDialog
           me={me}
+          title={path.complete ? "ครบรอบวันนี้แล้ว!" : "วันนี้พูดครบแล้ว!"}
           starsToday={path.starsToday}
           nextText={nextText}
           onMore={

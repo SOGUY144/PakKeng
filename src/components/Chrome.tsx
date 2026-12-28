@@ -1,4 +1,4 @@
-import { POSITIONING, VALIDATION_NOTE } from "../data/copy";
+import { POSITIONING, RESEARCH_NOTE, VALIDATION_NOTE } from "../data/copy";
 import { Icon } from "./Icon";
 import { hrefFor } from "../lib/router";
 
@@ -18,6 +18,18 @@ export function Disclaimer({ compact = false }: { compact?: boolean }) {
         </p>
       )}
     </footer>
+  );
+}
+
+/** The adult notice (decision 13): the fixed sentence first, then the two required statements. Never inside a child's scene. */
+export function AdultNotice({ className }: { className: string }) {
+  return (
+    <p className={className}>
+      <strong>{RESEARCH_NOTE}</strong> · {POSITIONING} · {VALIDATION_NOTE} ·{" "}
+      <a className="disclaimer__link" href="how-it-works.html">
+        หลักการทำงานของเครื่อง
+      </a>
+    </p>
   );
 }
 

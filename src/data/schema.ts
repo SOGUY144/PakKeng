@@ -286,7 +286,7 @@ export const GAME_LABEL: Record<GameId, string> = {
   kick: "ยิงจุดโทษ",
   tower: "หอคอยเมฆ",
   train: "รถไฟส่งของ",
-  plane: "นักบินฟองสบู่",
+  plane: "นักบินเมฆยิ้ม",
   bakery: "ร้านขนมของเพื่อน",
 };
 

@@ -50,6 +50,17 @@ describe("roundsFor — rounds on today's path from the teacher's daily minutes 
 });
 
 describe("todayPath", () => {
+  it("one chest for the day: it opens for all the rounds or for all the lesson's words, and the rounds stay as they are", () => {
+    const base = { dailyMinutes: 10, calibratedToday: false, now: NOW };
+    const rounds = [session(today(8)), session(today(8, 10)), session(today(8, 20))];
+    expect(todayPath({ ...base, sessions: [] }).chestOpen).toBe(false);
+    expect(todayPath({ ...base, sessions: rounds }).chestOpen).toBe(true);
+    const lesson = todayPath({ ...base, sessions: [], lessonDone: true });
+    expect(lesson.chestOpen).toBe(true);
+    expect([lesson.complete, lesson.played]).toEqual([false, 0]);
+    expect(lesson.nodes.map((n) => `${n.kind}:${n.state}`)).toEqual(["mic:open", "round:current", "round:locked", "round:locked", "chest:open"]);
+  });
+
   it("a fresh day: mic check open, round 1 current, the rest locked, chest locked", () => {
     const p = todayPath({ dailyMinutes: 10, sessions: [], calibratedToday: false, now: NOW });
     expect(p.rounds).toBe(3);

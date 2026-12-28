@@ -106,7 +106,7 @@ function LevelPicker({ onPick }: { onPick: (id: FlightLevel) => void }) {
             </li>
           ))}
         </ul>
-        <p className="pick__note">พูดคำแล้วเครื่องบินเป่าฟองใส่เมฆขี้บ่น บินครบห้าก้อนแล้วลงจอดที่เกาะ</p>
+        <p className="pick__note">พูดตามนะ แล้วเมฆจะยิ้ม บินครบห้าก้อนแล้วลงจอดที่เกาะ</p>
       </div>
     </div>
   );

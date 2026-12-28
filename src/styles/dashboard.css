@@ -202,6 +202,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
     "who actions"
+    "notice notice"
     "note note";
   align-items: center;
   gap: var(--sp-3) var(--sp-4);
@@ -268,6 +269,21 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--sp-2);
+}
+
+/* the adult notice right under the child's code, on every tab and before any chart (decision 13) */
+.dash-notice {
+  grid-area: notice;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--info-soft);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  line-height: 1.55;
+}
+
+.dash-notice strong {
+  color: var(--ink);
 }
 
 .dash-note {
@@ -577,6 +593,34 @@
   background: var(--surface-muted);
   color: var(--ink-2);
   font-size: var(--fs-xs);
+}
+
+.dash-today__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.dash-today__table caption {
+  padding-bottom: 2px;
+  color: var(--ink);
+  font-weight: 600;
+  text-align: left;
+}
+
+.dash-today__table :is(th, td) {
+  padding: 3px 0 3px 10px;
+  font-weight: 400;
+  text-align: right;
+  vertical-align: top;
+}
+
+.dash-today__table tr > :first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.dash-today__table tbody tr {
+  border-top: 1px solid var(--line);
 }
 
 .dash-today b {
@@ -1066,6 +1110,7 @@ fieldset.field legend {
     grid-template-areas:
       "who"
       "actions"
+      "notice"
       "note";
   }
   .dash-child__actions {

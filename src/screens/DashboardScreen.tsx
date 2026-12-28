@@ -1,7 +1,7 @@
 import { HapticsSetting } from "../components/HapticsSetting";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { BarChart, type ChartBar } from "../components/BarChart";
-import { Disclaimer, ViewSwitch } from "../components/Chrome";
+import { AdultNotice, ViewSwitch } from "../components/Chrome";
 import { GAME_NAME } from "../data/copy";
 import { Icon, type IconName } from "../components/Icon";
 import { showToast } from "../lib/toast";
@@ -15,6 +15,9 @@ import { navigate, reportHref } from "../lib/router";
 import { attemptsOnDay, dayKey, rewardsOf } from "../data/rewards";
 import { RenderImg } from "../components/RenderImg";
 import { DAY_MS, startOfDay } from "../data/format";
+import { lessonDay } from "../data/lessonToday";
+import { roundsFor, todayPath } from "../data/todayPath";
+import { useLessonTries } from "./useLessonTries";
 
 const STATE_BADGE: Record<RuleState | "review", { cls: string; text: string }> = {
   review: { cls: "badge--warn", text: "ควรทบทวน" },
@@ -487,6 +490,11 @@ export function DashboardScreen() {
   const today = dayKey(now.getTime());
   const deviceToday = attemptsOnDay(db, child.id, "device", today);
   const demoToday = attemptsOnDay(db, child.id, "demo", today);
+  // the child's Home shows no minutes (decision 17): today's recorded game time is here instead, one source at a time
+  const gameTimeToday = (source: "device" | "demo") =>
+    fmtDuration(todayPath({ dailyMinutes: plan.dailyMinutes, sessions: childSessions(db, child.id, source), calibratedToday: false, now }).practiceSec);
+  const lessonDevice = useLessonTries(child.id, "device");
+  const lessonDemo = useLessonTries(child.id, "demo");
   const week = lastSevenDays(childSessions(db, child.id, wk.source ?? undefined), now);
 
   const openKidView = () => {
@@ -574,7 +582,8 @@ export function DashboardScreen() {
               <Icon name="target" size={18} /> แก้แผน
             </button>
           </div>
-          <p className="dash-note">{wk.source ? `ตัวเลขและกราฟนี้มาจาก${SOURCE_LABEL[wk.source]} อย่างเดียว ไม่รวมกับแหล่งอื่น` : "ยังไม่มีรอบที่บันทึก"} · ใช้ดูแนวโน้มการฝึกเท่านั้น ไม่ใช้วินิจฉัย</p>
+          <p className="dash-note">{wk.source ? `ตัวเลขและกราฟนี้มาจาก${SOURCE_LABEL[wk.source]} อย่างเดียว ไม่รวมกับแหล่งอื่น` : "ยังไม่มีรอบที่บันทึก"}</p>
+          <AdultNotice className="dash-notice" />
         </header>
 
         {flagRule ? (
@@ -647,10 +656,48 @@ export function DashboardScreen() {
                   </dd>
                 </div>
               </dl>
-              <p className="dash-today">
-                วันนี้ลองพูดที่สัญญาณใช้ได้ <b>{deviceToday + demoToday}</b> ครั้ง (อุปกรณ์จริง {deviceToday}, โหมดสาธิต {demoToday})
-                <small>นับช่วงเสียงที่ใช้ได้ ไม่ใช่จำนวนคำที่พูดถูก เพราะเครื่องไม่รู้จำคำ ของรางวัลในเกาะของเด็กโตตามตัวเลขนี้ แยกตามแหล่ง</small>
-              </p>
+              <div className="dash-today">
+                <table className="dash-today__table">
+                  <caption>วันนี้</caption>
+                  <thead>
+                    <tr>
+                      <td />
+                      <th scope="col">อุปกรณ์จริง</th>
+                      <th scope="col">โหมดสาธิต</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row">
+                        ครูพาพูด <small>เป้า {lessonDay(0).goal} ครั้ง</small>
+                      </th>
+                      <td>
+                        <b>{lessonDevice}</b> ครั้ง
+                      </td>
+                      <td>
+                        <b>{lessonDemo}</b> ครั้ง
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row">ลองพูดในเกม</th>
+                      <td>
+                        <b>{deviceToday}</b> ครั้ง
+                      </td>
+                      <td>
+                        <b>{demoToday}</b> ครั้ง
+                      </td>
+                    </tr>
+                    <tr>
+                      <th scope="row">
+                        เวลาเล่นเกม <small>แผน {plan.dailyMinutes} นาที ({roundsFor(plan.dailyMinutes)} รอบ)</small>
+                      </th>
+                      <td>{gameTimeToday("device")}</td>
+                      <td>{gameTimeToday("demo")}</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <small>นับช่วงเสียงที่ใช้ได้ ไม่ใช่จำนวนคำที่พูดถูก เพราะเครื่องไม่รู้จำคำ ของรางวัลในเกาะโตตามครั้งที่พูดในเกม แยกตามแหล่ง · ครูพาพูดยังไม่บันทึกเวลา</small>
+              </div>
             </div>
             <div className="panel panel--oral">
               <h3 className="panel__title">ผ่านเกณฑ์ด้านปาก (เดโม)</h3>
@@ -874,7 +921,6 @@ export function DashboardScreen() {
           </div>
         </section>
 
-        <Disclaimer />
       </main>
     </div>
   );
