@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { validatePlan, planToDraft, DEFAULT_PLAN, missionGame } from "./plan";
 import { roundDid, roundRating, towerHeadline } from "./resultCards";
-import { sessionAttempts, starsFor, totalAttempts } from "./rewards";
+import { sessionAttempts, starsFor, getRewardDB, totalAttempts } from "./rewards";
 import { finishRound, roundId } from "./rounds";
 import type { Child, DemoDB, Session, TowerSummary } from "./schema";
 import { getDB, migrate } from "./store";
@@ -47,38 +47,38 @@ describe("cloud tower: saved rounds, rewards and the result", () => {
   it("saving the same climb again (double tap, back, reopening the result) adds nothing; a new round has its own id", () => {
     const child = getDB().children[0];
     const t = "2026-11-11T05:10:00.000Z";
-    const before = totalAttempts(getDB(), child.id, "demo");
+    const before = totalAttempts(getRewardDB(), child.id, "demo");
     const stars0 = starsFor(getDB(), child, "demo");
     save(child, t, 3, 2);
     save(child, t, 3, 2);
     save(child, t, 3, 2, "demo", true);
     expect(getDB().sessions.filter((s) => s.id === roundId("tower", t))).toHaveLength(1);
-    expect(totalAttempts(getDB(), child.id, "demo") - before).toBe(3);
+    expect(totalAttempts(getRewardDB(), child.id, "demo") - before).toBe(3);
     expect(starsFor(getDB(), child, "demo") - stars0).toBe(3);
     const again = save(child, "2026-11-11T05:12:00.000Z", 2, 3);
     expect(again.id).not.toBe(roundId("tower", t));
-    expect(totalAttempts(getDB(), child.id, "demo") - before).toBe(5);
+    expect(totalAttempts(getRewardDB(), child.id, "demo") - before).toBe(5);
   });
 
   it("demo and device climbs never feed each other's rewards", () => {
     const child = getDB().children[1];
-    const demo0 = totalAttempts(getDB(), child.id, "demo");
-    const dev0 = totalAttempts(getDB(), child.id, "device");
+    const demo0 = totalAttempts(getRewardDB(), child.id, "demo");
+    const dev0 = totalAttempts(getRewardDB(), child.id, "device");
     save(child, "2026-11-11T06:00:00.000Z", 5, 0, "demo");
-    expect(totalAttempts(getDB(), child.id, "demo") - demo0).toBe(5);
-    expect(totalAttempts(getDB(), child.id, "device") - dev0).toBe(0);
+    expect(totalAttempts(getRewardDB(), child.id, "demo") - demo0).toBe(5);
+    expect(totalAttempts(getRewardDB(), child.id, "device") - dev0).toBe(0);
     save(child, "2026-11-11T06:05:00.000Z", 2, 3, "device");
-    expect(totalAttempts(getDB(), child.id, "device") - dev0).toBe(2);
-    expect(totalAttempts(getDB(), child.id, "demo") - demo0).toBe(5);
+    expect(totalAttempts(getRewardDB(), child.id, "device") - dev0).toBe(2);
+    expect(totalAttempts(getRewardDB(), child.id, "demo") - demo0).toBe(5);
   });
 
   it("skipping every floor reaches the top with no usable attempts, no stars and no reward — and no telling off", () => {
     const child = getDB().children[2];
-    const before = totalAttempts(getDB(), child.id, "demo");
+    const before = totalAttempts(getRewardDB(), child.id, "demo");
     const s = save(child, "2026-11-11T07:00:00.000Z", 0, 5);
     expect(s.usableAttempts).toBe(0);
     expect(s.stars).toBe(0);
-    expect(totalAttempts(getDB(), child.id, "demo")).toBe(before);
+    expect(totalAttempts(getRewardDB(), child.id, "demo")).toBe(before);
     expect(roundRating(s)).toEqual({ got: 0, of: 0 });
     expect(roundDid(s).value).toBe("0/5 ชั้น");
     const h = towerHeadline(s);

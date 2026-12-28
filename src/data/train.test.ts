@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Attempt } from "../logic/common";
 import { DEFAULT_PLAN, missionGame, planToDraft, validatePlan } from "./plan";
 import { roundDid, roundRating, trainHeadline } from "./resultCards";
-import { sessionAttempts, starsFor, totalAttempts } from "./rewards";
+import { sessionAttempts, starsFor, getRewardDB, totalAttempts } from "./rewards";
 import { finishRound, roundId } from "./rounds";
 import type { Child, DemoDB, Session, TrainSummary } from "./schema";
 import { getDB, migrate } from "./store";
@@ -46,38 +46,38 @@ describe("delivery train: saved rounds, rewards and the result", () => {
   it("saving the same delivery again (double tap, back, reopening the result) adds nothing; a new round has its own id", () => {
     const child = getDB().children[0];
     const t = "2026-11-11T05:30:00.000Z";
-    const before = totalAttempts(getDB(), child.id, "demo");
+    const before = totalAttempts(getRewardDB(), child.id, "demo");
     const stars0 = starsFor(getDB(), child, "demo");
     save(child, t, 2, 2);
     save(child, t, 2, 2);
     save(child, t, 2, 2, "demo", true);
     expect(getDB().sessions.filter((s) => s.id === roundId("train", t))).toHaveLength(1);
-    expect(totalAttempts(getDB(), child.id, "demo") - before).toBe(2);
+    expect(totalAttempts(getRewardDB(), child.id, "demo") - before).toBe(2);
     expect(starsFor(getDB(), child, "demo") - stars0).toBe(2);
     const again = save(child, "2026-11-11T05:32:00.000Z", 4, 0);
     expect(again.id).not.toBe(roundId("train", t));
-    expect(totalAttempts(getDB(), child.id, "demo") - before).toBe(6);
+    expect(totalAttempts(getRewardDB(), child.id, "demo") - before).toBe(6);
   });
 
   it("demo and device deliveries never feed each other's rewards", () => {
     const child = getDB().children[1];
-    const demo0 = totalAttempts(getDB(), child.id, "demo");
-    const dev0 = totalAttempts(getDB(), child.id, "device");
+    const demo0 = totalAttempts(getRewardDB(), child.id, "demo");
+    const dev0 = totalAttempts(getRewardDB(), child.id, "device");
     save(child, "2026-11-11T06:20:00.000Z", 4, 0, "demo");
-    expect(totalAttempts(getDB(), child.id, "demo") - demo0).toBe(4);
-    expect(totalAttempts(getDB(), child.id, "device") - dev0).toBe(0);
+    expect(totalAttempts(getRewardDB(), child.id, "demo") - demo0).toBe(4);
+    expect(totalAttempts(getRewardDB(), child.id, "device") - dev0).toBe(0);
     save(child, "2026-11-11T06:25:00.000Z", 1, 3, "device");
-    expect(totalAttempts(getDB(), child.id, "device") - dev0).toBe(1);
-    expect(totalAttempts(getDB(), child.id, "demo") - demo0).toBe(4);
+    expect(totalAttempts(getRewardDB(), child.id, "device") - dev0).toBe(1);
+    expect(totalAttempts(getRewardDB(), child.id, "demo") - demo0).toBe(4);
   });
 
   it("coasting every leg still delivers, with no usable attempts, no stars and no reward — and no telling off", () => {
     const child = getDB().children[2];
-    const before = totalAttempts(getDB(), child.id, "demo");
+    const before = totalAttempts(getRewardDB(), child.id, "demo");
     const s = save(child, "2026-11-11T07:20:00.000Z", 0, 4);
     expect(s.usableAttempts).toBe(0);
     expect(s.stars).toBe(0);
-    expect(totalAttempts(getDB(), child.id, "demo")).toBe(before);
+    expect(totalAttempts(getRewardDB(), child.id, "demo")).toBe(before);
     expect(roundRating(s)).toEqual({ got: 0, of: 0 });
     expect(roundDid(s).value).toBe("0/4 ช่วง");
     const h = trainHeadline(s, "แตงโม", "เต่า");

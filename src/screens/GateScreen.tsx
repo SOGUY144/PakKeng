@@ -14,7 +14,7 @@ import { fmtPct } from "../data/format";
 import { runNoteLine } from "../data/resultCards";
 import { finishRound, getPendingRunner, summarizeGate, type PendingRunner } from "../data/rounds";
 import type { Child } from "../data/schema";
-import { useActiveChild, useDB } from "../data/store";
+import { useActiveChild } from "../data/store";
 import { useReducedMotion } from "../lib/hooks";
 import { navigate } from "../lib/router";
 import { exampleKind, playExample, stopExample, subscribeVoices, type ExampleKind } from "../lib/speech";
@@ -31,6 +31,7 @@ import { gateCue } from "../logic/hapticCues";
 import { playCue, tapCue } from "./hapticCue";
 import { useGameRuntime } from "./useGameRuntime";
 import { useSourceGuard } from "./useSourceGuard";
+import { useRewardDB } from "./useRewardDB";
 
 type Tone = "listen" | "speak" | "heard" | "retry" | "warn" | "done";
 
@@ -213,7 +214,7 @@ function DoorDone({ door, onAgain, onResult }: { door: Door; onAgain: () => void
 
 function DoorRound({ door, onOpened, onAgain }: { door: Door; onOpened: (id: DoorId) => void; onAgain: () => void }) {
   const child = useActiveChild();
-  const db = useDB();
+  const db = useRewardDB();
   const plan = child.plan;
   const reduced = useReducedMotion();
   const mode = stageMode(useGfx());

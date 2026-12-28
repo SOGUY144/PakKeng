@@ -9,7 +9,7 @@ import { CALL_WORDS, type FriendId } from "../data/callWords";
 import { promptFor } from "../data/plan";
 import { finishRound } from "../data/rounds";
 import { outfitOf, rewardsOf } from "../data/rewards";
-import { useActiveChild, useDB } from "../data/store";
+import { useActiveChild } from "../data/store";
 import { useReducedMotion } from "../lib/hooks";
 import { motionReduced } from "../lib/motion";
 import { navigate } from "../lib/router";
@@ -26,6 +26,7 @@ import { callStatusLine, type Line } from "./callStatus";
 import { playCue, tapCue } from "./hapticCue";
 import { useGameRuntime } from "./useGameRuntime";
 import { useSourceGuard } from "./useSourceGuard";
+import { useRewardDB } from "./useRewardDB";
 import "../styles/bakery.css";
 
 const BAKERY_ISSUE: Record<CallIssue, string> = {
@@ -181,7 +182,7 @@ function Shop2D({ shop }: { shop: BakeryShop }) {
 
 function ShopRound({ level, onPlayAgain }: { level: BakeryLevel; onPlayAgain: () => void }) {
   const child = useActiveChild();
-  const db = useDB();
+  const db = useRewardDB();
   const plan = child.plan;
   const reduced = useReducedMotion();
   const mode = stageMode(useGfx());

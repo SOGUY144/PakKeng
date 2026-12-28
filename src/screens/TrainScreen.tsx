@@ -28,6 +28,7 @@ import { callStatusLine, type Line } from "./callStatus";
 import { playCue, tapCue } from "./hapticCue";
 import { useGameRuntime } from "./useGameRuntime";
 import { useSourceGuard } from "./useSourceGuard";
+import { useRewardDB } from "./useRewardDB";
 import "../styles/runner.css";
 import "../styles/train.css";
 
@@ -183,7 +184,7 @@ function Train2D({ view, cargo, species, reduced }: { view: TrainView; cargo: Ca
 
 function TrainRound({ cargo, onPlayAgain }: { cargo: Cargo; onPlayAgain: () => void }) {
   const child = useActiveChild();
-  const db = useDB();
+  const db = useRewardDB();
   const plan = child.plan;
   const reduced = useReducedMotion();
   const mode = stageMode(useGfx());

@@ -15,7 +15,7 @@ import { PLAN_LIMITS, planToDraft, validatePlan, wordError, type PlanDraft, type
 import { GAME_LABEL, LEVEL_LABEL, type Child, type GameId, type Level } from "../data/schema";
 import { clearDemoPlays, clearSampleData, findChild, resetAllDemoData, savePlan, setActiveChild, useDB } from "../data/store";
 import { navigate, reportHref } from "../lib/router";
-import { attemptsOnDay, dayKey, rewardsOf } from "../data/rewards";
+import { gameAttemptsOnDay, dayKey, rewardsOf } from "../data/rewards";
 import { RenderImg } from "../components/RenderImg";
 import { lessonDay, lessonTries, lessonTriesToday } from "../data/lessonToday";
 import { roundsFor, todayPath } from "../data/todayPath";
@@ -484,10 +484,10 @@ export function DashboardScreen() {
   const cal = db.calibrations[child.id];
   const delta = wk.nasalOral !== null && prev.nasalOral !== null ? wk.nasalOral - prev.nasalOral : null;
   const passRate = wk.attempts > 0 ? (wk.passed / wk.attempts) * 100 : null;
-  // today's usable tries, kept apart by source (the child's island rewards grow from these)
+  // today's usable tries in games, kept apart by source (with the lesson's, below, they grow the child's island)
   const today = dayKey(now.getTime());
-  const deviceToday = attemptsOnDay(db, child.id, "device", today);
-  const demoToday = attemptsOnDay(db, child.id, "demo", today);
+  const deviceToday = gameAttemptsOnDay(db, child.id, "device", today);
+  const demoToday = gameAttemptsOnDay(db, child.id, "demo", today);
   // the child's Home shows no minutes (decision 17): today's recorded game time is here instead, one source at a time
   const gameTimeToday = (source: "device" | "demo") =>
     fmtDuration(todayPath({ dailyMinutes: plan.dailyMinutes, sessions: childSessions(db, child.id, source), calibratedToday: false, now }).practiceSec);
@@ -696,7 +696,7 @@ export function DashboardScreen() {
                     </tr>
                   </tbody>
                 </table>
-                <small>นับช่วงเสียงที่ใช้ได้ ไม่ใช่จำนวนคำที่พูดถูก เพราะเครื่องไม่รู้จำคำ ของรางวัลในเกาะโตตามครั้งที่พูดในเกม แยกตามแหล่ง · ครูพาพูดยังไม่บันทึกเวลา</small>
+                <small>นับช่วงเสียงที่ใช้ได้ ไม่ใช่จำนวนคำที่พูดถูก เพราะเครื่องไม่รู้จำคำ ของรางวัลในเกาะโตตามครั้งที่พูดทั้งในเกมและในครูพาพูด แยกตามแหล่ง · ครูพาพูดยังไม่บันทึกเวลา</small>
               </div>
             </div>
             <div className="panel panel--oral">

@@ -1,13 +1,16 @@
 import { COLLECTIBLES } from "./analytics";
+import { lessonTries, type LessonTry } from "./lessonToday";
+import { attemptsTable } from "./local/tables";
 import type { AvatarSpecies, Child, DemoDB, EggKind, PetKind, PlantKind, RewardLedger, RewardState, Session, SignalKind, WearId } from "./schema";
 import { getDB, updateRewards } from "./store";
 
 /**
- * รางวัลของ “เกาะของฉัน” — โตจาก “ช่วงที่ตรวจพบการลองพูด” ที่สัญญาณใช้ได้เท่านั้น (Session.usableAttempts)
+ * รางวัลของ “เกาะของฉัน” — โตจาก “ช่วงที่ตรวจพบการลองพูด” ที่สัญญาณใช้ได้เท่านั้น ทั้งในเกม (Session.usableAttempts)
+ *   และในบทเรียน “ครูพาพูด” (lessonTries จากบันทึกรายครั้ง) ไม่ว่าผลของครั้งนั้นจะเป็นอย่างไร ดังหรือเบา ค่าสูงหรือต่ำ
  *   ไม่ใช่จำนวนคำที่พูดถูก (ไม่มีระบบรู้จำคำพูด) · เสียงตัวอย่าง เงียบ ล้น หลุด ช่องหาย ไม่นับ
  * - ไม่มีของสุ่ม เงิน โฆษณา หรือการลงโทษวันที่ไม่ได้เล่น: ไข่ ต้นไม้ และชุด บอกล่วงหน้าเสมอว่าอีกกี่ครั้ง
  * - รอบที่เล่นด้วยเสียงจำลอง (โหมดสาธิต) กับรอบที่ใช้อุปกรณ์จริง แยกกองรางวัลกัน · ข้อมูลตัวอย่าง (seed) ไม่สร้างความคืบหน้า
- * - เก็บเฉพาะสิ่งที่เด็กเลือก ส่วนความคืบหน้าคำนวณจากรอบที่บันทึกไว้ (บันทึกซ้ำ/เปิดผลซ้ำจึงไม่เพิ่มอะไร)
+ * - เก็บเฉพาะสิ่งที่เด็กเลือก ส่วนความคืบหน้าคำนวณจากรอบและครั้งที่บันทึกไว้ (บันทึกซ้ำ/เปิดผลซ้ำจึงไม่เพิ่มอะไร)
  */
 
 export const SPECIES: { id: AvatarSpecies; name: string }[] = [
@@ -127,6 +130,14 @@ export function daysBetween(fromMs: number, toMs: number): number {
 
 // ---------- counting detected attempts ----------
 
+/** The saved data with the lesson's usable tries (every child and source). Required, so no screen can leave them out. */
+export type RewardDB = DemoDB & { lesson: readonly LessonTry[] };
+
+/** RewardDB right now, for the actions below (screens use the hook useRewardDB). */
+export function getRewardDB(): RewardDB {
+  return { ...getDB(), lesson: lessonTries(attemptsTable().all()) };
+}
+
 /** Usable speech attempts of a saved round (older rounds without the count are derived the same way finishRound does). */
 export function sessionAttempts(s: Session): number {
   if (typeof s.usableAttempts === "number") return s.usableAttempts;
@@ -139,20 +150,33 @@ function rewardRounds(d: DemoDB, childId: string, source: SignalKind): Session[]
   return d.sessions.filter((s) => s.childId === childId && s.source === source);
 }
 
-export function totalAttempts(d: DemoDB, childId: string, source: SignalKind): number {
-  return rewardRounds(d, childId, source).reduce((n, s) => n + sessionAttempts(s), 0);
-}
+type InTime = (startedAt: string) => boolean;
 
-/** Attempts of rounds started at or after `sinceIso`. */
-export function attemptsSince(d: DemoDB, childId: string, source: SignalKind, sinceIso: string): number {
-  const t0 = Date.parse(sinceIso);
-  return rewardRounds(d, childId, source)
-    .filter((s) => Date.parse(s.startedAt) >= t0)
+/** Usable attempts in saved rounds + usable tries in the lesson. Each is a saved record counted once, so nothing doubles. */
+function countAttempts(d: RewardDB, childId: string, source: SignalKind, when: InTime): number {
+  const games = rewardRounds(d, childId, source)
+    .filter((s) => when(s.startedAt))
     .reduce((n, s) => n + sessionAttempts(s), 0);
+  return games + d.lesson.filter((a) => a.childId === childId && a.source === source && when(a.startedAt)).length;
 }
 
-/** Usable attempts on one local day. */
-export function attemptsOnDay(d: DemoDB, childId: string, source: SignalKind, day: string): number {
+export function totalAttempts(d: RewardDB, childId: string, source: SignalKind): number {
+  return countAttempts(d, childId, source, () => true);
+}
+
+/** Attempts of rounds started, and lesson tries made, at or after `sinceIso`. */
+export function attemptsSince(d: RewardDB, childId: string, source: SignalKind, sinceIso: string): number {
+  const t0 = Date.parse(sinceIso);
+  return countAttempts(d, childId, source, (at) => Date.parse(at) >= t0);
+}
+
+/** Usable attempts on one local day, games and lesson together. */
+export function attemptsOnDay(d: RewardDB, childId: string, source: SignalKind, day: string): number {
+  return countAttempts(d, childId, source, (at) => dayKey(Date.parse(at)) === day);
+}
+
+/** Usable attempts in games only on one local day (the dashboard shows the lesson on its own row). */
+export function gameAttemptsOnDay(d: DemoDB, childId: string, source: SignalKind, day: string): number {
   return rewardRounds(d, childId, source)
     .filter((s) => dayKey(Date.parse(s.startedAt)) === day)
     .reduce((n, s) => n + sessionAttempts(s), 0);
@@ -192,7 +216,7 @@ export interface EggView {
   crack: 0 | 1 | 2 | 3;
 }
 
-export function eggView(d: DemoDB, childId: string, signal: SignalKind, l: RewardLedger): EggView | null {
+export function eggView(d: RewardDB, childId: string, signal: SignalKind, l: RewardLedger): EggView | null {
   if (!l.egg) return null;
   const egg = EGGS.find((e) => e.id === l.egg?.kind) ?? EGGS[0];
   const tries = Math.min(EGG_ATTEMPTS, attemptsSince(d, childId, signal, l.egg.since));
@@ -218,7 +242,7 @@ export function stageForTries(tries: number): 0 | 1 | 2 | 3 {
 }
 
 /** A bed's plant: grows with attempts since planting; on the planting day it reaches "growing" at most. It never wilts. */
-export function bedView(d: DemoDB, childId: string, signal: SignalKind, l: RewardLedger, index: number, now: number): BedView {
+export function bedView(d: RewardDB, childId: string, signal: SignalKind, l: RewardLedger, index: number, now: number): BedView {
   const bed = l.beds[index] ?? null;
   if (!bed) return { index, kind: null, tries: 0, stage: 0, ready: false, toNext: null, waitTomorrow: false };
   const tries = attemptsSince(d, childId, signal, bed.since);
@@ -239,7 +263,7 @@ export interface WearView extends WearItem {
   unit: "ดาว" | "ครั้ง";
 }
 
-export function wearViews(d: DemoDB, child: Child, signal: SignalKind): WearView[] {
+export function wearViews(d: RewardDB, child: Child, signal: SignalKind): WearView[] {
   const stars = starsFor(d, child, signal);
   const tries = totalAttempts(d, child.id, signal);
   return WEAR.map((w) => {
@@ -250,7 +274,7 @@ export function wearViews(d: DemoDB, child: Child, signal: SignalKind): WearView
 }
 
 /** What the child wears now: their picks (or, if they never picked, every unlocked classic collectible), unlocked only. */
-export function wornIds(d: DemoDB, child: Child, signal: SignalKind): WearId[] {
+export function wornIds(d: RewardDB, child: Child, signal: SignalKind): WearId[] {
   const views = wearViews(d, child, signal);
   const unlocked = new Set(views.filter((v) => v.unlocked).map((v) => v.id));
   const picks = rewardsOf(d, child.id).wear ?? views.filter((v) => "stars" in v.need).map((v) => v.id);
@@ -258,7 +282,7 @@ export function wornIds(d: DemoDB, child: Child, signal: SignalKind): WearId[] {
 }
 
 /** The outfit string the 3D character reads (e.g. "cap,jersey"). */
-export function outfitOf(d: DemoDB, child: Child, signal: SignalKind): string {
+export function outfitOf(d: RewardDB, child: Child, signal: SignalKind): string {
   return wornIds(d, child, signal).join(",");
 }
 
@@ -316,7 +340,7 @@ export function chooseSpecies(childId: string, species: AvatarSpecies): void {
 
 /** Toggle an unlocked item (locked items are ignored). */
 export function toggleWear(child: Child, signal: SignalKind, id: WearId): void {
-  const d = getDB();
+  const d = getRewardDB();
   const views = wearViews(d, child, signal);
   if (!views.some((v) => v.id === id && v.unlocked)) return;
   // toggle the stored picks (they may include clothes unlocked only in the other pool); display filters by unlocks
@@ -334,7 +358,7 @@ export function chooseEgg(childId: string, signal: SignalKind, kind: EggKind): v
 
 /** Hatch the egg once its attempts are done. Returns the new pet (or null if it was not ready). */
 export function hatchEgg(childId: string, signal: SignalKind): PetKind | null {
-  const d = getDB();
+  const d = getRewardDB();
   const l = ledgerOf(rewardsOf(d, childId), signal);
   const v = eggView(d, childId, signal, l);
   if (!v?.ready) return null;
@@ -352,7 +376,7 @@ export function plantSeed(childId: string, signal: SignalKind, index: number, ki
 
 /** Pick a ready plant. Returns what was picked (or null if it was not ready). */
 export function harvestBed(childId: string, signal: SignalKind, index: number): PlantKind | null {
-  const d = getDB();
+  const d = getRewardDB();
   const l = ledgerOf(rewardsOf(d, childId), signal);
   const v = bedView(d, childId, signal, l, index, nowMs(signal));
   if (!v.ready || !v.kind) return null;

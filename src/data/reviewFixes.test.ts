@@ -128,6 +128,6 @@ describe("the demo-only 'next day' tool never moves the device clock", () => {
       ],
     };
     const l = withPlant(EMPTY_LEDGER, 0, "carrot", since);
-    expect(bedView(db, "C-G", "device", l, 0, nowMs("device"))).toMatchObject({ stage: 2, ready: false, waitTomorrow: true });
+    expect(bedView({ ...db, lesson: [] }, "C-G", "device", l, 0, nowMs("device"))).toMatchObject({ stage: 2, ready: false, waitTomorrow: true });
   });
 });

@@ -10,7 +10,7 @@ import { promptFor } from "../data/plan";
 import { ledgerOf, outfitOf, rewardsOf } from "../data/rewards";
 import { kickDoneLine } from "../data/resultCards";
 import { finishRound } from "../data/rounds";
-import { useActiveChild, useDB } from "../data/store";
+import { useActiveChild } from "../data/store";
 import { TEAMS, teamById, type Team, type TeamId } from "../data/teams";
 import { useReducedMotion } from "../lib/hooks";
 import { motionReduced } from "../lib/motion";
@@ -28,6 +28,7 @@ import { kickCue } from "../logic/hapticCues";
 import { playCue, tapCue } from "./hapticCue";
 import { useGameRuntime } from "./useGameRuntime";
 import { useSourceGuard } from "./useSourceGuard";
+import { useRewardDB } from "./useRewardDB";
 import "../styles/kick.css";
 
 const KICK_ISSUE: Record<CallIssue, string> = {
@@ -145,7 +146,7 @@ function Kick2D({ match, team }: { match: KickMatch; team: Team }) {
 
 function KickRound({ team, onPlayAgain }: { team: Team; onPlayAgain: () => void }) {
   const child = useActiveChild();
-  const db = useDB();
+  const db = useRewardDB();
   const plan = child.plan;
   const reduced = useReducedMotion();
   const mode = stageMode(useGfx());

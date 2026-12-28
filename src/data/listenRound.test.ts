@@ -5,8 +5,8 @@ import { buildListenRound, isMeasured, saveListenRound } from "./listenRound";
 import { loadCore } from "./migrations/core";
 import { CORE_KEY } from "./migrations/core";
 import { gameRows, reportKpis, trendSessions } from "./report";
-import { attemptsOnDay, starsFor, totalAttempts } from "./rewards";
-import type { Child, DemoDB, Session } from "./schema";
+import { attemptsOnDay, starsFor, totalAttempts, type RewardDB } from "./rewards";
+import type { Child, Session } from "./schema";
 import { createSeed } from "./seed";
 import { getDB, resetAllDemoData } from "./store";
 import { practiceDaysThisWeek, todayPath } from "./todayPath";
@@ -18,7 +18,7 @@ const child: Child = { ...seed.children[0], sampleStars: 0 };
 const listen = (at: Date, over: Partial<Parameters<typeof buildListenRound>[0]> = {}) => buildListenRound({ child, source: "device", startedAt: at.toISOString(), practiceMs: 95_400, endedEarly: false, ...over });
 /** A round that measured: 10 tries at `nasal` %. */
 const spoken = (at: Date, nasal = 40): Session => ({ ...listen(at), id: `m-${at.getTime()}`, game: "runner", measured: undefined, attempts: 10, passed: 2, usableAttempts: 10, meanNasalOral: nasal, deviceId: "pk-1", stars: 3 });
-const db = (sessions: Session[]): DemoDB => ({ version: 2, seededAt: NOW.toISOString(), activeChildId: child.id, children: [child], sessions, calibrations: {} });
+const db = (sessions: Session[]): RewardDB => ({ version: 2, seededAt: NOW.toISOString(), activeChildId: child.id, children: [child], sessions, calibrations: {}, lesson: [] });
 const day = (d: number, h = 9) => new Date(2026, 11, d, h);
 
 describe("decision 9: the listening game is a practice day, never a try", () => {

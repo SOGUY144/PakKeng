@@ -16,10 +16,11 @@ import { getLastResultId } from "../data/rounds";
 import type { FriendId } from "../data/callWords";
 import { doorById } from "../data/doors";
 import { GAME_LABEL, LEVEL_LABEL, type Session } from "../data/schema";
-import { findChild, storagePersisted, useDB } from "../data/store";
+import { findChild, storagePersisted } from "../data/store";
 import { navigate, type Route } from "../lib/router";
 import { nextStarHint, roundStars } from "../logic/scoring";
 import "../styles/result.css";
+import { useRewardDB } from "./useRewardDB";
 
 /** A door-only round (played on its own, not after a run). */
 const isGateRound = (s: Session) => isDoorAlone(s);
@@ -69,7 +70,7 @@ function metric(s: Session): number | null {
 }
 
 export function ResultScreen() {
-  const db = useDB();
+  const db = useRewardDB();
   const mode = stageMode(useGfx());
   const reduced = useReducedMotion();
   const id = getLastResultId();

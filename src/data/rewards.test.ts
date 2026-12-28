@@ -20,6 +20,7 @@ import {
   withHatched,
   withPlant,
   withStarter,
+  type RewardDB,
 } from "./rewards";
 import { roundId } from "./rounds";
 import type { Child, DemoDB, RewardLedger, Session } from "./schema";
@@ -72,8 +73,8 @@ function round(over: Partial<Session>): Session {
   };
 }
 
-function db(sessions: Session[], rewards?: DemoDB["rewards"]): DemoDB {
-  return { version: 1, seededAt: "2026-11-01T00:00:00.000Z", activeChildId: child.id, children: [child, other], sessions, calibrations: {}, rewards };
+function db(sessions: Session[], rewards?: DemoDB["rewards"]): RewardDB {
+  return { version: 1, seededAt: "2026-11-01T00:00:00.000Z", activeChildId: child.id, children: [child, other], sessions, calibrations: {}, rewards, lesson: [] };
 }
 
 describe("rewards grow only on detected usable speech attempts", () => {

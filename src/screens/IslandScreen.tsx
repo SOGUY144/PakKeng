@@ -34,7 +34,7 @@ import {
   wornIds,
 } from "../data/rewards";
 import type { Child, EggKind, PlantKind, RewardLedger, SignalKind } from "../data/schema";
-import { useActiveChild, useDB } from "../data/store";
+import { useActiveChild } from "../data/store";
 import { useReducedMotion } from "../lib/hooks";
 import { navigate } from "../lib/router";
 import { haptics } from "../lib/haptics";
@@ -43,6 +43,7 @@ import { signalKind, useSignalSource } from "../signal/mock";
 import { stageMode, useGfx } from "../three/gfx";
 import { World3D } from "../three/World3D";
 import "../styles/island.css";
+import { useRewardDB } from "./useRewardDB";
 
 type Tab = "me" | "pets" | "garden";
 const TABS: { id: Tab; label: string }[] = [
@@ -100,7 +101,7 @@ function blendEgg(seen: string, now: string): string {
 type IslandFx = { type: "hatch"; egg: EggKind } | { type: "pick"; bed: number; kind: PlantKind } | { type: "cheer" };
 
 function MePanel({ child, source, onFx }: { child: Child; source: SignalKind; onFx: (fx: IslandFx) => void }) {
-  const d = useDB();
+  const d = useRewardDB();
   const r = rewardsOf(d, child.id);
   const views = wearViews(d, child, source);
   const worn = new Set(wornIds(d, child, source));
@@ -149,7 +150,7 @@ function MePanel({ child, source, onFx }: { child: Child; source: SignalKind; on
 }
 
 function PetsPanel({ child, source, l, onFx }: { child: Child; source: SignalKind; l: RewardLedger; onFx: (fx: IslandFx) => void }) {
-  const d = useDB();
+  const d = useRewardDB();
   const egg = eggView(d, child.id, source, l);
   const eggsLeft = EGGS.filter((e) => !l.pets.includes(e.pet));
   // buttons that disappear after use hand focus to their section heading (keyboard users keep their place)
@@ -209,7 +210,7 @@ function PetsPanel({ child, source, l, onFx }: { child: Child; source: SignalKin
                 ฟักไข่
               </button>
             ) : (
-              <p className="island-panel__hint">นับจากการลองพูดในเกมหลังเลือกไข่ใบนี้</p>
+              <p className="island-panel__hint">นับจากการลองพูดในเกมและในครูพาพูด หลังเลือกไข่ใบนี้</p>
             )}
           </div>
         </div>
@@ -261,7 +262,7 @@ function PetsPanel({ child, source, l, onFx }: { child: Child; source: SignalKin
 }
 
 function GardenPanel({ child, source, l, onFx }: { child: Child; source: SignalKind; l: RewardLedger; onFx: (fx: IslandFx) => void }) {
-  const d = useDB();
+  const d = useRewardDB();
   const now = nowMs(source);
   const beds = Array.from({ length: BEDS }, (_, i) => bedView(d, child.id, source, l, i, now));
   const [choosing, setChoosing] = useState<number | null>(null);
@@ -287,7 +288,7 @@ function GardenPanel({ child, source, l, onFx }: { child: Child; source: SignalK
       <h2 ref={gardenTitle} tabIndex={-1} className="island-panel__title">
         แปลงผัก
       </h2>
-      <p className="island-panel__hint">ทุกครั้งที่ลองพูดในเกม ต้นไม้ได้น้ำหนึ่งหยด ต้นไม้ไม่เหี่ยว ไม่ต้องรีบ</p>
+      <p className="island-panel__hint">ทุกครั้งที่ลองพูด ต้นไม้ได้น้ำหนึ่งหยด ต้นไม้ไม่เหี่ยว ไม่ต้องรีบ</p>
       <ul className="island-beds">
         {beds.map((b) => (
           <li key={b.index} className="island-bed">
@@ -379,7 +380,7 @@ function DemoDayTool({ onChange }: { onChange: () => void }) {
 }
 
 export function IslandScreen() {
-  const d = useDB();
+  const d = useRewardDB();
   const child = useActiveChild();
   useSignalSource();
   const source = signalKind();
@@ -475,7 +476,7 @@ export function IslandScreen() {
             <p className="island__count">
               <strong>{today}</strong> ครั้ง
             </p>
-            <p className="island__countlabel">วันนี้ลองพูดในเกมแล้ว</p>
+            <p className="island__countlabel">วันนี้ลองพูดแล้ว</p>
             <button type="button" className="btn btn--primary btn--lg" onClick={() => navigate("home")}>
               ไปเล่นกัน <Icon name="next" size={20} />
             </button>
@@ -509,7 +510,7 @@ export function IslandScreen() {
         </div>
 
         <p className="island__note">
-          ของในเกาะโตจากการลองพูดในเกมที่ตรวจพบและสัญญาณใช้ได้เท่านั้น ไม่มีของสุ่ม ไม่มีการซื้อ ไม่มีของหายเมื่อไม่ได้มาเล่น
+          ของในเกาะโตจากการลองพูดในเกมและในครูพาพูดที่ตรวจพบและสัญญาณใช้ได้เท่านั้น ไม่มีของสุ่ม ไม่มีการซื้อ ไม่มีของหายเมื่อไม่ได้มาเล่น
           {source === "demo" ? " · ของที่ได้ในโหมดสาธิตแยกจากของที่ได้กับอุปกรณ์จริง" : ""}
         </p>
         <StageNote mode={mode} />

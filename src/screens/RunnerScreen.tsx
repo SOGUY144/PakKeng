@@ -27,6 +27,7 @@ import { routeCue } from "../logic/hapticCues";
 import { playCue, tapCue } from "./hapticCue";
 import { useGameRuntime } from "./useGameRuntime";
 import { useSourceGuard } from "./useSourceGuard";
+import { useRewardDB } from "./useRewardDB";
 import "../styles/runner.css";
 
 const RUN_ISSUE: Record<CallIssue, string> = {
@@ -127,7 +128,7 @@ function Route2D({ run, route }: { run: RouteRun; route: Route }) {
 
 function RouteRound({ route, onPlayAgain }: { route: Route; onPlayAgain: () => void }) {
   const child = useActiveChild();
-  const db = useDB();
+  const db = useRewardDB();
   const plan = child.plan;
   const reduced = useReducedMotion();
   const mode = stageMode(useGfx());

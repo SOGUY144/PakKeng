@@ -10,7 +10,7 @@ import type { AvatarSpecies } from "../data/schema";
 import { BEDS, bedView, eggView, ledgerOf, nowMs, PET_NAME, rewardsOf, starsFor } from "../data/rewards";
 import { isSameDay } from "../data/format";
 import type { Plan, Session } from "../data/schema";
-import { findChild, useDB } from "../data/store";
+import { findChild } from "../data/store";
 import { isDoorAlone } from "../data/resultCards";
 import { lessonDay, lessonTriesToday, type LessonDay } from "../data/lessonToday";
 import { splitFeatured } from "../data/featuredGames";
@@ -19,6 +19,7 @@ import { haptics } from "../lib/haptics";
 import { hrefFor, navigate, type Route } from "../lib/router";
 import { signalKind, useConnection, useSignalSource } from "../signal/mock";
 import { useLessonLog } from "./useLessonLog";
+import { useRewardDB } from "./useRewardDB";
 import "../styles/home.css";
 
 type Play = PathPlay;
@@ -340,7 +341,7 @@ function nodeLabel(n: PathNode): string {
 }
 
 export function HomeScreen() {
-  const db = useDB();
+  const db = useRewardDB();
   const child = findChild(db, db.activeChildId);
   const plan = child.plan;
   const conn = useConnection();

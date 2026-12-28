@@ -30,6 +30,7 @@ import { balloonCue } from "../logic/hapticCues";
 import { playCue, tapCue } from "./hapticCue";
 import { useGameRuntime } from "./useGameRuntime";
 import { useSourceGuard } from "./useSourceGuard";
+import { useRewardDB } from "./useRewardDB";
 
 type Tone = "listen" | "speak" | "heard" | "retry" | "warn" | "done";
 
@@ -189,7 +190,7 @@ function Balloon2D({ g, trip }: { g: BalloonGame; trip: Trip }) {
 
 function TripRound({ trip, onPickAgain }: { trip: Trip; onPickAgain: () => void }) {
   const child = useActiveChild();
-  const db = useDB();
+  const db = useRewardDB();
   const plan = child.plan;
   const reduced = useReducedMotion();
   const mode = stageMode(useGfx());
