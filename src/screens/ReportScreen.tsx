@@ -168,6 +168,7 @@ export function ReportScreen() {
   const d = new Date(s.startedAt);
   const k = reportKpis(s);
   const rows = gameRows(s);
+  const measured = isMeasured(s);
   const all = childSessions(db, s.childId);
   const trend = trendSessions(all, s, 7);
   const weeks = weeklyBuckets(
@@ -197,7 +198,7 @@ export function ReportScreen() {
       {/* ---------- page 1: the round ---------- */}
       <Sheet s={s} page={1}>
         <div className="rp-title">
-          <h1>บันทึกการฝึกพูดรายครั้ง</h1>
+          <h1>{measured ? "บันทึกการฝึกพูดรายครั้ง" : "บันทึกการฝึกฟังรายครั้ง"}</h1>
           <p>
             {GAME_LABEL[s.game]}
             {s.gate ? " + ประตู" : ""} · {fmtThaiDate(d)} เวลา {fmtTime(d)} · {fmtDuration(s.durationSec)}
@@ -222,12 +223,14 @@ export function ReportScreen() {
               <dt>แหล่งสัญญาณ</dt>
               <dd>{SOURCE_LABEL[s.source]}</dd>
             </div>
+            {measured ? (
             <div>
               <dt>ระดับคำ</dt>
               <dd>
                 ด่าน {s.level} {LEVEL_LABEL[s.level]}
               </dd>
             </div>
+            ) : null}
           </dl>
           <span className={`rp-who__game rp-game--${s.game}`} aria-hidden="true">
             {gamePicture(s.game)}
@@ -235,7 +238,7 @@ export function ReportScreen() {
         </div>
 
         {/* a listening round measured nothing: no thresholds and no empty values that look like a bad result */}
-        {isMeasured(s) ? (
+        {measured ? (
         <div className="rp-kpis">
           <Kpi label="ลองพูด" value={`${k.tries} ครั้ง`} sub={`สัญญาณใช้ได้ ${k.usable} ครั้ง`} />
           <Kpi
@@ -302,8 +305,10 @@ export function ReportScreen() {
           </Section>
         ) : null}
 
-        <Section n={N.facts} title="ชุดคำและเกณฑ์ของรอบนี้" aside="ค่าตามแผนตอนที่เล่น">
+        <Section n={N.facts} title={measured ? "ชุดคำและเกณฑ์ของรอบนี้" : "ข้อมูลของรอบนี้"} aside={measured ? "ค่าตามแผนตอนที่เล่น" : "ไม่วัดเสียง จึงไม่มีเกณฑ์"}>
           <dl className="rp-facts">
+            {measured ? (
+              <>
             <div>
               <dt>คำที่ฝึก</dt>
               <dd>{s.words.join(" ") || "—"}</dd>
@@ -316,6 +321,8 @@ export function ReportScreen() {
               <dt>เกณฑ์คำนาสิก</dt>
               <dd>ออกจมูกอย่างน้อย {s.gateThreshold}%</dd>
             </div>
+              </>
+            ) : null}
             <div>
               <dt>ระยะเวลา</dt>
               <dd>{fmtDuration(s.durationSec)}</dd>
@@ -324,11 +331,15 @@ export function ReportScreen() {
         </Section>
 
         <Note title="อ่านผลอย่างไร">
+          {measured ? (
           <ul>
             <li>“ครั้ง” คือช่วงเสียงที่เครื่องตรวจพบ ไม่ใช่จำนวนคำที่พูดถูก เพราะเครื่องไม่รู้จำคำ</li>
             <li>ค่าออกจมูกเป็นค่าเฉลี่ยเชิงพรรณนาจากอุปกรณ์ต้นแบบ {VALIDATION_NOTE.replace("ต้นแบบนี้", "")}</li>
             <li>คำด้านปากไม่ได้แปลว่ายิ่งต่ำยิ่งดี และคำนาสิกควรมีเสียงออกจมูก ให้นักแก้ไขการพูดตีความร่วมกับการฟัง</li>
           </ul>
+          ) : (
+            <p>รอบนี้เป็นเกมฟังแล้วแตะ แอปไม่ได้วัดเสียงของเด็ก จึงนับเป็นวันที่ฝึกเท่านั้น ไม่มีค่าให้แปลผล</p>
+          )}
         </Note>
       </Sheet>
 
@@ -374,7 +385,7 @@ export function ReportScreen() {
                       {me ? <b className="rp-this">รอบนี้</b> : null}
                     </td>
                     <td>{GAME_LABEL[x.game]}</td>
-                    <td className="num">{xk.tries}</td>
+                    <td className="num">{isMeasured(x) ? xk.tries : "—"}</td>
                     <td className="num rp-oral">{xk.passRate === null ? "—" : fmtPct(xk.passRate)}</td>
                     <td className="num rp-nasal">{fmtPct(xk.oralNasal)}</td>
                     <td className="num rp-nasal">{fmtPct(xk.nasalNasal)}</td>

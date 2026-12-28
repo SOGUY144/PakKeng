@@ -3,7 +3,7 @@ import { alertsTable, defaultOutbox } from "../local/tables";
 import { ofSource, type DataSource } from "../sources";
 import { SYNC_SOURCES } from "../sync/types";
 import { localDay } from "../weeks";
-import type { AlertKind, AlertRecord, CheckFailure } from "./types";
+import type { AlertKind, AlertRecord, CheckCause, CheckFailure, DailyCheckDetail } from "./types";
 
 export * from "./types";
 
@@ -32,6 +32,7 @@ export interface DailyCheckInput {
   at: string;
   deviceId?: string | null;
   reason: CheckFailure;
+  cause?: CheckCause;
   humNasalance?: number | null;
   papaNasalance?: number | null;
 }
@@ -110,7 +111,7 @@ export function createAlertLog(deps: { table: Collection<AlertRecord>; onWrite?:
         at: at.toISOString(),
         day,
         deviceId: i.deviceId ?? null,
-        detail: { reason: i.reason, humNasalance: i.humNasalance ?? null, papaNasalance: i.papaNasalance ?? null },
+        detail: { reason: i.reason, ...(i.cause ? { cause: i.cause } : {}), humNasalance: i.humNasalance ?? null, papaNasalance: i.papaNasalance ?? null },
         message: `เช็กก่อนเล่นไม่ผ่าน: ${REASON_TEXT[i.reason]} · มมม ${fmt(i.humNasalance)} · ปาปา ${fmt(i.papaNasalance)} · ข้อมูลวันนี้ติดป้ายไว้`,
         acknowledgedAt: null,
       });
@@ -151,6 +152,32 @@ export function stepBacksOf(alerts: readonly AlertRecord[], childId: string): Al
 /** Those the therapist has not marked as seen. */
 export function openStepBacks(alerts: readonly AlertRecord[], childId: string): AlertRecord[] {
   return stepBacksOf(alerts, childId).filter((a) => a.acknowledgedAt === null);
+}
+
+/** One child's failed device checks, newest first: about the device or the signal, so never mixed with the lesson's notes. */
+export function deviceChecksOf(alerts: readonly AlertRecord[], childId: string): AlertRecord[] {
+  return alerts.filter((a) => a.kind === "daily-check-failed" && a.childId === childId).sort((a, b) => b.at.localeCompare(a.at));
+}
+
+export function openDeviceChecks(alerts: readonly AlertRecord[], childId: string): AlertRecord[] {
+  return deviceChecksOf(alerts, childId).filter((a) => a.acknowledgedAt === null);
+}
+
+const DEVICE_TEXT: Partial<Record<string, string>> = {
+  "not-separated": "เครื่องแยกเสียงปากกับเสียงจมูกได้ไม่ชัด อาจมาจากการใส่เครื่อง หรือจมูกคัดในวันนั้น",
+  "no-signal": "แอปไม่ได้รับสัญญาณจากเครื่อง",
+  "too-quiet": "สัญญาณที่ไมค์เบาเกินกว่าจะใช้ค่าได้",
+  "channel-dead": "ไมค์ข้างหนึ่งไม่มีสัญญาณ",
+  clipped: "สัญญาณที่ไมค์แรงเกินช่วงที่เครื่องวัดได้",
+  "room-too-loud": "เสียงรอบข้างดังเกินกว่าจะเช็กเครื่องได้",
+};
+
+/** One line for the therapist, written from what was recorded: the state of the device or the signal that day. */
+export function deviceCheckText(a: Pick<AlertRecord, "detail">): string {
+  const d = a.detail as DailyCheckDetail;
+  const what = DEVICE_TEXT[d.reason === "other" ? (d.cause ?? "") : d.reason] ?? "เครื่องยังไม่พร้อม (ไม่ได้บันทึกสาเหตุ)";
+  const values = typeof d.humNasalance === "number" || typeof d.papaNasalance === "number" ? ` · ออกจมูกตอนเช็ก มมม ${fmt(d.humNasalance)} · ปาปา ${fmt(d.papaNasalance)}` : "";
+  return `${what}${values}`;
 }
 
 let log: AlertLog | null = null;

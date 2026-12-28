@@ -101,7 +101,7 @@ API: `appendAttempt` · `rateAttempt` · `listAttempts(query)` · `attemptsByChi
 | kind | id (กันซ้ำ) | detail |
 |---|---|---|
 | `step-back` | ตาม `eventId` ของบทเรียน หรือ เด็ก+เวลา+คำ | `fromStep`, `toStep` (null = ไม่มีคำที่ง่ายกว่า), `itemId`, `toItemId`, `consecutiveFails`, `sessionId` (รหัสบทเรียน) |
-| `daily-check-failed` | หนึ่งอันต่อ เด็ก+แหล่ง+วัน | `reason` (`not-separated` / `no-signal` / `too-quiet` / `other`), `humNasalance`, `papaNasalance` |
+| `daily-check-failed` | หนึ่งอันต่อ เด็ก+แหล่ง+วัน | `reason` (`not-separated` / `no-signal` / `too-quiet` / `other`), `cause` (เฉพาะ `other`: `channel-dead` / `clipped` / `room-too-loud` · บันทึกก่อน 28 ธ.ค. 2569 ไม่มี), `humNasalance`, `papaNasalance` |
 
 ทุกอันมี `at`, `day`, `source`, `deviceId`, `message` (ไทย) และ `acknowledgedAt` (หมอกดรับทราบ = ทำเครื่องหมาย ไม่ลบ)
 API: `raiseStepBack` · `raiseDailyCheckFailed` · `listAlerts(query)` (ใหม่สุดก่อน) · `acknowledgeAlert`
@@ -226,7 +226,7 @@ UTF-8 มี BOM · ขึ้นบรรทัดแบบ CRLF · ช่อง
 | `gate_passed` | ครั้งที่ถึงเกณฑ์ด่านประตู |
 | `gate_mean_nasal` | ค่าออกจมูกเฉลี่ยที่ด่านประตู |
 | `stars` | ดาวของรอบ |
-| `measured` | `false` = เกมฟังแล้วแตะ (ไม่วัดค่า): นับเป็นวันที่ฝึก ไม่มีครั้งที่ลองพูดและไม่มีค่า |
+| `measured` | `false` = เกมฟังแล้วแตะ (ไม่วัดค่า): นับเป็นวันที่ฝึก ช่องเกณฑ์ จำนวนครั้ง และค่าทั้งหมดว่าง |
 | `ended_early` | กดจบรอบเอง |
 
 ## 11. ข้อจำกัดที่รู้อยู่

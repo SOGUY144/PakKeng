@@ -1,5 +1,6 @@
 import type { AttemptRecord } from "./attempts/types";
 import { PARENT_RATING_LABEL } from "./attempts/types";
+import { isMeasured } from "./listenRound";
 import { GAME_LABEL, type Session } from "./schema";
 import { SOURCE_LABEL, type DataSource } from "./sources";
 
@@ -70,6 +71,9 @@ export const ATTEMPT_COLUMNS: readonly CsvColumn<AttemptRecord>[] = [
   { header: "audio_ref", description: "Reference to the stored clip; empty without parental consent", get: (a) => a.audioRef, text: true },
 ];
 
+/** A listening round judged and measured nothing: its cell is empty, not a criterion or a 0. */
+const judged = (s: Session, v: number | undefined) => (isMeasured(s) ? v : null);
+
 export const SESSION_COLUMNS: readonly CsvColumn<Session>[] = [
   { header: "session_id", description: "Stable id of the round", get: (s) => s.id, text: true },
   { header: "child_code", description: "Child code (never a name)", get: (s) => s.childId, text: true },
@@ -83,11 +87,11 @@ export const SESSION_COLUMNS: readonly CsvColumn<Session>[] = [
   { header: "game_label", description: "Thai game name", get: (s) => GAME_LABEL[s.game] },
   { header: "level", description: "Plan level 1–3 at the time", get: (s) => s.level },
   { header: "words", description: "Words of the round, space separated", get: (s) => s.words.join(" "), text: true },
-  { header: "oral_threshold", description: "Oral criterion of the plan (%)", get: (s) => s.oralThreshold },
-  { header: "gate_threshold", description: "Nasal-gate criterion of the plan (%)", get: (s) => s.gateThreshold },
-  { header: "attempts", description: "Tries judged on the oral criterion (call rounds: all detected tries)", get: (s) => s.attempts },
-  { header: "passed", description: "Tries that met the oral criterion (call rounds: tries with usable signal)", get: (s) => s.passed },
-  { header: "usable_attempts", description: "Tries with usable signal (empty for older rounds)", get: (s) => s.usableAttempts },
+  { header: "oral_threshold", description: "Oral criterion of the plan (%); empty for a listening round", get: (s) => judged(s, s.oralThreshold) },
+  { header: "gate_threshold", description: "Nasal-gate criterion of the plan (%); empty for a listening round", get: (s) => judged(s, s.gateThreshold) },
+  { header: "attempts", description: "Tries judged on the oral criterion (call rounds: all detected tries); empty for a listening round", get: (s) => judged(s, s.attempts) },
+  { header: "passed", description: "Tries that met the oral criterion (call rounds: tries with usable signal); empty for a listening round", get: (s) => judged(s, s.passed) },
+  { header: "usable_attempts", description: "Tries with usable signal (empty for older rounds and listening rounds)", get: (s) => judged(s, s.usableAttempts) },
   { header: "mean_nasal_oral", description: "Mean nasal % on oral-target words", get: (s) => s.meanNasalOral },
   { header: "gate_attempts", description: "Tries at the nasal-word gate", get: (s) => s.gate?.attempts },
   { header: "gate_passed", description: "Gate tries that met the gate criterion", get: (s) => s.gate?.passed },

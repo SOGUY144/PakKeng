@@ -4,12 +4,14 @@ import { BarChart, type ChartBar } from "../components/BarChart";
 import { AdultNotice, ViewSwitch } from "../components/Chrome";
 import { GAME_NAME } from "../data/copy";
 import { Icon, type IconName } from "../components/Icon";
-import { OpenStepBacks, StepBackHistory } from "../components/StepBackNotes";
-import { openStepBacks, stepBacksOf, subscribeAlerts } from "../data/alerts";
+import { DeviceCheckHistory, OpenDeviceChecks, OpenStepBacks, StepBackHistory } from "../components/StepBackNotes";
+import { deviceChecksOf, openDeviceChecks, openStepBacks, stepBacksOf, subscribeAlerts } from "../data/alerts";
 import { alertsTable } from "../data/local/tables";
 import { showToast } from "../lib/toast";
 import { childSessions, lastSevenDays, REVIEW_RULES, reviewStatus, SOURCE_LABEL, weeklyBuckets, type ReviewStatus, type RuleState, type WeekBucket } from "../data/analytics";
 import { CALL_WORDS, callGroupNasal, RESONANCE_LABEL } from "../data/callWords";
+import { lastReady, READY_SOURCE_LABEL } from "../data/deviceReady";
+import { isMeasured } from "../data/listenRound";
 import { fmtDayMonth, fmtDuration, fmtPct, fmtRange, fmtTime } from "../data/format";
 import { PLAN_LIMITS, planToDraft, validatePlan, wordError, type PlanDraft, type PlanErrors } from "../data/plan";
 import { GAME_LABEL, LEVEL_LABEL, type Child, type GameId, type Level } from "../data/schema";
@@ -475,8 +477,9 @@ function KidFace({ childId, db, size }: { childId: string; db: ReturnType<typeof
 }
 
 /** Status dot + short label for a child: one place for what used to be a dropdown, a sidebar and a banner. */
-function statusOf(r: ReviewStatus, openNotes: number): { cls: string; text: string } {
+function statusOf(r: ReviewStatus, openNotes: number, openChecks: number): { cls: string; text: string } {
   if (r.overall !== "review" && openNotes > 0) return { cls: "is-review", text: "มีเรื่องให้ดู" };
+  if (r.overall !== "review" && openChecks > 0) return { cls: "is-review", text: "ดูเรื่องเครื่อง" };
   return r.overall === "review" ? { cls: "is-review", text: "ควรทบทวน" } : r.overall === "insufficient" ? { cls: "is-insufficient", text: "ข้อมูลยังไม่พอ" } : { cls: "is-clear", text: "ไม่มีแจ้งเตือน" };
 }
 
@@ -499,14 +502,16 @@ export function DashboardScreen() {
   const sel = all.find((x) => x.child.id === child.id) ?? all[0];
   const notes = stepBacksOf(alerts, child.id);
   const openNotes = openStepBacks(alerts, child.id);
-  const status = statusOf(sel.review, openNotes.length);
+  const checks = deviceChecksOf(alerts, child.id);
+  const openChecks = openDeviceChecks(alerts, child.id);
+  const status = statusOf(sel.review, openNotes.length, openChecks.length);
   const flagRule = sel.review.overall === "review" ? sel.review.rules.find((r) => r.state === "flag") : undefined;
   const wk = sel.weeks[sel.weeks.length - 1];
   const prev = sel.weeks[sel.weeks.length - 2];
   const plan = child.plan;
   const oralTarget = 100 - plan.oralThreshold;
   const history = childSessions(db, child.id).slice().reverse().slice(0, 10);
-  const cal = db.calibrations[child.id];
+  const ready = lastReady(db, child.id);
   const delta = wk.nasalOral !== null && prev.nasalOral !== null ? wk.nasalOral - prev.nasalOral : null;
   const passRate = wk.attempts > 0 ? (wk.passed / wk.attempts) * 100 : null;
   // today's usable tries in games, kept apart by source (with the lesson's, below, they grow the child's island)
@@ -560,7 +565,7 @@ export function DashboardScreen() {
         </h2>
         <ul className="kids">
           {all.map((x) => {
-            const s = statusOf(x.review, openStepBacks(alerts, x.child.id).length);
+            const s = statusOf(x.review, openStepBacks(alerts, x.child.id).length, openDeviceChecks(alerts, x.child.id).length);
             const last = x.weeks[x.weeks.length - 1];
             return (
               <li key={x.child.id}>
@@ -633,6 +638,7 @@ export function DashboardScreen() {
         ) : null}
 
         <OpenStepBacks alerts={openNotes} />
+        <OpenDeviceChecks alerts={openChecks} />
 
         <div className="dash-tabs" role="tablist" aria-label={`ข้อมูลของ ${child.id}`}>
           {TABS.map((t) => (
@@ -825,7 +831,7 @@ export function DashboardScreen() {
             <div className="dash-card__row">
               <h2 className="dash-card__title">ประวัติการฝึกล่าสุด</h2>
               <span className="dash-card__meta">
-                {cal ? `ปรับเครื่องล่าสุด (จำลอง) ${fmtDayMonth(new Date(cal.at))} ${fmtTime(new Date(cal.at))}` : "ยังไม่มีการปรับเครื่อง"}
+                {ready.length > 0 ? `เครื่องพร้อมล่าสุด ${ready.map((m) => `${fmtDayMonth(new Date(m.at))} ${fmtTime(new Date(m.at))} (${READY_SOURCE_LABEL[m.source]})`).join(" · ")}` : "ยังไม่มีบันทึกว่าเครื่องพร้อม"}
               </span>
             </div>
             <p className="table-hint" aria-hidden="true">
@@ -882,11 +888,15 @@ export function DashboardScreen() {
                           </td>
                           <td>{s.words.join(" ")}</td>
                           <td className="num">
-                            {s.attempts}
+                            {isMeasured(s) ? s.attempts : "—"}
                             {s.call ? <small>สัญญาณใช้ได้ {s.passed}</small> : null}
                           </td>
                           <td className="num">
-                            {s.call ? (
+                            {!isMeasured(s) ? (
+                              <>
+                                —<small>ไม่วัดเสียง</small>
+                              </>
+                            ) : s.call ? (
                               <>
                                 —<small>ด่านนี้ไม่ใช้เกณฑ์</small>
                               </>
@@ -924,6 +934,7 @@ export function DashboardScreen() {
             </div>
           </div>
           <StepBackHistory alerts={notes} />
+          <DeviceCheckHistory alerts={checks} />
         </section>
 
         <section role="tabpanel" id="panel-plan" aria-labelledby="tab-plan" className="dash-panel" hidden={tab !== "plan"}>

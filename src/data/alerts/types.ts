@@ -23,8 +23,13 @@ export interface StepBackDetail {
   sessionId: string | null;
 }
 
+/** What the check saw when `reason` is "other": without it the cause is lost. */
+export type CheckCause = "channel-dead" | "clipped" | "room-too-loud";
+
 export interface DailyCheckDetail {
   reason: CheckFailure;
+  /** Absent on records written before 28 ธ.ค. 2569 and whenever `reason` already says it. */
+  cause?: CheckCause;
   /** Nasalance of the hummed "มมม" and of "ปาปา" (null when not measured). */
   humNasalance: number | null;
   papaNasalance: number | null;

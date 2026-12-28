@@ -1,6 +1,6 @@
 import type { DailyCheckOutcome, DailyCheckResult } from "../signal/calc/dailyCheck";
 import { raiseDailyCheckFailed, type RaiseResult } from "./alerts";
-import type { CheckFailure } from "./alerts/types";
+import type { CheckCause, CheckFailure } from "./alerts/types";
 import type { DailyCheck } from "./attempts/types";
 import { isSameDay } from "./format";
 import type { DailyCheckRecord, DemoDB, SignalKind } from "./schema";
@@ -42,12 +42,15 @@ const REASON: Record<Exclude<DailyCheckOutcome, "ok">, CheckFailure> = {
   noisyRoom: "other",
 };
 
+const CAUSE: Partial<Record<string, CheckCause>> = { "channel-dead": "channel-dead", clipped: "clipped", "room-too-loud": "room-too-loud" };
+
 /** The child goes to the listening game because of this result: one note per child, source and day. */
 export function noteCheckGivenUp(childId: string, r: DailyCheckRecord): RaiseResult | null {
   if (r.outcome === "ok" || !r.flagForClinician) return null;
   // a dead or clipping mic also asks for a refit, but its values say nothing about separation
   const reason = r.detail === "channel-dead" || r.detail === "clipped" ? "other" : REASON[r.outcome];
-  return raiseDailyCheckFailed({ childId, source: r.source, at: r.at, deviceId: r.deviceId, reason, humNasalance: r.humPct, papaNasalance: r.papaPct });
+  const cause = reason === "other" ? CAUSE[r.detail ?? ""] : undefined;
+  return raiseDailyCheckFailed({ childId, source: r.source, at: r.at, deviceId: r.deviceId, reason, cause, humNasalance: r.humPct, papaNasalance: r.papaPct });
 }
 
 /**

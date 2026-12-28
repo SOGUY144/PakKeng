@@ -105,3 +105,15 @@ describe("saving", () => {
     expect(loadCore(kv, NOW).db.sessions.filter((s) => s.game === "listen")).toEqual(mine);
   });
 });
+
+describe("a listening round in the CSV export", () => {
+  it("has empty cells for thresholds and tries: nothing was judged and nothing was measured", () => {
+    const child = getDB().children[0];
+    const s = buildListenRound({ child, source: "demo", startedAt: "2026-12-20T01:00:00.000Z", practiceMs: 60_000, endedEarly: false });
+    const [head, row] = sessionsCsv([s]).replace("\uFEFF", "").trim().split("\r\n").map((l) => l.split(","));
+    const cell = (h: string) => row[head.indexOf(h)];
+    for (const h of ["oral_threshold", "gate_threshold", "attempts", "passed", "usable_attempts", "mean_nasal_oral"]) expect([h, cell(h)]).toEqual([h, ""]);
+    expect(cell("measured")).toBe("false");
+    expect(cell("duration_sec")).toBe("60");
+  });
+});
