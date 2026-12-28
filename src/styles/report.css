@@ -516,6 +516,11 @@
   font-size: 10.5px;
 }
 
+.rp-foot__note {
+  color: var(--ink);
+  font-weight: 700;
+}
+
 .rp-foot b {
   color: var(--primary-text);
 }

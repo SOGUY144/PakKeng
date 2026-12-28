@@ -2,8 +2,6 @@ import type { FailReason, LabSummary, RowResult, TakeProblem } from "./summary";
 import { targetChange, type TargetChange } from "./protocol";
 import type { Criteria, LabSession, LabTarget } from "./types";
 
-/** Required wording (brief rule): shown on the lab page, word for word. */
-export const LAB_DISCLAIMER = "ต้นแบบเพื่อการวิจัย ไม่ใช่เพื่อการวินิจฉัยหรือรักษา";
 /** On the page in every state. Only a clinician's confirmation could remove it, and the app has no such step yet. */
 export const NOT_PASSED_TITLE = "ยังไม่ผ่าน · ห้ามใช้กับเด็ก";
 export const CRITERIA_NOTE = "ให้หมอหรือนักแก้ไขการพูดกำหนด เว้นว่างไว้ได้";

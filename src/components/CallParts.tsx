@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { RESONANCE_LABEL, type FriendId } from "../data/callWords";
+import { RESEARCH_NOTE } from "../data/copy";
 import { fmtPct } from "../data/format";
 import type { CallWordSummary } from "../data/schema";
 import type { CallIssue } from "../logic/call";
@@ -197,6 +198,9 @@ export function SourceSwitch() {
       ) : (
         <p className="call-note">เฟิร์มแวร์อยู่ใน firmware/ (รูปแบบข้อมูล docs/DEVICE_PROTOCOL.md) · หลุดแล้วต่อใหม่เอง · ยังไม่ได้ทดสอบกับ ESP32 จริง</p>
       )}
+      <p className="call-note">
+        <strong>{RESEARCH_NOTE}</strong>
+      </p>
     </div>
   );
 }

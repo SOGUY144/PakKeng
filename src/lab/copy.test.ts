@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { LAB_DISCLAIMER, labStatus, NOT_PASSED_TITLE, PROBLEM_TEXT, reasonLines, rowResultText } from "./copy";
+import { RESEARCH_NOTE } from "../data/copy";
+import { labStatus, NOT_PASSED_TITLE, PROBLEM_TEXT, reasonLines, rowResultText } from "./copy";
 import { addTake, createSession, DEFAULT_CONFIG, planSteps } from "./protocol";
 import { summarize } from "./summary";
 import type { Criteria, LabSession, SourceKind } from "./types";
@@ -21,7 +22,7 @@ const status = (s: LabSession) => labStatus(s, summarize(s));
 
 describe("lab wording", () => {
   it("shows the required research-prototype line word for word", () => {
-    expect(LAB_DISCLAIMER).toBe("ต้นแบบเพื่อการวิจัย ไม่ใช่เพื่อการวินิจฉัยหรือรักษา");
+    expect(RESEARCH_NOTE).toBe("ต้นแบบเพื่อการวิจัย ไม่ใช่เพื่อการวินิจฉัยหรือรักษา");
   });
 
   it("says 'not passed, do not use with children' in every state, criteria met included", () => {

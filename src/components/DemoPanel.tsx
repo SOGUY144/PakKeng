@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { RESEARCH_NOTE } from "../data/copy";
 import { isPlaying, subscribePlaying } from "../lib/speech";
 import { mockSource, switchToDemo, useConnection, useMockParams, useSignalSource } from "../signal/mock";
 import { AIR_BUTTONS, DEMO_PRESETS, demoFaults, isPreset, pickAirPattern, shownAir, shownOral } from "../signal/demoPanel";
@@ -452,7 +453,9 @@ function MockControls({ target, hint, children }: DemoPanelProps) {
           วัดเฉพาะ mock → หน้าจอ ไม่ใช่เวลาตอบสนองของอุปกรณ์จริง (ยังไม่มีการวัด)
         </p>
       </details>
-      <p className="demo__meta">ค่าในแผงนี้สมมุติขึ้นเพื่อทดลองหน้าจอ</p>
+      <p className="demo__meta">
+        <strong>{RESEARCH_NOTE}</strong> · ค่าในแผงนี้สมมุติขึ้นเพื่อทดลองหน้าจอ
+      </p>
       {children}
     </aside>
   );

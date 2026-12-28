@@ -2,9 +2,10 @@ import { useEffect, useId, useRef, useState } from "react";
 import { SourceSwitch } from "../components/CallParts";
 import { DemoPanel } from "../components/DemoPanel";
 import { Icon } from "../components/Icon";
+import { RESEARCH_NOTE } from "../data/copy";
 import { useGameLoop, useOnHidden } from "../lib/hooks";
 import { hrefFor } from "../lib/router";
-import { CHANGE_TEXT, CRITERIA_NOTE, fmtNum, LAB_DISCLAIMER, labStatus, PROBLEM_TEXT, reasonLines, rowResultText, TYPE_LABEL } from "../lab/copy";
+import { CHANGE_TEXT, CRITERIA_NOTE, fmtNum, labStatus, PROBLEM_TEXT, reasonLines, rowResultText, TYPE_LABEL } from "../lab/copy";
 import { csvFileName, RAW_COLUMNS, rawCsv, SUMMARY_COLUMNS, summaryCsv, TAKE_COLUMNS, takesCsv, takesFileName } from "../lab/csv";
 import { labStore, useLab } from "../lab/labStore";
 import {
@@ -873,7 +874,7 @@ export function LabScreen() {
           <ResultBox session={session} summary={summary} />
           <SourcePanel type={type} />
           <footer className="lab-foot">
-            <strong>{LAB_DISCLAIMER}</strong> · ใช้กับผู้ใหญ่ที่อาสาทดสอบเท่านั้น ไม่เก็บชื่อจริง ไม่เก็บไฟล์เสียง · ผลบอกแค่ว่าเครื่องนี้แยกสองชนิดประโยคและอ่านซ้ำได้ใกล้เดิมหรือไม่ ไม่ได้เทียบกับเครื่องมาตรฐาน (เช่น Nasometer) · เก็บในเบราว์เซอร์นี้ที่ <code>{LAB_STORAGE_KEY}</code> แยกจากข้อมูลเด็ก
+            <strong>{RESEARCH_NOTE}</strong> · ใช้กับผู้ใหญ่ที่อาสาทดสอบเท่านั้น ไม่เก็บชื่อจริง ไม่เก็บไฟล์เสียง · ผลบอกแค่ว่าเครื่องนี้แยกสองชนิดประโยคและอ่านซ้ำได้ใกล้เดิมหรือไม่ ไม่ได้เทียบกับเครื่องมาตรฐาน (เช่น Nasometer) · เก็บในเบราว์เซอร์นี้ที่ <code>{LAB_STORAGE_KEY}</code> แยกจากข้อมูลเด็ก
           </footer>
         </div>
       </main>

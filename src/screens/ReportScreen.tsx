@@ -5,7 +5,7 @@ import { Icon } from "../components/Icon";
 import { RenderImg } from "../components/RenderImg";
 import { childSessions, reviewStatus, weeklyBuckets, type RuleState, type WeekBucket } from "../data/analytics";
 import { callGroupNasal, RESONANCE_LABEL } from "../data/callWords";
-import { GAME_NAME, POSITIONING, VALIDATION_NOTE } from "../data/copy";
+import { GAME_NAME, POSITIONING, RESEARCH_NOTE, VALIDATION_NOTE } from "../data/copy";
 import { fmtDayMonth, fmtDuration, fmtPct, fmtRange, fmtTime } from "../data/format";
 import { fmtThaiDate, gameRows, reportKpis, reportTitle, trendSessions } from "../data/report";
 import { isMeasured } from "../data/listenRound";
@@ -73,9 +73,9 @@ function Sheet({ s, page, children }: { s: Session; page: number; children: Reac
       <div className="rp-body">{children}</div>
       <footer className="rp-foot">
         <span>
+          <strong className="rp-foot__note">{RESEARCH_NOTE}</strong> ·{" "}
           <b>{GAME_NAME}</b> · {POSITIONING}
         </span>
-        <span>ไม่ใช่ผลการวินิจฉัย</span>
         <span>
           {page} / {PAGES}
         </span>

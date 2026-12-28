@@ -3,7 +3,7 @@ import { DemoPanel } from "../components/DemoPanel";
 import { Icon } from "../components/Icon";
 import { alertsStorageStatus, raiseStepBack } from "../data/alerts";
 import { appendAttempt } from "../data/attempts";
-import { POSITIONING, VALIDATION_NOTE } from "../data/copy";
+import { POSITIONING, RESEARCH_NOTE, VALIDATION_NOTE } from "../data/copy";
 import { attemptDailyCheck } from "../data/dailyChecks";
 import { lessonPlanOf } from "../data/lessonPlan";
 import { findChild, getDB, useDB } from "../data/store";
@@ -393,7 +393,7 @@ export function LessonScreen() {
 
             {v.aiWarning ? <p className="buddy-panel__note lesson-adult__warn">{v.aiWarning}</p> : null}
             <p className="buddy-panel__note">
-              {POSITIONING} · {VALIDATION_NOTE}
+              <strong>{RESEARCH_NOTE}</strong> · {POSITIONING} · {VALIDATION_NOTE}
             </p>
           </aside>
         </div>
