@@ -2,20 +2,24 @@ import { describe, expect, it } from "vitest";
 import {
   activeTake,
   addTake,
-  advance,
   clampConfig,
+  baffleError,
   confirmFitted,
   createSession,
   DEFAULT_CONFIG,
   goTo,
+  needsFitting,
   normalizeTesterCode,
   planSteps,
+  redoFitting,
+  targetChange,
   testerCodeError,
   type NewTake,
 } from "./protocol";
 import type { LabConfig } from "./types";
 
-const cfg = (fittings: number, perType: number): LabConfig => ({ ...DEFAULT_CONFIG, fittings, perType });
+/** The first version's order: different sentences, alternating. Saved runs still use it. */
+const cfg = (fittings: number, perType: number): LabConfig => ({ fittings, perType, criteria: DEFAULT_CONFIG.criteria });
 
 function newTake(fitting: number, step: number, extra: Partial<NewTake> = {}): NewTake {
   return {
@@ -34,8 +38,13 @@ function newTake(fitting: number, step: number, extra: Partial<NewTake> = {}): N
 }
 
 describe("protocol plan", () => {
-  it("alternates oral and nasal sentences inside a fitting, k of each", () => {
-    expect(planSteps(3)).toEqual([
+  it("reads one oral sentence three times, then one nasal sentence three times", () => {
+    expect(planSteps(DEFAULT_CONFIG).map((x) => `${x.step}${x.type}:${x.sentenceId}`)).toEqual(["1oral:o1", "2oral:o1", "3oral:o1", "4nasal:n1", "5nasal:n1", "6nasal:n1"]);
+    expect(planSteps({ ...DEFAULT_CONFIG, sentences: { oral: "o4", nasal: "n2" } }).map((x) => x.sentenceId)).toEqual(["o4", "o4", "o4", "n2", "n2", "n2"]);
+  });
+
+  it("a run saved without a plan keeps the first version's alternating order", () => {
+    expect(planSteps({ perType: 3 })).toEqual([
       { step: 1, sentenceId: "o1", type: "oral" },
       { step: 2, sentenceId: "n1", type: "nasal" },
       { step: 3, sentenceId: "o2", type: "oral" },
@@ -45,9 +54,18 @@ describe("protocol plan", () => {
     ]);
   });
 
-  it("defaults to 3 fittings × 3 sentences of each type", () => {
-    expect(DEFAULT_CONFIG.fittings).toBe(3);
-    expect(DEFAULT_CONFIG.perType).toBe(3);
+  it("defaults to 5 fittings × 2 sentences × 3 takes, with every criterion empty", () => {
+    expect(DEFAULT_CONFIG).toMatchObject({ fittings: 5, perType: 3, plan: "blocks" });
+    expect(Object.values(DEFAULT_CONFIG.criteria)).toEqual([null, null, null, null]);
+  });
+
+  it("an empty, missing or broken criterion stays empty: never 0, never a number of ours", () => {
+    const junk = { minSeparation: null, maxRange: "", minSpeechFrames: Number.NaN } as unknown as LabConfig["criteria"];
+    expect(clampConfig({ ...DEFAULT_CONFIG, criteria: junk }).criteria).toEqual({ minSeparation: null, maxRange: null, maxSd: null, minSpeechFrames: null });
+  });
+
+  it("falls back to a known sentence of the right type", () => {
+    expect(clampConfig({ ...DEFAULT_CONFIG, sentences: { oral: "n1", nasal: "zz" } }).sentences).toEqual({ oral: "o1", nasal: "n1" });
   });
 
   it("keeps fittings in 2–10 and sentences per type in 1–(sentences shipped); junk falls back to defaults", () => {
@@ -56,9 +74,9 @@ describe("protocol plan", () => {
     expect(clampConfig(cfg(4.6, 3)).fittings).toBe(5);
     expect(clampConfig(cfg(3, 0)).perType).toBe(1);
     expect(clampConfig(cfg(3, 99)).perType).toBe(8);
-    expect(clampConfig(cfg(Number.NaN, Number.NaN))).toMatchObject({ fittings: 3, perType: 3 });
-    const c = clampConfig({ ...DEFAULT_CONFIG, criteria: { minSeparation: -5, maxSd: Number.NaN, minSpeechFrames: 2.4 } });
-    expect(c.criteria).toEqual({ minSeparation: 0, maxSd: DEFAULT_CONFIG.criteria.maxSd, minSpeechFrames: 2 });
+    expect(clampConfig(cfg(Number.NaN, Number.NaN))).toMatchObject({ fittings: 5, perType: 3 });
+    const c = clampConfig({ ...DEFAULT_CONFIG, criteria: { minSeparation: -5, maxRange: 3.5, maxSd: Number.NaN, minSpeechFrames: 2.4 } });
+    expect(c.criteria).toEqual({ minSeparation: 0, maxRange: 3.5, maxSd: null, minSpeechFrames: 2 });
   });
 });
 
@@ -82,16 +100,6 @@ describe("session flow", () => {
     const s = createSession("t01", cfg(3, 3), new Date("2026-12-20T10:00:00Z"), "sess-1");
     expect(s).toMatchObject({ id: "sess-1", testerCode: "T01", cursor: { fitting: 1, step: 1 }, fitted: 0, takes: [] });
     expect(s.createdAt).toBe("2026-12-20T10:00:00.000Z");
-  });
-
-  it("walks every step of a fitting, then the next fitting, then ends (cursor null)", () => {
-    let s = createSession("T01", cfg(2, 1), new Date(), "s");
-    const seen: string[] = [];
-    while (s.cursor) {
-      seen.push(`${s.cursor.fitting}.${s.cursor.step}`);
-      s = advance(s);
-    }
-    expect(seen).toEqual(["1.1", "1.2", "2.1", "2.2"]);
   });
 
   it("records the device being put on per fitting (never backwards)", () => {
@@ -135,5 +143,51 @@ describe("session flow", () => {
     const s = createSession("T01", cfg(2, 1), new Date(), "s");
     expect(addTake(s, newTake(3, 1)).takes).toHaveLength(0);
     expect(addTake(s, newTake(1, 3)).takes).toHaveLength(0);
+  });
+});
+
+describe("one run belongs to one device, firmware and baffle", () => {
+  const run = (baffle = "b") => createSession("T01", DEFAULT_CONFIG, new Date(), "s", baffle);
+  const dev = { source: "device", deviceId: "PK-1", fw: "0.4" } as const;
+
+  it("keeps the baffle version typed by the tester; empty = not stated", () => {
+    expect(run().baffle).toBe("B");
+    expect(run(" ").baffle).toBeNull();
+    expect(baffleError("")).toBeNull();
+    expect(baffleError("B-2")).toBeNull();
+    expect(baffleError("รุ่นสอง")).not.toBeNull();
+  });
+
+  it("locks source, device and firmware at the first take and refuses a take from anything else", () => {
+    const s = addTake(run(), newTake(1, 1, dev));
+    expect(s.target).toEqual(dev);
+    expect(targetChange(run(), dev)).toBeNull();
+    expect(targetChange(s, dev)).toBeNull();
+    expect(targetChange(s, { ...dev, source: "demo" })).toBe("source");
+    expect(targetChange(s, { ...dev, deviceId: "PK-2" })).toBe("device");
+    expect(targetChange(s, { ...dev, fw: null })).toBe("fw");
+    for (const other of [{ ...dev, source: "demo" as const }, { ...dev, deviceId: "PK-2" }, { ...dev, fw: "0.5" }]) {
+      expect(addTake(s, newTake(1, 2, other)).takes).toHaveLength(1);
+    }
+  });
+
+  it("refuses a take whose device changed halfway", () => {
+    const rows = [
+      { t: 0, nasalPercent: 20, speechDetected: true, deviceId: "PK-2" },
+      { t: 20, nasalPercent: 20, speechDetected: true, deviceId: "PK-1" },
+    ];
+    expect(addTake(run(), newTake(1, 1, { ...dev, rows })).takes).toHaveLength(0);
+  });
+
+  it("doing a fitting again keeps its old takes and asks for the device to be put on again", () => {
+    let s = confirmFitted(confirmFitted(run(), 1), 2);
+    s = addTake(addTake(s, newTake(1, 1, { ...dev, id: "a" })), newTake(2, 1, { ...dev, id: "b" }));
+    s = redoFitting(s, 1);
+    expect(s.takes.map((t) => [t.id, t.superseded])).toEqual([["a", true], ["b", false]]);
+    expect(s.cursor).toEqual({ fitting: 1, step: 1 });
+    expect(needsFitting(s)).toBe(true);
+    s = confirmFitted(s, 1);
+    expect(needsFitting(s)).toBe(false);
+    expect(addTake(s, newTake(1, 1, dev)).takes.at(-1)?.attempt).toBe(2);
   });
 });

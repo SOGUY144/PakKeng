@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { addTake, createSession, DEFAULT_CONFIG, planSteps } from "./protocol";
-import { summarize, takeStats } from "./summary";
-import type { LabSession, RawRow, SourceKind } from "./types";
+import { addTake, createSession, DEFAULT_CONFIG, planSteps, redoFitting } from "./protocol";
+import { nextOpen, summarize, takeStats } from "./summary";
+import type { Criteria, LabSession, RawRow, SourceKind } from "./types";
 
 /** `speech` frames at `value`, then `silence` frames at 50 (which must never count). */
 function rows(value: number, speech = 30, silence = 10): RawRow[] {
@@ -11,15 +11,18 @@ function rows(value: number, speech = 30, silence = 10): RawRow[] {
   return out;
 }
 
+/** The numbers the first version shipped with; saved runs still carry them. */
+const OLD: Criteria = { minSeparation: 20, maxRange: null, maxSd: 5, minSpeechFrames: 20 };
+
 /**
  * values[f][i] = the nasal % read for the i-th oral and i-th nasal sentence in fitting f+1:
  * { oral: [..k], nasal: [..k] }.
  */
 function session(values: { oral: number[]; nasal: number[] }[], source: SourceKind | ((f: number) => SourceKind) = "demo"): LabSession {
   const k = values[0].oral.length;
-  let s = createSession("T01", { ...DEFAULT_CONFIG, fittings: values.length, perType: k }, new Date("2026-12-20T10:00:00Z"), "s1");
+  let s = createSession("T01", { fittings: values.length, perType: k, criteria: OLD }, new Date("2026-12-20T10:00:00Z"), "s1");
   values.forEach((v, f) => {
-    for (const p of planSteps(k)) {
+    for (const p of planSteps({ perType: k })) {
       const i = Math.floor((p.step - 1) / 2);
       const value = p.type === "oral" ? v.oral[i] : v.nasal[i];
       s = addTake(s, {
@@ -50,13 +53,13 @@ describe("take stats — only speech frames count", () => {
     const s = session([{ oral: [20], nasal: [60] }, { oral: [20], nasal: [60] }]);
     const take = { ...s.takes[0], rows: [...rows(20, 25, 40), { t: 1, nasalPercent: null, speechDetected: true }, { t: 2, nasalPercent: Number.NaN, speechDetected: true }] };
     const st = takeStats(take, 20);
-    expect(st).toMatchObject({ totalFrames: 67, speechFrames: 25, mean: 20, enough: true });
+    expect(st).toMatchObject({ totalFrames: 67, speechFrames: 25, mean: 20, problem: null });
   });
 
   it("marks a take with fewer speech frames than the criterion as not enough", () => {
     const s = session([{ oral: [20], nasal: [60] }, { oral: [20], nasal: [60] }]);
     const st = takeStats({ ...s.takes[0], rows: rows(20, 5, 100) }, 20);
-    expect(st).toMatchObject({ speechFrames: 5, mean: 20, enough: false });
+    expect(st).toMatchObject({ speechFrames: 5, mean: 20, problem: "low-speech" });
   });
 
   it("counts clipped frames and dead-channel frames (quality notes)", () => {
@@ -84,7 +87,7 @@ describe("summary — separation per fitting and repeatability across fittings",
     expect(sum.nasal.sd).toBeCloseTo(1.5275, 4);
     expect(sum.nasal.range).toBe(3);
     expect(sum.reasons).toEqual([]);
-    expect(sum.passed).toBe(true);
+    expect(sum.met).toBe(true);
   });
 
   it("overlapping oral and nasal values fail on separation in every fitting", () => {
@@ -92,14 +95,14 @@ describe("summary — separation per fitting and repeatability across fittings",
     const sum = summarize(session([flat, flat, flat]));
     expect(sum.fittings.map((f) => f.separation)).toEqual([10, 10, 10]);
     expect(sum.oral.sd).toBe(0);
-    expect(sum.passed).toBe(false);
+    expect(sum.met).toBe(false);
     expect(sum.reasons).toEqual([{ code: "separation", fittings: [1, 2, 3] }]);
   });
 
   it("one weak fitting is enough to fail (separation must hold in every fitting)", () => {
     const sum = summarize(session([CLEAN[0], { oral: [30, 30, 30], nasal: [45, 45, 45] }, CLEAN[2]], "device"));
     expect(sum.reasons).toContainEqual({ code: "separation", fittings: [2] });
-    expect(sum.passed).toBe(false);
+    expect(sum.met).toBe(false);
   });
 
   it("drift between fittings fails repeatability even when every fitting separates well", () => {
@@ -115,21 +118,21 @@ describe("summary — separation per fitting and repeatability across fittings",
     expect(sum.oral).toMatchObject({ n: 3, sd: 10, range: 20, min: 20, max: 40 });
     expect(sum.nasal).toMatchObject({ n: 3, sd: 10, range: 20 });
     expect(sum.reasons).toEqual([
-      { code: "spread", type: "oral", sd: 10 },
-      { code: "spread", type: "nasal", sd: 10 },
+      { code: "spread", type: "oral", measure: "sd", value: 10 },
+      { code: "spread", type: "nasal", measure: "sd", value: 10 },
     ]);
-    expect(sum.passed).toBe(false);
+    expect(sum.met).toBe(false);
   });
 
   it("too few speech frames in one take leaves that fitting incomplete and fails", () => {
     let s = session(CLEAN);
     s = { ...s, takes: s.takes.map((t) => (t.fitting === 2 && t.step === 3 ? { ...t, rows: rows(22, 5, 200) } : t)) };
     const sum = summarize(s);
-    expect(sum.fittings[1]).toMatchObject({ complete: false, lowSpeech: 1, separationOk: null });
-    expect(sum.reasons).toEqual([{ code: "low-speech", fittings: [2], takes: 1 }]);
+    expect(sum.fittings[1]).toMatchObject({ complete: false, unusable: 1, separationOk: null });
+    expect(sum.reasons).toEqual([{ code: "unusable", fittings: [2], takes: 1 }]);
     // repeatability is judged on complete fittings only (1 and 3): oral 20, 19
     expect(sum.oral.n).toBe(2);
-    expect(sum.passed).toBe(false);
+    expect(sum.met).toBe(false);
   });
 
   it("missing takes fail as incomplete", () => {
@@ -142,7 +145,7 @@ describe("summary — separation per fitting and repeatability across fittings",
       [3, 0, 6, false],
     ]);
     expect(sum.reasons).toContainEqual({ code: "missing-takes", fittings: [2, 3] });
-    expect(sum.passed).toBe(false);
+    expect(sum.met).toBe(false);
   });
 
   it("a redone take replaces the old one in the summary", () => {
@@ -152,15 +155,15 @@ describe("summary — separation per fitting and repeatability across fittings",
     s = addTake(s, { ...s.takes[0], id: "redo", rows: rows(19) });
     const sum = summarize(s);
     expect(sum.fittings[0].oralMean).toBe(20);
-    expect(sum.passed).toBe(true);
+    expect(sum.met).toBe(true);
   });
 
   it("criteria are adjustable: the same data passes or fails with the bar moved", () => {
     const flat = { oral: [35, 35, 35], nasal: [45, 45, 45] };
     const s = session([flat, flat, flat]);
-    expect(summarize(s, { minSeparation: 10, maxSd: 5, minSpeechFrames: 20 }).passed).toBe(true);
-    expect(summarize(s, { minSeparation: 10.5, maxSd: 5, minSpeechFrames: 20 }).passed).toBe(false);
-    expect(summarize(s, { minSeparation: 10, maxSd: 5, minSpeechFrames: 31 }).reasons[0]).toMatchObject({ code: "low-speech" });
+    expect(summarize(s, { ...OLD, minSeparation: 10, maxSd: 5, minSpeechFrames: 20 }).met).toBe(true);
+    expect(summarize(s, { ...OLD, minSeparation: 10.5, maxSd: 5, minSpeechFrames: 20 }).met).toBe(false);
+    expect(summarize(s, { ...OLD, minSeparation: 10, maxSd: 5, minSpeechFrames: 31 }).reasons[0]).toMatchObject({ code: "unusable" });
   });
 
   it("says where the numbers came from: demo, device, or a mix", () => {
@@ -169,6 +172,74 @@ describe("summary — separation per fitting and repeatability across fittings",
     expect(summarize(session(CLEAN, (f) => (f === 2 ? "device" : "demo"))).source).toBe("mixed");
     const empty = createSession("T01", DEFAULT_CONFIG, new Date(), "e");
     expect(summarize(empty).source).toBe("none");
-    expect(summarize(empty).passed).toBe(false);
+    expect(summarize(empty).met).toBe(false);
+  });
+});
+
+const SET: Criteria = { minSeparation: 20, maxRange: 3, maxSd: null, minSpeechFrames: null };
+
+/** A new run: [oral %, nasal %] per fitting, the three takes one point apart. */
+function run(values: [number, number][], criteria: Criteria = SET, extra: Partial<RawRow> = {}): LabSession {
+  let s = createSession("T01", { ...DEFAULT_CONFIG, fittings: values.length, criteria }, new Date("2026-12-20T10:00:00Z"), "r1", "B");
+  values.forEach(([o, n], f) => {
+    for (const p of planSteps(s.config)) {
+      const v = (p.type === "oral" ? o : n) + ((p.step - 1) % 3) - 1;
+      s = addTake(s, { id: `f${f + 1}s${p.step}`, fitting: f + 1, step: p.step, startedAt: "2026-12-20T10:00:00.000Z", durationMs: 800, source: "device", deviceId: "PK-1", fw: "0.4", missedPackets: null, rows: rows(v).map((r) => ({ ...r, ...extra })) });
+    }
+  });
+  return s;
+}
+const GOOD: [number, number][] = [[14, 52], [15, 50], [15, 51], [16, 51], [16, 50]];
+
+describe("5 fittings × 2 sentences × 3 takes", () => {
+  it("gives mean, SD and airflow per fitting and meets criteria someone has set", () => {
+    const sum = summarize(run(GOOD, SET, { airflow: 7 }));
+    expect(sum.fittings[0]).toMatchObject({ oralMean: 14, oralSd: 1, nasalMean: 52, nasalSd: 1, separation: 38, oralAir: 7, nasalAir: 7, complete: true, flagged: false });
+    expect(sum).toMatchObject({ separationResult: "yes", repeatResult: "yes", met: true, minSeparation: 34 });
+  });
+
+  it("no airflow value is 'none', never 0", () => {
+    expect(summarize(run(GOOD)).fittings[0].oralAir).toBeNull();
+  });
+
+  it("criteria nobody has set are never met", () => {
+    const sum = summarize(run(GOOD, DEFAULT_CONFIG.criteria));
+    expect(sum).toMatchObject({ complete: true, separationResult: "unset", repeatResult: "unset", met: false });
+    expect(sum.fittings.every((f) => f.separationOk === null)).toBe(true);
+    expect(summarize(run(GOOD, { ...SET, maxRange: null })).met).toBe(false);
+  });
+
+  it("waits for every fitting before judging", () => {
+    const s = run(GOOD);
+    const sum = summarize({ ...s, takes: s.takes.filter((t) => t.fitting < 5) });
+    expect(sum).toMatchObject({ complete: false, separationResult: "wait", repeatResult: "wait", met: false });
+  });
+
+  it("flags the fitting that is far from the others", () => {
+    const sum = summarize(run([[14, 52], [15, 50], [30, 38], [15, 51], [16, 50]]));
+    expect(sum.fittings.filter((f) => f.flagged).map((f) => f.fitting)).toEqual([3]);
+    expect(sum).toMatchObject({ separationResult: "no", repeatResult: "no", met: false });
+  });
+
+  it.each([
+    ["clipped", { clip: true }],
+    ["mic-missing", { nasalDb: -Infinity, oralDb: -20 }],
+    ["clipped", { nasalDb: -20, oralDb: -0.5 }],
+    ["mic-missing", { nasalDb: -120, oralDb: -20 }],
+    ["quiet", { nasalDb: -70, oralDb: -60 }],
+  ] as const)("a %s take does not count", (problem, extra) => {
+    const s = run(GOOD);
+    const bad = { ...s, takes: s.takes.map((t, i) => (i === 0 ? { ...t, rows: t.rows.map((r) => ({ ...r, ...extra })) } : t)) };
+    expect(summarize(bad).takes[0].problem).toBe(problem);
+    expect(summarize(bad).fittings[0]).toMatchObject({ complete: false, unusable: 1 });
+  });
+
+  it("goes on to the next step without a take that counts, and ends when there is none", () => {
+    const s = run(GOOD);
+    expect(nextOpen(s).cursor).toBeNull();
+    const again = redoFitting(s, 3);
+    expect(nextOpen({ ...again, cursor: { fitting: 5, step: 6 } }).cursor).toEqual({ fitting: 3, step: 1 });
+    const empty = createSession("T01", DEFAULT_CONFIG, new Date(), "e");
+    expect(nextOpen(empty).cursor).toEqual({ fitting: 1, step: 1 });
   });
 });

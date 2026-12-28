@@ -1,5 +1,5 @@
 import { clampConfig } from "./protocol";
-import type { LabSession, LabTake } from "./types";
+import type { LabSession, LabTake, SourceKind } from "./types";
 
 /**
  * ที่เก็บของเครื่องมือทดสอบ: localStorage คีย์ของตัวเอง แยกจากข้อมูลเด็ก ("nasal-trainer-demo:*") เด็ดขาด
@@ -21,6 +21,7 @@ export function serializeSession(s: LabSession): string {
 }
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
+const textOrNull = (x: unknown): string | null => (typeof x === "string" && x !== "" ? x : null);
 const isNum = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 
 function isTake(x: unknown): x is LabTake {
@@ -53,7 +54,9 @@ export function parseSession(raw: string | null): LabSession | null {
   const cursor = x.cursor === null ? null : isObj(x.cursor) && isNum(x.cursor.fitting) && isNum(x.cursor.step) ? { fitting: x.cursor.fitting, step: x.cursor.step } : undefined;
   if (cursor === undefined || !isNum(x.fitted)) return null;
   const s = x as unknown as LabSession;
-  return { ...s, cursor, config: clampConfig(s.config) };
+  const t = x.target;
+  const target = isObj(t) && (t.source === "demo" || t.source === "device") ? { source: t.source as SourceKind, deviceId: textOrNull(t.deviceId), fw: textOrNull(t.fw) } : null;
+  return { ...s, cursor, config: clampConfig(s.config), baffle: textOrNull(x.baffle), target, refit: isNum(x.refit) ? x.refit : null };
 }
 
 export function loadSession(kv: KeyValueStore | null): LabSession | null {

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { addTake, createSession, DEFAULT_CONFIG } from "./protocol";
 import { clearSession, LAB_STORAGE_KEY, loadSession, parseSession, saveSession, serializeSession, type KeyValueStore } from "./storage";
+import oldRun from "./fixtures/session-v1-3x3.json?raw";
+import { planSteps } from "./protocol";
+import { summarize } from "./summary";
 import type { LabSession } from "./types";
 
 function fakeStore(initial: Record<string, string> = {}, failWrites = false): KeyValueStore & { data: Record<string, string> } {
@@ -79,5 +82,24 @@ describe("lab storage — its own key, never mixed with child data", () => {
     const raw = JSON.parse(serializeSession(sample()));
     raw.config.fittings = 50;
     expect(parseSession(JSON.stringify(raw))?.config.fittings).toBe(10);
+  });
+
+  it("keeps empty criteria empty and the device lock through a save", () => {
+    const back = parseSession(serializeSession(sample()));
+    expect(back?.config.criteria).toEqual({ minSeparation: null, maxRange: null, maxSd: null, minSpeechFrames: null });
+    expect(back?.target).toEqual({ source: "demo", deviceId: null, fw: null });
+  });
+
+  it("opens a run saved by the first version with its own order, criteria and numbers", () => {
+    const s = parseSession(oldRun) as LabSession;
+    expect(s.config).toMatchObject({ fittings: 3, perType: 3, criteria: { minSeparation: 20, maxSd: 5, minSpeechFrames: 20 } });
+    expect(s.config.plan).toBeUndefined();
+    expect(s.takes).toHaveLength(13);
+    const plan = planSteps(s.config);
+    expect(s.takes.every((t) => plan[t.step - 1].sentenceId === t.sentenceId)).toBe(true);
+    const sum = summarize(s);
+    expect(sum.fittings.map((f) => f.complete)).toEqual([true, true, false]);
+    expect(sum.met).toBe(false);
+    expect(parseSession(serializeSession(s))).toEqual(s);
   });
 });

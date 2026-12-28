@@ -48,27 +48,44 @@ export interface LabTake {
   rows: RawRow[];
 }
 
-/** Pass/fail criteria. Prototype defaults, to be reviewed with the team. */
+/** What the run is judged by. null = nobody has set it: the software never fills in a number of its own. */
 export interface Criteria {
   /** Nasal-sentence mean minus oral-sentence mean, in nasalance points, required in every fitting. */
-  minSeparation: number;
-  /** Largest allowed fitting-to-fitting SD of each sentence type's mean. */
-  maxSd: number;
-  /** A take needs at least this many speech frames to count. */
-  minSpeechFrames: number;
+  minSeparation: number | null;
+  /** Largest allowed difference (highest − lowest) between the fittings' means, for each sentence type. */
+  maxRange: number | null;
+  /** Older 3 × 3 runs judged repeatability by the SD between fittings instead. New runs leave this null. */
+  maxSd: number | null;
+  /** A take needs at least this many speech frames to count; null = any speech at all. */
+  minSpeechFrames: number | null;
 }
 
 export interface LabConfig {
   /** How many times the device is taken off and put back on (2–10). */
   fittings: number;
-  /** Oral sentences per fitting, and as many nasal ones (1–MAX_PER_TYPE). */
+  /** Takes of each sentence type per fitting (1–MAX_PER_TYPE). */
   perType: number;
+  /**
+   * Order of the takes in one fitting. "blocks": one oral sentence read perType times, then one nasal sentence.
+   * Absent = a run saved by the first version: perType different sentences of each type, alternating.
+   * Takes point at their step by number, so a saved run must keep the order it was recorded in.
+   */
+  plan?: "blocks";
+  /** Sentence ids of a "blocks" run. */
+  sentences?: Record<SentenceType, string>;
   criteria: Criteria;
 }
 
 export interface Cursor {
   fitting: number;
   step: number;
+}
+
+/** What was tested. A change of any of these (or of the baffle) needs a new run. null = the device did not say. */
+export interface LabTarget {
+  source: SourceKind;
+  deviceId: string | null;
+  fw: string | null;
 }
 
 export interface LabSession {
@@ -83,4 +100,10 @@ export interface LabSession {
   cursor: Cursor | null;
   /** Highest fitting the tester has confirmed putting the device on for (0 = not yet). */
   fitted: number;
+  /** Baffle version typed by the tester; null = not stated. */
+  baffle?: string | null;
+  /** Locked by the first take. */
+  target?: LabTarget | null;
+  /** A fitting being done again: the device has to come off and go back on before recording. */
+  refit?: number | null;
 }

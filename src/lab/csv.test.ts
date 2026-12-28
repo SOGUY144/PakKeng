@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { csvCell, csvFileName, RAW_COLUMNS, rawCsv, SUMMARY_COLUMNS, summaryCsv } from "./csv";
+import { csvCell, csvFileName, RAW_COLUMNS, rawCsv, SUMMARY_COLUMNS, summaryCsv, TAKE_COLUMNS, takesCsv, takesFileName } from "./csv";
 import { addTake, createSession, DEFAULT_CONFIG, planSteps } from "./protocol";
 import { summarize } from "./summary";
-import type { LabSession, RawRow, SourceKind } from "./types";
+import type { Criteria, LabSession, RawRow, SourceKind } from "./types";
 
+const crit = (minSeparation: number): Criteria => ({ minSeparation, maxRange: null, maxSd: 5, minSpeechFrames: 1 });
 const BOM = "﻿";
 
 function tiny(source: SourceKind = "demo"): LabSession {
-  let s = createSession("T01", { ...DEFAULT_CONFIG, fittings: 2, perType: 1 }, new Date("2026-12-20T10:00:00Z"), "sess-1");
+  let s = createSession("T01", { fittings: 2, perType: 1, criteria: DEFAULT_CONFIG.criteria }, new Date("2026-12-20T10:00:00Z"), "sess-1");
   for (let f = 1; f <= 2; f++) {
-    for (const p of planSteps(1)) {
+    for (const p of planSteps({ perType: 1 })) {
       const v = p.type === "oral" ? 20 : 60;
       const rows: RawRow[] = [
         { t: 0, nasalPercent: v, speechDetected: true, nasalDb: -30.5, oralDb: -22, clip: false },
@@ -103,7 +104,7 @@ describe("raw CSV", () => {
 describe("summary CSV", () => {
   it("has take, fitting and overall rows with the numbers and the result", () => {
     const s = tiny();
-    const [head, ...rows] = table(summaryCsv(s, summarize(s, { minSeparation: 20, maxSd: 5, minSpeechFrames: 1 })));
+    const [head, ...rows] = table(summaryCsv(s, summarize(s, crit(20))));
     expect(head).toEqual(SUMMARY_COLUMNS.map((c) => c.key));
     const level = (l: string) => rows.filter((r) => r[head.indexOf("level")] === l);
     expect(level("take")).toHaveLength(4);
@@ -111,8 +112,8 @@ describe("summary CSV", () => {
     const overall = level("overall");
     expect(overall).toHaveLength(1);
     const f1 = level("fitting")[0];
-    expect([f1[head.indexOf("oral_mean")], f1[head.indexOf("nasal_mean")], f1[head.indexOf("separation")], f1[head.indexOf("result")]]).toEqual(["20.00", "60.00", "40.00", "pass"]);
-    expect(overall[0][head.indexOf("result")]).toBe("pass");
+    expect([f1[head.indexOf("oral_mean")], f1[head.indexOf("nasal_mean")], f1[head.indexOf("separation")], f1[head.indexOf("result")]]).toEqual(["20.00", "60.00", "40.00", "met"]);
+    expect(overall[0][head.indexOf("result")]).toBe("met");
     expect(overall[0][head.indexOf("oral_sd")]).toBe("0.00");
     expect(overall[0][head.indexOf("min_separation")]).toBe("20");
     expect(rows.every((r) => r[head.indexOf("data_source")] === "demo")).toBe(true);
@@ -120,17 +121,17 @@ describe("summary CSV", () => {
 
   it("every row has exactly one cell per documented column, so take results land in the result column", () => {
     const s = tiny();
-    const [head, ...rows] = table(summaryCsv(s, summarize(s, { minSeparation: 20, maxSd: 5, minSpeechFrames: 1 })));
+    const [head, ...rows] = table(summaryCsv(s, summarize(s, crit(20))));
     expect(rows.every((r) => r.length === head.length)).toBe(true);
     const take = rows.find((r) => r[head.indexOf("level")] === "take") as string[];
     expect([take[head.indexOf("mean_nasal_percent")], take[head.indexOf("result")], take[head.indexOf("note")]]).toEqual(["20.00", "ok", ""]);
   });
 
-  it("writes fail and the reasons when the criteria are not met", () => {
+  it("writes not-met and the reasons when the criteria are not met", () => {
     const s = tiny();
-    const [head, ...rows] = table(summaryCsv(s, summarize(s, { minSeparation: 50, maxSd: 5, minSpeechFrames: 1 })));
+    const [head, ...rows] = table(summaryCsv(s, summarize(s, crit(50))));
     const overall = rows.find((r) => r[head.indexOf("level")] === "overall") as string[];
-    expect(overall[head.indexOf("result")]).toBe("fail");
+    expect(overall[head.indexOf("result")]).toBe("not-met");
     expect(overall[head.indexOf("note")]).toContain("separation");
   });
 });
@@ -140,5 +141,34 @@ describe("file name", () => {
     const d = new Date(2026, 11, 20, 9, 5);
     expect(csvFileName(tiny("demo"), "raw", d)).toBe("pakkeng-lab_2026-12-20_T01_raw_demo.csv");
     expect(csvFileName(tiny("device"), "summary", d)).toBe("pakkeng-lab_2026-12-20_T01_summary.csv");
+  });
+});
+
+describe("per-take CSV (the accuracy test's own format)", () => {
+  it("starts with the agreed columns, in order", () => {
+    expect(TAKE_COLUMNS.map((c) => c.key).slice(0, 13)).toEqual(["device_id", "firmware", "baffle", "tester_code", "fitting_no", "sentence_type", "take_no", "nasal_pct", "nasal_air", "level_ok", "clipped", "redo_of", "time"]);
+  });
+
+  it("numbers a redo as its own take and points at the one it replaces; unmeasured airflow stays empty", () => {
+    let s: LabSession = { ...tiny("device"), baffle: "B" };
+    s = addTake(s, { ...s.takes[0], id: "redo" });
+    const [head, ...rows] = table(takesCsv(s));
+    const col = (row: string[], k: string) => row[head.indexOf(k)];
+    expect(rows).toHaveLength(5);
+    expect(rows.every((r) => r.length === head.length)).toBe(true);
+    expect([col(rows[0], "take_no"), col(rows[0], "redo_of"), col(rows[0], "counts")]).toEqual(["1", "", "0"]);
+    expect([col(rows[4], "take_no"), col(rows[4], "redo_of"), col(rows[4], "counts")]).toEqual(["2", "1", "1"]);
+    expect([col(rows[4], "baffle"), col(rows[4], "nasal_pct"), col(rows[4], "nasal_air"), col(rows[4], "level_ok"), col(rows[4], "clipped")]).toEqual(["B", "20.00", "", "1", "0"]);
+  });
+
+  it("names the file after the device, cleaned; simulated takes are named DEMO and marked in every row", () => {
+    const d = new Date(2026, 11, 20, 9, 5);
+    const dev = tiny("device");
+    const named = { ...dev, takes: dev.takes.map((t) => ({ ...t, deviceId: "PK/3F:7A" })) };
+    expect(takesFileName(named, d)).toBe("pakkeng-accuracy_PK3F7A_2026-12-20.csv");
+    expect(takesFileName(dev, d)).toBe("pakkeng-accuracy_unknown_2026-12-20.csv");
+    expect(takesFileName(tiny("demo"), d)).toBe("pakkeng-accuracy_DEMO_2026-12-20.csv");
+    const [head, ...rows] = table(takesCsv(tiny("demo")));
+    expect(rows.every((r) => r[head.indexOf("data_source")] === "demo")).toBe(true);
   });
 });

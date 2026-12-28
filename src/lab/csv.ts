@@ -1,6 +1,6 @@
 import { sentenceById } from "./sentences";
-import type { FailReason, LabSummary, SourceMix } from "./summary";
-import type { LabSession } from "./types";
+import { statsFor, type FailReason, type LabSummary, type SourceMix } from "./summary";
+import type { LabSession, LabTake } from "./types";
 
 /**
  * ส่งออก CSV ของเครื่องมือทดสอบ: ไฟล์ค่าดิบ (หนึ่งแถวต่อหนึ่งค่าที่อุปกรณ์ส่งมา) และไฟล์สรุป
@@ -55,18 +55,39 @@ export const SUMMARY_COLUMNS: readonly ColumnDoc[] = [
   { key: "total_frames", th: "จำนวนค่าที่บันทึกทั้งหมด" },
   { key: "speech_frames", th: "จำนวนค่าที่มีเสียงพูด (ที่นับ)" },
   { key: "mean_nasal_percent", th: "ค่าเฉลี่ยออกจมูก % ของเฟรมที่มีเสียงพูด (แถว take)" },
-  { key: "oral_mean", th: "ค่าเฉลี่ยของประโยคไม่มีเสียงนาสิก (เฉลี่ยรายประโยค)" },
-  { key: "nasal_mean", th: "ค่าเฉลี่ยของประโยคเสียงนาสิกเยอะ (เฉลี่ยรายประโยค)" },
+  { key: "oral_mean", th: "ค่าเฉลี่ยของประโยคไม่มีเสียงนาสิก (เฉลี่ยรายรอบอ่าน)" },
+  { key: "nasal_mean", th: "ค่าเฉลี่ยของประโยคเสียงนาสิกเยอะ (เฉลี่ยรายรอบอ่าน)" },
   { key: "separation", th: "nasal_mean − oral_mean (จุด %)" },
   { key: "oral_sd", th: "SD ข้ามรอบของ oral_mean (n−1, รอบที่ครบเท่านั้น)" },
   { key: "nasal_sd", th: "SD ข้ามรอบของ nasal_mean" },
   { key: "oral_range", th: "สูงสุด − ต่ำสุด ของ oral_mean ข้ามรอบ" },
   { key: "nasal_range", th: "สูงสุด − ต่ำสุด ของ nasal_mean ข้ามรอบ" },
-  { key: "min_separation", th: "เกณฑ์: ระยะห่างขั้นต่ำทุกรอบ (ค่าตั้งต้นของต้นแบบ)" },
-  { key: "max_sd", th: "เกณฑ์: SD ข้ามรอบสูงสุด (ค่าตั้งต้นของต้นแบบ)" },
-  { key: "min_speech_frames", th: "เกณฑ์: เฟรมเสียงพูดขั้นต่ำต่อการอัด" },
-  { key: "result", th: "take: ok/low-speech · fitting: pass/fail/incomplete · overall: pass/fail" },
-  { key: "note", th: "เหตุผลที่ไม่ผ่าน (แถว overall)" },
+  { key: "min_separation", th: "เกณฑ์: ระยะห่างขั้นต่ำทุกครั้ง (ว่าง = ยังไม่มีคนตั้ง)" },
+  { key: "max_sd", th: "เกณฑ์ของชุดแบบเก่า: SD ข้ามรอบสูงสุด (ชุดใหม่เว้นว่าง)" },
+  { key: "min_speech_frames", th: "เกณฑ์: เฟรมเสียงพูดขั้นต่ำต่อการอัด (ว่าง = ยังไม่มีคนตั้ง)" },
+  { key: "result", th: "take: ok/low-speech/clipped/quiet/mic-missing · fitting: met/not-met/incomplete/no-criteria · overall: met/not-met/incomplete/no-criteria (met = เข้าเกณฑ์ของรอบนี้เท่านั้น)" },
+  { key: "note", th: "เหตุผลที่ยังไม่เข้าเกณฑ์ (แถว overall)" },
+  { key: "baffle", th: "รุ่นแผ่นกั้นที่ผู้ทดสอบกรอก" },
+  { key: "max_range", th: "เกณฑ์: ค่าเฉลี่ยแต่ละครั้งต่างกันไม่เกิน (ว่าง = ยังไม่มีคนตั้ง)" },
+];
+
+/** One row per take, for comparing devices: the format agreed for the accuracy test. */
+export const TAKE_COLUMNS: readonly ColumnDoc[] = [
+  { key: "device_id", th: "รหัสเครื่อง (ว่าง = เครื่องไม่ได้ส่งมา · ขึ้นต้น MOCK = โหมดสาธิต)" },
+  { key: "firmware", th: "เวอร์ชันเฟิร์มแวร์ (ว่าง = เครื่องไม่ได้ส่งมา)" },
+  { key: "baffle", th: "รุ่นแผ่นกั้นที่ผู้ทดสอบกรอก (ว่าง = ไม่ได้ระบุ)" },
+  { key: "tester_code", th: "รหัสผู้ทดสอบ (ไม่ใช่ชื่อ)" },
+  { key: "fitting_no", th: "ใส่เครื่องครั้งที่" },
+  { key: "sentence_type", th: "oral = ไม่มีเสียงนาสิก · nasal = เสียงนาสิกเยอะ" },
+  { key: "take_no", th: "ลำดับการอัดของประโยคแบบนี้ในการใส่ครั้งนี้ (นับรวมที่อัดใหม่)" },
+  { key: "nasal_pct", th: "ค่าเฉลี่ยออกจมูก % ของเฟรมที่มีเสียงพูด (ว่าง = ไม่มีค่า)" },
+  { key: "nasal_air", th: "ลมจมูกเฉลี่ยของเฟรมที่มีเสียงพูด ค่าดิบของเซนเซอร์ (ว่าง = ไม่มีค่า)" },
+  { key: "level_ok", th: "1 = เสียงดังพอให้ใช้ค่า · 0 = เบาเกินไป (ว่าง = เครื่องไม่ได้ส่งระดับเสียง)" },
+  { key: "clipped", th: "1 = มีสัญญาณล้น" },
+  { key: "redo_of", th: "take_no ของการอัดที่ครั้งนี้มาแทน (ว่าง = ไม่ใช่การอัดใหม่)" },
+  { key: "time", th: "เวลาเริ่มอัด (ISO 8601, UTC)" },
+  { key: "data_source", th: "demo = สัญญาณจำลอง ไม่ใช่ค่าจริง · device = จากเครื่อง" },
+  { key: "counts", th: "1 = ใช้ในตารางสรุป · 0 = ถูกแทนด้วยการอัดใหม่ หรือสัญญาณใช้ไม่ได้" },
 ];
 
 /** A number written with a fixed count of decimals. */
@@ -139,12 +160,12 @@ function reasonText(r: FailReason): string {
   switch (r.code) {
     case "missing-takes":
       return `missing-takes fittings=${r.fittings.join("/")}`;
-    case "low-speech":
-      return `low-speech fittings=${r.fittings.join("/")} takes=${r.takes}`;
+    case "unusable":
+      return `unusable fittings=${r.fittings.join("/")} takes=${r.takes}`;
     case "separation":
       return `separation fittings=${r.fittings.join("/")}`;
     case "spread":
-      return `spread-${r.type} sd=${r.sd.toFixed(2)}`;
+      return `spread-${r.type} ${r.measure}=${r.value.toFixed(2)}`;
   }
 }
 
@@ -173,7 +194,9 @@ export function summaryCsv(session: LabSession, summary: LabSummary): string {
       t.speechFrames,
       fixed(t.mean),
       ...empty(10),
-      t.enough ? "ok" : "low-speech",
+      t.problem ?? "ok",
+      null,
+      session.baffle,
       null,
     ]);
   }
@@ -194,10 +217,14 @@ export function summaryCsv(session: LabSession, summary: LabSummary): string {
       c.minSeparation,
       null,
       c.minSpeechFrames,
-      !f.complete ? "incomplete" : f.separationOk ? "pass" : "fail",
+      !f.complete ? "incomplete" : f.separationOk === null ? "no-criteria" : f.separationOk ? "met" : "not-met",
+      null,
+      session.baffle,
       null,
     ]);
   }
+  const results = [summary.separationResult, summary.repeatResult];
+  const overall = !summary.complete ? "incomplete" : results.includes("no") ? "not-met" : results.includes("unset") ? "no-criteria" : "met";
   rows.push([
     ...base(summary.source, "overall"),
     ...empty(9),
@@ -211,18 +238,57 @@ export function summaryCsv(session: LabSession, summary: LabSummary): string {
     c.minSeparation,
     c.maxSd,
     c.minSpeechFrames,
-    summary.passed ? "pass" : "fail",
+    overall,
     summary.reasons.map(reasonText).join("; "),
+    session.baffle,
+    c.maxRange,
   ]);
   return file(SUMMARY_COLUMNS, rows);
 }
 
+export function takesCsv(session: LabSession): string {
+  const numbers = new Map<LabTake, number>();
+  const rows = session.takes.map((take, i): Cell[] => {
+    const before = session.takes.slice(0, i).filter((t) => t.fitting === take.fitting);
+    const no = before.filter((t) => t.sentenceType === take.sentenceType).length + 1;
+    numbers.set(take, no);
+    const replaced = before.filter((t) => t.step === take.step).at(-1);
+    const st = statsFor(session, take);
+    return [
+      take.deviceId,
+      take.fw,
+      session.baffle,
+      session.testerCode,
+      take.fitting,
+      take.sentenceType,
+      no,
+      fixed(st.mean),
+      fixed(st.air),
+      st.levelOk,
+      st.clipFrames > 0,
+      replaced ? numbers.get(replaced) : null,
+      take.startedAt,
+      take.source,
+      !take.superseded && st.problem === null,
+    ];
+  });
+  return file(TAKE_COLUMNS, rows);
+}
+
 const pad = (n: number) => String(n).padStart(2, "0");
+
+const dateOf = (now: Date) => `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+
+/** pakkeng-accuracy_<device>_<local date>.csv; anything holding simulated takes is named DEMO, never after a device. */
+export function takesFileName(session: LabSession, now: Date): string {
+  const demo = session.takes.some((t) => t.source === "demo");
+  const id = session.takes.at(-1)?.deviceId?.replace(/[^A-Z0-9_-]/gi, "") || "unknown";
+  return `pakkeng-accuracy_${demo ? "DEMO" : id}_${dateOf(now)}.csv`;
+}
 
 /** pakkeng-lab_<local date>_<tester code>_<raw|summary>[_demo].csv */
 export function csvFileName(session: LabSession, kind: "raw" | "summary", now: Date): string {
-  const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   const code = session.testerCode.replace(/[^A-Z0-9_-]/gi, "") || "NOCODE";
   const demo = session.takes.some((t) => t.source === "demo") ? "_demo" : "";
-  return `pakkeng-lab_${date}_${code}_${kind}${demo}.csv`;
+  return `pakkeng-lab_${dateOf(now)}_${code}_${kind}${demo}.csv`;
 }
