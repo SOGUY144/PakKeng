@@ -12,6 +12,7 @@ import { isSameDay } from "../data/format";
 import type { Plan, Session } from "../data/schema";
 import { findChild } from "../data/store";
 import { isDoorAlone } from "../data/resultCards";
+import { firstLessonItem, lessonPlanOf } from "../data/lessonPlan";
 import { lessonDay, lessonTriesToday, type LessonDay } from "../data/lessonToday";
 import { splitFeatured } from "../data/featuredGames";
 import { freshPlays, practiceDaysThisWeek, todayPath, type PathNode, type PathPlay } from "../data/todayPath";
@@ -138,8 +139,8 @@ function ChestArt({ open }: { open: boolean }) {
 }
 
 /**
- * The purple "วันนี้" card: every time the child speaks in "ครูพาพูด" fills one dot, 3 sets of 8 (the same dots as the
- * bar inside the lesson). A full row lights its star. No minutes here: they are on the teacher's side.
+ * The purple "วันนี้" card: every time the child speaks in "ครูพาพูด" fills one dot, one row a set (the child's own setting,
+ * 3 rows of 8 unless the clinician changed it; the same dots as the bar inside the lesson). A full row lights its star. No minutes here: they are on the teacher's side.
  * The rows are "ชุด" (sets of the lesson), never "รอบ": rounds are the game steps on the path below.
  */
 function TodayCard({ day, chestOpen }: { day: LessonDay; chestOpen: boolean }) {
@@ -153,7 +154,7 @@ function TodayCard({ day, chestOpen }: { day: LessonDay; chestOpen: boolean }) {
           พูดแล้ว {day.spoken} / {day.goal} ครั้ง
         </p>
       </div>
-      <ol className="home-sets" style={{ "--dots": day.setSize } as CSSProperties}>
+      <ol className="home-sets" data-rows={day.sets.length} style={{ "--dots": day.setSize } as CSSProperties}>
         {day.sets.map((s, i) => (
           <li key={i} className={`home-set is-${s.state}`}>
             <span className="home-set__no" aria-hidden="true">
@@ -362,10 +363,11 @@ export function HomeScreen() {
   const cal = db.calibrations[child.id];
   const calToday = cal ? isSameDay(new Date(cal.at), now) : false;
   const log = useLessonLog();
+  const firstWord = firstLessonItem(plan);
   const weekDays = practiceDaysThisWeek(sessions, now, child.id, undefined, log);
   // stars of the current signal source only (demo play and real-device practice are kept apart)
   const source = signalKind();
-  const lesson = lessonDay(lessonTriesToday(log, { childId: child.id, source, now }));
+  const lesson = lessonDay(lessonTriesToday(log, { childId: child.id, source, now }), lessonPlanOf(plan));
   // the rounds, the chest and today's stars are of this source too, like the dots: a demo round never opens the device's chest
   const path = todayPath({ dailyMinutes: plan.dailyMinutes, sessions: childSessions(db, child.id, source), calibratedToday: calToday, now, lessonDone: lesson.complete });
   const stars = starsFor(db, child, source);
@@ -469,7 +471,9 @@ export function HomeScreen() {
             </small>
           </span>
           <span className="home-lesson__word" aria-hidden="true">
-            <RenderImg name="friend-crab" fallback={null} />ปู
+            {firstWord.id === "p-syl-uu" ? <RenderImg name="friend-crab" fallback={null} /> : <span className="home-lesson__emoji">{firstWord.pic}</span>}
+            {/* a sentence would not fit the card: its picture stands for it */}
+            {firstWord.rung < 4 ? firstWord.text : null}
           </span>
           <span className="home-lesson__go" aria-hidden="true">
             <Icon name="next" size={22} />

@@ -1,27 +1,9 @@
 import { CALL_WORDS, DEFAULT_CALL_WORDS } from "./callWords";
+import { LESSON_LIMITS, lessonPlanOf } from "./lessonPlan";
+import { DEFAULT_PLAN, PLAN_LIMITS } from "./planDefaults";
 import type { GameId, Level, Plan } from "./schema";
 
-/** ค่าเริ่มต้นของเดโม (ไม่ใช่เกณฑ์มาตรฐานสำหรับเด็กทุกคน) — แก้ได้ที่แดชบอร์ด */
-export const DEFAULT_PLAN: Omit<Plan, "updatedAt"> = {
-  words: ["ปา", "ตา", "กา"],
-  nasalWords: ["มา"],
-  oralThreshold: 70,
-  gateThreshold: 40,
-  dailyMinutes: 10,
-  balloonHoldSec: 3,
-  level: 3,
-  games: { runner: true, balloon: true, frog: true, kick: true, tower: true, train: true, plane: true, bakery: true },
-  gateEnabled: true,
-  callWords: [...DEFAULT_CALL_WORDS],
-};
-
-export const PLAN_LIMITS = {
-  oralThreshold: { min: 50, max: 95 },
-  gateThreshold: { min: 20, max: 80 },
-  dailyMinutes: { min: 1, max: 60 },
-  balloonHoldSec: { min: 1, max: 10 },
-  words: { min: 1, max: 8, maxLength: 12 },
-} as const;
+export { DEFAULT_PLAN, PLAN_LIMITS };
 
 export type PlanDraft = {
   words: string[];
@@ -34,11 +16,15 @@ export type PlanDraft = {
   games: Record<GameId, boolean>;
   gateEnabled: boolean;
   callWords: string[];
+  lessonItems: string[];
+  lessonSetSize: string;
+  lessonSets: string;
 };
 
 export type PlanErrors = Partial<Record<keyof PlanDraft, string>>;
 
 export function planToDraft(p: Plan): PlanDraft {
+  const lesson = lessonPlanOf(p);
   return {
     words: [...p.words],
     nasalWords: [...p.nasalWords],
@@ -50,6 +36,9 @@ export function planToDraft(p: Plan): PlanDraft {
     games: { ...p.games },
     gateEnabled: p.gateEnabled,
     callWords: [...(p.callWords ?? DEFAULT_CALL_WORDS)],
+    lessonItems: lesson.items,
+    lessonSetSize: String(lesson.setSize),
+    lessonSets: String(lesson.setsPerDay),
   };
 }
 
@@ -81,6 +70,12 @@ export function validatePlan(d: PlanDraft): { ok: true; plan: Omit<Plan, "update
   const gate = intIn(d.gateThreshold, L.gateThreshold.min, L.gateThreshold.max, "%");
   const mins = intIn(d.dailyMinutes, L.dailyMinutes.min, L.dailyMinutes.max, "นาที");
   const hold = intIn(d.balloonHoldSec, L.balloonHoldSec.min, L.balloonHoldSec.max, "วินาที");
+  const setSize = intIn(d.lessonSetSize, LESSON_LIMITS.setSize.min, LESSON_LIMITS.setSize.max, "ครั้ง");
+  const sets = intIn(d.lessonSets, LESSON_LIMITS.setsPerDay.min, LESSON_LIMITS.setsPerDay.max, "ชุด");
+  if (setSize.error) errors.lessonSetSize = setSize.error;
+  if (sets.error) errors.lessonSets = sets.error;
+  if (d.lessonItems.length < LESSON_LIMITS.items.min) errors.lessonItems = "ต้องเลือกอย่างน้อย 1 คำ";
+  if (d.lessonItems.length > LESSON_LIMITS.items.max) errors.lessonItems = `ได้สูงสุด ${LESSON_LIMITS.items.max} คำ`;
   if (oral.error) errors.oralThreshold = oral.error;
   if (gate.error) errors.gateThreshold = gate.error;
   if (mins.error) errors.dailyMinutes = mins.error;
@@ -111,6 +106,7 @@ export function validatePlan(d: PlanDraft): { ok: true; plan: Omit<Plan, "update
       games: { ...d.games },
       gateEnabled: d.gateEnabled,
       callWords,
+      lesson: { items: [...d.lessonItems], setSize: setSize.value!, setsPerDay: sets.value! },
     },
   };
 }

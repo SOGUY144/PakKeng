@@ -17,6 +17,8 @@ import { clearDemoPlays, clearSampleData, findChild, resetAllDemoData, savePlan,
 import { navigate, reportHref } from "../lib/router";
 import { gameAttemptsOnDay, dayKey, rewardsOf } from "../data/rewards";
 import { RenderImg } from "../components/RenderImg";
+import { LESSON_LIMITS, lessonPlanOf } from "../data/lessonPlan";
+import { LessonWordsField } from "../components/LessonFields";
 import { lessonDay, lessonTries, lessonTriesToday } from "../data/lessonToday";
 import { roundsFor, todayPath } from "../data/todayPath";
 import { useLessonLog } from "./useLessonLog";
@@ -280,6 +282,29 @@ function PlanForm({ child }: { child: Child }) {
         <Icon name="info" size={16} /> ค่าเริ่มต้น 70% / 40% เป็นค่าตั้งต้นของเดโม ไม่ใช่เกณฑ์มาตรฐานสำหรับเด็กทุกคน
       </p>
       <div className="plan__grid">
+        <LessonWordsField items={draft.lessonItems} error={errors.lessonItems} onChange={(v) => set("lessonItems", v)} />
+        <div className="lesson-numbers">
+          <NumberField
+            id="lesson-size"
+            label="ครูพาพูด: ครั้งต่อชุด"
+            hint={`${LESSON_LIMITS.setSize.min}–${LESSON_LIMITS.setSize.max} ครั้ง นับทุกครั้งที่สัญญาณใช้ได้`}
+            value={draft.lessonSetSize}
+            min={LESSON_LIMITS.setSize.min}
+            max={LESSON_LIMITS.setSize.max}
+            error={errors.lessonSetSize}
+            onChange={(v) => set("lessonSetSize", v)}
+          />
+          <NumberField
+            id="lesson-sets"
+            label="ครูพาพูด: ชุดต่อวัน"
+            hint={`${LESSON_LIMITS.setsPerDay.min}–${LESSON_LIMITS.setsPerDay.max} ชุด หน้าเด็กแสดงแถวละหนึ่งชุด`}
+            value={draft.lessonSets}
+            min={LESSON_LIMITS.setsPerDay.min}
+            max={LESSON_LIMITS.setsPerDay.max}
+            error={errors.lessonSets}
+            onChange={(v) => set("lessonSets", v)}
+          />
+        </div>
         <WordEditor
           id="words"
           placeholder="พิมพ์คำ เช่น ปา"
@@ -669,7 +694,7 @@ export function DashboardScreen() {
                   <tbody>
                     <tr>
                       <th scope="row">
-                        ครูพาพูด <small>เป้า {lessonDay(0).goal} ครั้ง</small>
+                        ครูพาพูด <small>เป้า {lessonDay(0, lessonPlanOf(plan)).goal} ครั้ง</small>
                       </th>
                       <td>
                         <b>{lessonDevice}</b> ครั้ง

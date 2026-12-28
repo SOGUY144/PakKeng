@@ -744,6 +744,11 @@ button.trail__node:focus-visible {
   display: none;
 }
 
+.home-lesson__emoji {
+  font-size: 0.9em;
+  line-height: 1;
+}
+
 .home-lesson__go {
   display: grid;
   place-items: center;
@@ -1721,4 +1726,22 @@ button.trail__node:focus-visible {
 
 .home-island__text small {
   color: var(--ink-2);
+}
+
+/* a fourth set (the clinician's choice) on a wide screen: tighter rows, so Home still fits one screen */
+@media (min-width: 900px) and (orientation: landscape) {
+  .home > .home-today:has(.home-sets[data-rows="4"]) {
+    --dot: 16px;
+    --no: 17px;
+  }
+  .home-sets[data-rows="4"] {
+    gap: 3px;
+  }
+  .home-sets[data-rows="4"] .home-set__no {
+    font-size: 0.7rem;
+  }
+  .home-sets[data-rows="4"] .home-set__star svg {
+    width: 16px;
+    height: 16px;
+  }
 }

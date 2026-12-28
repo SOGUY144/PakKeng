@@ -29,7 +29,17 @@ export interface Plan {
   gateEnabled: boolean;
   /** ชุดคำของด่านเรียกเพื่อน (id ใน CALL_WORDS) — ไม่มี = ใช้ชุดตั้งต้น */
   callWords?: string[];
+  /** บทเรียน “ครูพาพูด” ของเด็กคนนี้ — ไม่มี = ใช้ค่าตั้งต้น (อ่านผ่าน lessonPlanOf ใน lessonPlan.ts เสมอ) */
+  lesson?: LessonSetting;
   updatedAt: string;
+}
+
+export interface LessonSetting {
+  /** Word-bank ids in the order they are practised; the first one opens the lesson. */
+  items: string[];
+  /** Usable tries in a set, and sets in a day. */
+  setSize: number;
+  setsPerDay: number;
 }
 
 export interface Child {

@@ -1086,6 +1086,56 @@ fieldset.field legend {
   gap: var(--sp-2);
 }
 
+/* the lesson's words: what is chosen on top, the bank folded by consonant */
+.lesson-words__now {
+  font-weight: 600;
+}
+
+.lesson-words__first {
+  display: grid;
+  gap: 4px;
+  max-width: 280px;
+}
+
+.lesson-words__bank {
+  border: var(--bw) solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.lesson-words__bank details + details {
+  border-top: var(--bw) solid var(--line);
+}
+
+.lesson-words__bank summary {
+  display: list-item;
+  min-height: 44px;
+  padding: 10px var(--sp-3);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lesson-words__bank summary small {
+  margin-left: 6px;
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
+.lesson-words__rung {
+  padding: 0 var(--sp-3) var(--sp-2);
+}
+
+.lesson-words__label {
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.lesson-numbers {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-4);
+}
+
 /* below ~1360px the three panels would be too narrow side by side: the practice panel takes the whole row and the
    two voice panels share the next */
 @media (max-width: 1360px) {

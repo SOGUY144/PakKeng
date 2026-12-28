@@ -9,7 +9,7 @@
  * Units follow the existing plan (src/data/schema.ts Plan.oralThreshold): "oral share at least X %", i.e. the word
  * passes when nasalance ≤ 100 − X. An offset of +6 lets a close-vowel word through with 6 points more nasalance.
  */
-import { DEFAULT_PLAN, PLAN_LIMITS } from "../../data/plan";
+import { DEFAULT_PLAN, PLAN_LIMITS } from "../../data/planDefaults";
 import type { SyllableLabel, VowelClass, WordLabel } from "./thaiSyllable";
 
 /** Extra nasalance (percentage points) allowed by vowel class. Prototype defaults — therapist-editable. */

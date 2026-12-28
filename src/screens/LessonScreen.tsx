@@ -5,11 +5,12 @@ import { alertsStorageStatus, raiseStepBack } from "../data/alerts";
 import { appendAttempt } from "../data/attempts";
 import { POSITIONING, VALIDATION_NOTE } from "../data/copy";
 import { attemptDailyCheck } from "../data/dailyChecks";
-import { getDB, useDB } from "../data/store";
+import { lessonPlanOf } from "../data/lessonPlan";
+import { findChild, getDB, useDB } from "../data/store";
 import { SET_DONE_COPY } from "../lesson/curriculum/copy";
 import { CELEBRATE_COPY, clusterNote, HINT_COPY, PARENT_NO_RATING_LABEL, STEP_BACK_COPY, VALUES_ONLY_COPY } from "../lesson/flow/copy";
 import type { HintReason } from "../lesson/flow/types";
-import { DEFAULT_LESSON_ITEMS, deviceVoiceExample, easierItemId, lessonItemRef, LessonSession, toNewAttempt, toStepBack, type LessonView } from "../lesson/session";
+import { deviceVoiceExample, easierItemId, lessonItemRef, LessonSession, toNewAttempt, toStepBack, type LessonView } from "../lesson/session";
 import { getItem } from "../lesson/words/wordBank";
 import { useReducedMotion } from "../lib/hooks";
 import { navigate } from "../lib/router";
@@ -125,7 +126,9 @@ export function LessonScreen() {
   const childId = db.activeChildId;
   const [lessonId] = useState(() => `lesson-${Date.now().toString(36)}`);
   const look = BUDDY_LOOKS[WHO];
-  const [ctl] = useState(() => new BuddyController({ who: WHO, word: "ปู", source: "device", loopModel: false, reduced }));
+  // read once: a plan saved in another tab applies from the next lesson, never in the middle of a set
+  const [setting] = useState(() => lessonPlanOf(findChild(db, childId).plan));
+  const [ctl] = useState(() => new BuddyController({ who: WHO, word: getItem(setting.items[0])?.text ?? "ปู", source: "device", loopModel: false, reduced }));
 
   const runtime = useGameRuntime(
     () => {
@@ -133,7 +136,7 @@ export function LessonScreen() {
       const mock = src.kind === "mock";
       const id = src.identity?.().deviceId ?? null;
       return new LessonSession(
-        { childId, deviceId: id ?? (mock ? "mock-demo" : "device-unknown"), source: mock ? "mock" : "device", items: DEFAULT_LESSON_ITEMS },
+        { childId, deviceId: id ?? (mock ? "mock-demo" : "device-unknown"), source: mock ? "mock" : "device", ...setting },
         {
           item: (itemId) => lessonItemRef(itemId),
           easierItem: easierItemId,
