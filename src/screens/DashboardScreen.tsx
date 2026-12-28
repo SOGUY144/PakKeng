@@ -456,8 +456,8 @@ type Tab = "overview" | "history" | "plan" | "data";
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: "overview", label: "ภาพรวม", icon: "chart" },
   { id: "history", label: "ประวัติ", icon: "clock" },
-  { id: "plan", label: "แผนการฝึก", icon: "target" },
-  { id: "data", label: "เครื่องนี้", icon: "save" },
+  { id: "plan", label: "แผนฝึก", icon: "target" },
+  { id: "data", label: "เครื่อง", icon: "save" },
 ];
 
 type ChartKind = "oral" | "nasal";
@@ -525,13 +525,21 @@ export function DashboardScreen() {
     navigate("home");
   };
 
+  /** From far down a long panel, the next one opens at its top (the bar stays on screen on phones and tablets). */
+  const openTab = (id: Tab) => {
+    const bar = tabRefs.current[id]?.parentElement;
+    const stuck = bar ? bar.getBoundingClientRect().top <= 0 : false;
+    setTab(id);
+    if (stuck) requestAnimationFrame(() => document.getElementById(`panel-${id}`)?.scrollIntoView({ block: "start" }));
+  };
+
   /** Tabs: arrow keys / Home / End move and select (roving tabindex), as a tablist should. */
   const onTabKey = (e: React.KeyboardEvent<HTMLButtonElement>) => {
     const i = TABS.findIndex((t) => t.id === tab);
     const to = e.key === "ArrowRight" ? (i + 1) % TABS.length : e.key === "ArrowLeft" ? (i - 1 + TABS.length) % TABS.length : e.key === "Home" ? 0 : e.key === "End" ? TABS.length - 1 : -1;
     if (to < 0) return;
     e.preventDefault();
-    setTab(TABS[to].id);
+    openTab(TABS[to].id);
     tabRefs.current[TABS[to].id]?.focus();
   };
 
@@ -598,7 +606,7 @@ export function DashboardScreen() {
               type="button"
               className="btn btn--primary"
               onClick={() => {
-                setTab("plan");
+                openTab("plan");
                 tabRefs.current.plan?.focus();
               }}
             >
@@ -640,7 +648,7 @@ export function DashboardScreen() {
               aria-controls={`panel-${t.id}`}
               tabIndex={tab === t.id ? 0 : -1}
               className="dash-tab"
-              onClick={() => setTab(t.id)}
+              onClick={() => openTab(t.id)}
               onKeyDown={onTabKey}
             >
               <Icon name={t.icon} size={18} /> {t.label}

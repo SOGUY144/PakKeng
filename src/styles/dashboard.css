@@ -1203,10 +1203,6 @@ fieldset.field legend {
   .dash-main {
     padding: var(--sp-5) var(--sp-4) var(--sp-8);
   }
-  .dash-tabs {
-    width: 100%;
-    gap: var(--sp-4);
-  }
   .plan__grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1251,14 +1247,6 @@ fieldset.field legend {
   .days {
     gap: 4px;
   }
-  /* four short tab words fit a phone in one row (no icons) */
-  .dash-tabs {
-    justify-content: space-between;
-    gap: var(--sp-2);
-  }
-  .dash-tab svg {
-    display: none;
-  }
   /* "ต้นแบบเดโม มุมมอง" on its own line, the two view links together under it */
   .dash-side .viewswitch__label {
     flex-basis: 100%;
@@ -1287,12 +1275,49 @@ fieldset.field legend {
   }
 }
 
-/* a very narrow phone (320 to 380 px): the four tabs sit 2 x 2 instead of hiding one behind a sideways scroll */
-@media (max-width: 380px) {
+/* phones and tablets (design/mockups/D2-dashboard-tabs.html): one bar of four equal tabs, icon above a short word, that
+   stays at the top while the page scrolls. Nothing hides behind a sideways scroll, down to 320 px. */
+@media (max-width: 1023px) {
   .dash-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 5;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 var(--sp-2);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    overflow: visible;
+    padding: 4px;
+    border-radius: 18px;
+    background: var(--surface-sunken);
+    box-shadow: 0 0 0 6px var(--paper);
+  }
+  .dash-tab {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 2px;
+    min-height: 56px;
+    padding: 4px 2px;
+    border-radius: 14px;
+    font-size: 0.82rem;
+    line-height: 1.2;
+  }
+  .dash-tab svg {
+    width: 20px;
+    height: 20px;
+  }
+  .dash-tab[aria-selected="true"] {
+    background: var(--surface);
+    box-shadow:
+      var(--shadow-1),
+      inset 0 -3px 0 var(--primary);
+  }
+  .dash-tab[aria-selected="true"]::after {
+    content: none;
+  }
+  /* the browser scrolls a focused field or button clear of the bar */
+  html:has(.dash-tabs) {
+    scroll-padding-top: 84px;
   }
 }
 
