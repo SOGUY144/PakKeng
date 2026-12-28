@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type Ref } from "react";
 import { StarShape } from "../components/Art";
 import { PauseOverlay } from "../components/GameParts";
 import { Icon, type IconName } from "../components/Icon";
@@ -7,10 +7,10 @@ import { RenderImg } from "../components/RenderImg";
 import { StageNote } from "../components/StageNote";
 import { CareDrawer, DemoTag, useCareDrawer } from "../components/WorldParts";
 import { promptFor } from "../data/plan";
-import { ledgerOf, outfitOf, rewardsOf, speciesName } from "../data/rewards";
+import { chooseTowerPath, ledgerOf, outfitOf, rewardsOf, speciesName, towerPathOf } from "../data/rewards";
 import { finishRound } from "../data/rounds";
 import type { AvatarSpecies, PetKind } from "../data/schema";
-import { useActiveChild, useDB } from "../data/store";
+import { getDB, useActiveChild } from "../data/store";
 import { floorSpot, TOWER_PATHS, towerPathById, type TowerPath, type TowerPathId } from "../data/towerPaths";
 import { useReducedMotion } from "../lib/hooks";
 import { navigate } from "../lib/router";
@@ -68,65 +68,41 @@ function PathArt({ path, size = 120 }: { path: TowerPath; size?: number }) {
 }
 
 /**
- * "วันนี้จะปีนทางไหน" — the left and right cloud paths up the same tower, as stills rendered from the round's own 3D
- * models. The two paths differ only in the view and the keepsake on each floor: same floors, words, timing and rewards.
+ * The reward after a climb: the child picks the way up for the next one, left or right, as stills rendered from the
+ * round's own 3D models. The two ways differ only in the view and the keepsake on each floor (same floors, words, timing
+ * and rewards), so not picking loses nothing: the next climb keeps the way they had.
  */
-function PathPicker({ onPick }: { onPick: (id: TowerPathId) => void }) {
-  const child = useActiveChild();
-  const db = useDB();
-  const species = rewardsOf(db, child.id).species;
-  const hero = speciesName(species);
+function PathReward({ species, picked, onPick, firstRef }: { species: AvatarSpecies; picked: TowerPathId | null; onPick: (id: TowerPathId) => void; firstRef: Ref<HTMLButtonElement> }) {
   return (
-    <div className="kid-screen kid-screen--pick">
-      <div className="pick pick--map pick--tower">
-        <header className="pick__bar">
-          <button type="button" className="world-btn" onClick={() => navigate("home")} aria-label="กลับหน้าหลัก">
-            <Icon name="back" size={22} />
-          </button>
-          <DemoTag />
-        </header>
-        <h1 className="pick__title">วันนี้จะปีนทางไหน?</h1>
-        <ul className="route-cards">
-          {TOWER_PATHS.map((p) => (
-            <li key={p.id}>
-              <button
-                type="button"
-                className={`route-card tower-card tower-card--${p.id}`}
-                onClick={() => {
-                  tapCue();
-                  onPick(p.id);
-                }}
-                aria-label={`${p.name} ทาง${p.side === "left" ? "ซ้าย" : "ขวา"} ปีนเมฆ ${TOWER_FLOORS} ชั้น มี${p.keepsake}ทุกชั้น`}
-              >
-                <span className="route-card__pic">
-                  <RenderImg
-                    key={species}
-                    name={`tower-${p.id}-${species}`}
-                    fallback={
-                      <span className="route-card__flat">
-                        <PathArt path={p} size={96} />
-                        <span className="route-card__flat-note">ฉาก 3D ยังไม่พร้อม ใช้ภาพเบาแทนได้</span>
-                      </span>
-                    }
-                  />
-                </span>
-                <span className="route-card__text" aria-hidden="true">
-                  <span className="route-card__name" lang="th">
-                    {p.name}
-                  </span>
-                  <span className="route-card__dest" lang="th">
-                    <Icon name={p.side === "left" ? "back" : "next"} size={18} />
-                    {p.keepsake}ทุกชั้น
-                  </span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <p className="pick__note">
-          พูดหนึ่งคำ {hero}กระโดดขึ้นเมฆหนึ่งชั้น · ปีน {TOWER_FLOORS} ชั้นถึงยอด
-        </p>
-      </div>
+    <div className="tower-reward" role="group" aria-labelledby="tower-reward-title">
+      <p id="tower-reward-title" className="tower-reward__title">
+        รอบหน้าอยากปีนทางไหน?
+      </p>
+      <ul className="tower-reward__list">
+        {TOWER_PATHS.map((p, i) => (
+          <li key={p.id}>
+            <button
+              ref={i === 0 ? firstRef : undefined}
+              type="button"
+              className={`route-card tower-card tower-card--${p.id}${picked === p.id ? " is-picked" : ""}`}
+              aria-pressed={picked === p.id}
+              onClick={() => {
+                tapCue();
+                onPick(p.id);
+              }}
+              aria-label={`${p.name} ทาง${p.side === "left" ? "ซ้าย" : "ขวา"} มี${p.keepsake}ทุกชั้น`}
+            >
+              <span className="route-card__pic">
+                <RenderImg name={`tower-${p.id}-${species}`} fallback={<PathArt path={p} size={96} />} />
+              </span>
+              <span className="tower-reward__name" lang="th" aria-hidden="true">
+                {p.name}
+                {picked === p.id ? <Icon name="check" size={18} /> : null}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -181,7 +157,7 @@ function Tower2D({ view, path, species, buddy, reduced }: { view: ClimbView; pat
   );
 }
 
-function TowerRound({ path, onPlayAgain }: { path: TowerPath; onPlayAgain: () => void }) {
+function TowerRound({ path, chosen, onPlayAgain }: { path: TowerPath; chosen: boolean; onPlayAgain: () => void }) {
   const child = useActiveChild();
   const db = useRewardDB();
   const plan = child.plan;
@@ -191,6 +167,7 @@ function TowerRound({ path, onPlayAgain }: { path: TowerPath; onPlayAgain: () =>
   const care = useCareDrawer();
   const startedAt = useRef(new Date().toISOString());
   const [adultModel, setAdultModel] = useState(false);
+  const [picked, setPicked] = useState<TowerPathId | null>(null);
   const [, setVoices] = useState(0);
   const items = useMemo<CallItem[]>(() => {
     const prompts = (plan.words.length ? plan.words : ["ปา"]).map((w) => promptFor(w, plan.level));
@@ -305,13 +282,12 @@ function TowerRound({ path, onPlayAgain }: { path: TowerPath; onPlayAgain: () =>
     if (rt.gameRef.current?.skipLand().some((e) => e.type === "finish")) rt.end();
   };
 
-  const save = (endedEarly: boolean, then: "result" | "again") => {
+  /** Saves the round; false when there was nothing to save. */
+  const save = (endedEarly: boolean): boolean => {
     const g = game;
     if (g.at === 0 && g.attempts.length === 0) {
       showToast("ยังไม่ได้ปีนในรอบนี้ จึงยังไม่ได้บันทึก");
-      if (then === "again") onPlayAgain();
-      else navigate("home");
-      return;
+      return false;
     }
     // the same round saved again (double tap, back, reopening) keeps one session: its id comes from startedAt
     finishRound({
@@ -323,18 +299,27 @@ function TowerRound({ path, onPlayAgain }: { path: TowerPath; onPlayAgain: () =>
       attempts: g.attempts,
       stars: g.voiced,
       tower: { floors: g.voiced, total: g.floors, skipped: g.skipped, path: path.id },
-      choice: { kind: "path", id: path.id, label: path.name },
+      // "เด็กเลือก" in the history only when the child did pick this way after an earlier climb
+      choice: chosen ? { kind: "path", id: path.id, label: path.name } : null,
       endedEarly,
     });
-    if (then === "again") {
-      showToast("บันทึกรอบนี้แล้ว เลือกทางใหม่ได้เลย");
-      onPlayAgain();
-    } else navigate("result");
+    return true;
+  };
+
+  // the climb is saved as soon as it ends, before the reward: leaving from the end card loses nothing
+  useEffect(() => {
+    if (rt.ended) save(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rt.ended]);
+
+  const pick = (id: TowerPathId) => {
+    chooseTowerPath(child.id, id);
+    setPicked(id);
   };
 
   const finishEarly = () => {
     rt.gameRef.current?.finish();
-    save(true, "result");
+    navigate(save(true) ? "result" : "home");
   };
 
   const is3d = mode.kind === "3d";
@@ -488,32 +473,30 @@ function TowerRound({ path, onPlayAgain }: { path: TowerPath; onPlayAgain: () =>
         <PauseOverlay reason={rt.paused} onResume={rt.resume} onRestart={restart} onFinish={finishEarly} onHome={() => navigate("home")} />
       ) : null}
       {rt.ended && rt.paused === null ? (
-        <TowerDone path={path} species={look.species} voiced={game.voiced} reached={game.at} floors={game.floors} onResult={() => save(false, "result")} onAgain={() => save(false, "again")} />
+        <TowerDone path={path} species={look.species} voiced={game.voiced} reached={game.at} floors={game.floors} picked={picked} onPick={pick} onResult={() => navigate("result")} onAgain={onPlayAgain} />
       ) : null}
     </div>
   );
 }
 
-/** The top (or the end of the climb): the summary, or another path. Counts only floors jumped by voice. */
-function TowerDone({ path, species, voiced, reached, floors, onResult, onAgain }: { path: TowerPath; species: AvatarSpecies; voiced: number; reached: number; floors: number; onResult: () => void; onAgain: () => void }) {
-  const ref = useRef<HTMLButtonElement>(null);
+/** The top: what happened, the reward (the way up for the next climb), then the summary or another climb. */
+function TowerDone({ path, species, voiced, reached, floors, picked, onPick, onResult, onAgain }: { path: TowerPath; species: AvatarSpecies; voiced: number; reached: number; floors: number; picked: TowerPathId | null; onPick: (id: TowerPathId) => void; onResult: () => void; onAgain: () => void }) {
+  const first = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    ref.current?.focus();
+    first.current?.focus();
   }, []);
   const top = reached >= floors;
   return (
     <div className="overlay overlay--soft" role="dialog" aria-modal="true" aria-labelledby="tower-done-title">
-      <div className="overlay__card overlay__card--done">
-        <span className="tower-done__pic">
-          <RenderImg name={`tower-${path.id}-${species}`} fallback={<PathArt path={path} size={104} />} />
-        </span>
+      <div className="overlay__card overlay__card--done tower-done">
         <h2 id="tower-done-title">{top ? (voiced > 0 ? "ถึงยอดเมฆแล้ว!" : "ถึงยอดเมฆแล้ว") : `ปีนได้ ${reached} ชั้น`}</h2>
         <p className="overlay__text">{voiced > 0 ? `กระโดดด้วยเสียง ${voiced} ชั้น · ${path.name}` : `ลิฟต์เมฆพาขึ้นมา · ${path.name}`}</p>
-        <button ref={ref} type="button" className="btn btn--primary btn--lg btn--block" onClick={onResult}>
+        <PathReward species={species} picked={picked} onPick={onPick} firstRef={first} />
+        <button type="button" className="btn btn--primary btn--lg btn--block" onClick={onResult}>
           ดูสรุปรอบ <Icon name="next" size={20} />
         </button>
         <button type="button" className="quiet-btn" onClick={onAgain}>
-          <Icon name="refresh" size={18} /> เลือกทางใหม่
+          <Icon name="refresh" size={18} /> ปีนอีกรอบ
         </button>
       </div>
     </div>
@@ -521,17 +504,8 @@ function TowerDone({ path, species, voiced, reached, floors, onResult, onAgain }
 }
 
 export function TowerScreen() {
-  const [path, setPath] = useState<TowerPathId | null>(null);
-  const [round, setRound] = useState(0);
-  if (path === null) {
-    return (
-      <PathPicker
-        onPick={(id) => {
-          setPath(id);
-          setRound((r) => r + 1);
-        }}
-      />
-    );
-  }
-  return <TowerRound key={round} path={towerPathById(path)} onPlayAgain={() => setPath(null)} />;
+  const child = useActiveChild();
+  // read when a climb starts: a pick made on its end card is for the next one
+  const [climb, setClimb] = useState(() => ({ round: 1, ...towerPathOf(getDB(), child.id) }));
+  return <TowerRound key={climb.round} path={towerPathById(climb.path)} chosen={climb.chosen} onPlayAgain={() => setClimb((c) => ({ round: c.round + 1, ...towerPathOf(getDB(), child.id) }))} />;
 }

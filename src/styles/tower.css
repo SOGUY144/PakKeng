@@ -1,13 +1,7 @@
 /* ---------- หอคอยเมฆ (cloud tower) ----------
-   Picker: the left and right cloud paths as two stills of the same tower (route-card layout from runner.css).
+   Reward after a climb: the left and right ways up as two stills of the same tower (cards from runner.css).
    Round: the shared world layout (kid.css); the sky differs per path (day rainbow / dusk stars), a floor counter
    “ชั้น N จาก 5” in the top bar is plain HTML text, and the 2D fallback is a side stack of the same clouds. */
-
-.pick.pick--tower {
-  --pick-bg: var(--candy-lilac-soft);
-  --pick-blob: var(--candy-lilac);
-  --pick-ink: var(--candy-lilac-ink);
-}
 
 .tower-card--rainbow {
   --flag: #ff9cbc;
@@ -38,13 +32,6 @@
 
 .tower-card .route-card__pic img {
   object-position: 50% 45%;
-}
-
-/* short phones: keep both paths in view without scrolling */
-@media (max-height: 740px) and (max-width: 599px) {
-  .tower-card .route-card__pic {
-    aspect-ratio: 2 / 1;
-  }
 }
 
 /* ---------- Round ---------- */
@@ -347,20 +334,48 @@
   animation: none;
 }
 
-/* the end card shows the rendered tower (same models as the scene), or the light drawing if it cannot load */
-.tower-done__pic {
-  justify-self: center;
-  display: block;
-  width: min(180px, 60%);
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border-radius: var(--r-lg);
-  background: linear-gradient(180deg, #ffe3ec, #fff6e6);
+/* the end card: the two ways up side by side, always both in view */
+.overlay__card.tower-done {
+  width: min(100%, 460px);
+  max-height: 100%;
+  padding: var(--sp-5);
+  overflow-y: auto;
 }
 
-.tower-done__pic img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.tower-reward {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.tower-reward__title {
+  color: var(--ink);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.tower-reward__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+  margin: 0;
+  /* room for the focus ring inside the scrolling card */
+  padding: 4px;
+  list-style: none;
+}
+
+.tower-card.is-picked {
+  border-color: var(--primary);
+}
+
+.tower-reward__name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 28px;
+  font-weight: 700;
+}
+
+.tower-reward__name svg {
+  color: var(--primary-text);
 }

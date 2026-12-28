@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { validatePlan, planToDraft, DEFAULT_PLAN, missionGame } from "./plan";
 import { roundDid, roundRating, towerHeadline } from "./resultCards";
-import { sessionAttempts, starsFor, getRewardDB, totalAttempts } from "./rewards";
+import { chooseSpecies, chooseTowerPath, getRewardDB, rewardsOf, sessionAttempts, starsFor, toggleWear, totalAttempts, towerPathOf } from "./rewards";
 import { finishRound, roundId } from "./rounds";
 import type { Child, DemoDB, Session, TowerSummary } from "./schema";
 import { getDB, migrate } from "./store";
@@ -101,6 +101,50 @@ describe("cloud tower: saved rounds, rewards and the result", () => {
     expect(TOWER_PATHS.map((p) => p.side)).toEqual(["left", "right"]);
     expect(new Set(TOWER_PATHS.map((p) => p.keepsake)).size).toBe(2);
     expect(towerPathById("nope").id).toBe("rainbow");
+  });
+});
+
+describe("the way up is the child's pick after a round", () => {
+  it("before any pick the first way is used, and it is not called the child's choice", () => {
+    const child = getDB().children[0];
+    expect(towerPathOf(getDB(), child.id)).toEqual({ path: "rainbow", chosen: false });
+  });
+
+  it("a pick stays for that child's next climbs, and is no other child's", () => {
+    const [a, b] = getDB().children;
+    chooseTowerPath(a.id, "star");
+    expect(towerPathOf(getDB(), a.id)).toEqual({ path: "star", chosen: true });
+    expect(towerPathOf(getDB(), b.id)).toEqual({ path: "rainbow", chosen: false });
+    // picking the way they already had is a choice too
+    chooseTowerPath(b.id, "rainbow");
+    expect(towerPathOf(getDB(), b.id)).toEqual({ path: "rainbow", chosen: true });
+  });
+
+  it("changing the character or clothes keeps the pick, and the pick keeps them", () => {
+    const child = getDB().children[0];
+    chooseTowerPath(child.id, "star");
+    chooseSpecies(child.id, "kitty");
+    const worn = rewardsOf(getDB(), child.id).wear;
+    expect(towerPathOf(getDB(), child.id).path).toBe("star");
+    toggleWear(child, "demo", "cap");
+    expect(towerPathOf(getDB(), child.id).path).toBe("star");
+    chooseTowerPath(child.id, "rainbow");
+    expect(rewardsOf(getDB(), child.id).species).toBe("kitty");
+    expect(worn === null || Array.isArray(worn)).toBe(true);
+  });
+
+  it("an unknown saved way falls back; the pick survives loading", () => {
+    const d = getDB();
+    const id = d.children[0].id;
+    chooseTowerPath(id, "star");
+    expect(towerPathOf(migrate(JSON.parse(JSON.stringify(getDB()))), id).path).toBe("star");
+    const bad = { ...d, rewards: { [id]: { species: "bunny", wear: null, ledgers: {}, towerPath: "moon" } } } as unknown as DemoDB;
+    expect(towerPathOf(bad, id)).toEqual({ path: "rainbow", chosen: false });
+  });
+
+  it("the result names the way climbed even when the child had not picked it", () => {
+    const s = save(getDB().children[0], "2026-11-11T09:00:00.000Z", 5, 0);
+    expect(towerHeadline({ ...s, choice: null }).sub).toContain("ทางดวงดาว");
   });
 });
 

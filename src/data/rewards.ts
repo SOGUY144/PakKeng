@@ -2,6 +2,7 @@ import { COLLECTIBLES } from "./analytics";
 import { lessonTries, type LessonTry } from "./lessonToday";
 import { attemptsTable } from "./local/tables";
 import type { AvatarSpecies, Child, DemoDB, EggKind, PetKind, PlantKind, RewardLedger, RewardState, Session, SignalKind, WearId } from "./schema";
+import { TOWER_PATHS, type TowerPathId } from "./towerPaths";
 import { getDB, updateRewards } from "./store";
 
 /**
@@ -194,7 +195,18 @@ export const EMPTY_LEDGER: RewardLedger = { egg: null, pets: [], buddy: null, be
 
 export function rewardsOf(d: DemoDB, childId: string): RewardState {
   const r = d.rewards?.[childId];
-  return { species: r?.species ?? "bunny", wear: r?.wear ?? null, ledgers: r?.ledgers ?? {} };
+  return withDefaults(r);
+}
+
+/** Every pick made so far, with the defaults for the rest: a change to one pick starts from this, so it drops no other. */
+function withDefaults(r: RewardState | undefined): RewardState {
+  return { ...r, species: r?.species ?? "bunny", wear: r?.wear ?? null, ledgers: r?.ledgers ?? {} };
+}
+
+/** The way up the cloud tower for the next climb, and whether the child picked it (or it is just the first one). */
+export function towerPathOf(d: Pick<DemoDB, "rewards">, childId: string): { path: TowerPathId; chosen: boolean } {
+  const saved = TOWER_PATHS.find((p) => p.id === d.rewards?.[childId]?.towerPath);
+  return { path: (saved ?? TOWER_PATHS[0]).id, chosen: saved !== undefined };
 }
 
 export function ledgerOf(r: RewardState, signal: SignalKind): RewardLedger {
@@ -329,13 +341,18 @@ export function withHarvest(l: RewardLedger, index: number, kind: PlantKind): Re
 
 function changeLedger(childId: string, signal: SignalKind, f: (l: RewardLedger) => RewardLedger): void {
   updateRewards(childId, (cur) => {
-    const r: RewardState = { species: cur?.species ?? "bunny", wear: cur?.wear ?? null, ledgers: cur?.ledgers ?? {} };
+    const r = withDefaults(cur);
     return { ...r, ledgers: { ...r.ledgers, [signal]: f(ledgerOf(r, signal)) } };
   });
 }
 
 export function chooseSpecies(childId: string, species: AvatarSpecies): void {
-  updateRewards(childId, (cur) => ({ species, wear: cur?.wear ?? null, ledgers: cur?.ledgers ?? {} }));
+  updateRewards(childId, (cur) => ({ ...withDefaults(cur), species }));
+}
+
+/** The child's pick after a climb: the way up for the next ones. Only the view differs, so nothing is earned or lost. */
+export function chooseTowerPath(childId: string, path: TowerPathId): void {
+  updateRewards(childId, (cur) => ({ ...withDefaults(cur), towerPath: path }));
 }
 
 /** Toggle an unlocked item (locked items are ignored). */
@@ -345,7 +362,7 @@ export function toggleWear(child: Child, signal: SignalKind, id: WearId): void {
   if (!views.some((v) => v.id === id && v.unlocked)) return;
   // toggle the stored picks (they may include clothes unlocked only in the other pool); display filters by unlocks
   const stored = rewardsOf(d, child.id).wear ?? views.filter((v) => "stars" in v.need && v.unlocked).map((v) => v.id);
-  updateRewards(child.id, (cur) => ({ species: cur?.species ?? "bunny", ledgers: cur?.ledgers ?? {}, wear: wearToggle(stored, id) }));
+  updateRewards(child.id, (cur) => ({ ...withDefaults(cur), wear: wearToggle(stored, id) }));
 }
 
 export function adoptStarter(childId: string, signal: SignalKind, pet: PetKind): void {

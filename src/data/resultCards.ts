@@ -1,3 +1,4 @@
+import { towerPathById } from "./towerPaths";
 import { ROUTE_LEGS } from "../logic/route";
 import { routeById } from "./routes";
 import type { Session } from "./schema";
@@ -86,7 +87,7 @@ export function roundRating(s: Session): { got: number; of: number } {
 export function towerHeadline(s: Session): { title: string; sub: string } {
   const t = s.tower;
   if (!t) return { title: "จบรอบแล้ว", sub: "" };
-  const path = s.choice?.kind === "path" ? s.choice.label : "";
+  const path = towerPathById(t.path).name;
   const reached = t.floors + t.skipped;
   if (reached < t.total) {
     return t.floors > 0

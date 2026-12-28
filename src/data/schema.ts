@@ -283,6 +283,8 @@ export interface RewardState {
   species: AvatarSpecies;
   /** Items the child chose to wear; null = never chose (wear every unlocked classic collectible, as before). */
   wear: WearId[] | null;
+  /** The way up the cloud tower the child picked after a round (id of towerPaths.ts); absent = never picked. */
+  towerPath?: string;
   ledgers: Partial<Record<SignalKind, RewardLedger>>;
 }
 
