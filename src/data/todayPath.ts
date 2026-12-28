@@ -1,6 +1,6 @@
 import { isSameDay } from "./format";
 import { isDoorAlone } from "./resultCards";
-import type { GameId, Session } from "./schema";
+import type { Session, SessionGame } from "./schema";
 import { ofSource, viewSource, type DataSource } from "./sources";
 
 /**
@@ -9,7 +9,7 @@ import { ofSource, viewSource, type DataSource } from "./sources";
  * A step is a round saved today in which the child tried to speak; the child still picks the game each round (see DECISIONS.md).
  */
 
-export type PathPlay = GameId | "gate";
+export type PathPlay = SessionGame | "gate";
 export type PathNodeState = "done" | "current" | "locked" | "open";
 
 export interface PathNode {

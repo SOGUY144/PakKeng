@@ -128,8 +128,9 @@ describe("outcomes", () => {
     expect(c.result()?.baseline?.ok).toBe(true);
   });
 
-  it("noisyRoom: the quiet window is too loud", () => {
-    const r = runDailyCheck([...settle(0, { room: -55 }), ...hum(3000, 90), ...papa(6500, 15)], 0);
+  it("noisyRoom: the quiet window stays too loud through all 3 repeats", () => {
+    const loud = [0, 3000, 6000, 9000].flatMap((t) => settle(t, { room: -55 }));
+    const r = runDailyCheck([...loud, ...hum(12000, 90), ...papa(15500, 15)], 0);
     expect(r.outcome).toBe("noisyRoom");
     expect(r.detail).toBe("room-too-loud");
     expect(r.messageKey).toBe("daily.noisyRoom");
@@ -159,11 +160,74 @@ describe("the quiet window is retried when someone speaks", () => {
     expect(r.finishedAt).toBe(13000);
   });
 
-  it("speech again in the retry → noisyRoom (detail spoke)", () => {
-    const samples = [...settle(0, { talk: [0, 2000] }), ...settle(3000, { talk: [500, 2500] }), ...hum(6000, 90)];
-    const r = runDailyCheck(samples, 0);
-    expect(r.outcome).toBe("noisyRoom");
-    expect(r.detail).toBe("spoke");
+  it("a loud room gets the same repeats: quiet again on the last one → carry on", () => {
+    const loud = [0, 3000, 6000].flatMap((t) => settle(t, { room: -55 }));
+    const r = runDailyCheck([...loud, ...settle(9000), ...hum(12000, 90), ...papa(15500, 15)], 0);
+    expect(r.settleAttempts).toBe(4);
+    expect(r.outcome).toBe("ok");
+  });
+
+  it("the quiet step repeats 3 times (decision 10), then ends as noisyRoom (detail spoke)", () => {
+    const talk = [0, 3000, 6000, 9000].flatMap((t) => settle(t, { talk: [500, 2500] }));
+    const c = new DailyCheck();
+    c.start(0);
+    for (const s of talk) c.push(s);
+    c.tick(11999);
+    expect(c.phase()).toBe("settle");
+    c.tick(12000);
+    expect(c.result()).toMatchObject({ outcome: "noisyRoom", detail: "spoke", settleAttempts: 4, canRetry: true, switchToNonMeasuringGame: true });
+  });
+
+  it("view() counts the quiet attempts and says why it repeats", () => {
+    const c = new DailyCheck();
+    c.start(0);
+    expect(c.view(0).settleAttempt).toBe(1);
+    for (const s of settle(0, { talk: [500, 2500] })) c.push(s);
+    c.tick(3000);
+    expect(c.view(3000)).toMatchObject({ phase: "settle", settleAttempt: 2, promptKey: "baseline.spoke" });
+    for (const s of settle(3000, { room: -55 })) c.push(s);
+    c.tick(6000);
+    expect(c.view(6000)).toMatchObject({ settleAttempt: 3, promptKey: "baseline.roomTooLoud" });
+  });
+});
+
+describe("restartStep: the same step again, nothing held against the child", () => {
+  it("restarts the current step from `now` and forgets what it heard, keeping the finished steps", () => {
+    const c = new DailyCheck();
+    c.start(0);
+    for (const s of settle(0)) c.push(s);
+    c.tick(3000);
+    for (const s of hum(3000, 20).filter((x) => x.t < 5000)) c.push(s); // heard half a (bad) hum, then a pause
+    c.restartStep(20000);
+    expect(c.view(20000)).toMatchObject({ phase: "hum", phaseElapsedMs: 0 });
+    for (const s of hum(20000, 90)) c.push(s);
+    for (const s of papa(23500, 15)) c.push(s);
+    c.tick(27000);
+    expect(c.result()).toMatchObject({ outcome: "ok", settleAttempts: 1 });
+    expect(c.result()?.humPct).toBeCloseTo(90, 6);
+  });
+
+  it("ignores windows from before the restart that arrive late in the same frame", () => {
+    const c = new DailyCheck();
+    c.start(0);
+    c.restartStep(500);
+    for (const s of settle(0, { talk: [0, 500] }).filter((x) => x.t < 500)) c.push(s);
+    for (const s of settle(500)) c.push(s);
+    c.tick(3500);
+    expect(c.phase()).toBe("hum");
+  });
+
+  it("does not use up a quiet repeat, and does nothing before the start or after the result", () => {
+    const c = new DailyCheck();
+    c.restartStep(100);
+    expect(c.phase()).toBe("idle");
+    c.start(0);
+    for (let i = 1; i <= 6; i++) c.restartStep(i * 100);
+    expect(c.view(700).settleAttempt).toBe(1);
+    c.tick(10000);
+    expect(c.phase()).toBe("result");
+    c.restartStep(11000);
+    expect(c.phase()).toBe("result");
   });
 });
 

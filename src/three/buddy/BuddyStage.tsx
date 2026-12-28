@@ -26,7 +26,7 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
 }
 
 /** The buddy in 3D (quality tier from gfx.ts), or its 2D SVG picture when WebGL is unavailable / failed / chosen. */
-export function BuddyStage({ ctl, who, force2d, active }: { ctl: BuddyController; who: BuddyWho; force2d: boolean; active: boolean }) {
+export function BuddyStage({ ctl, who, force2d, active, roomy }: { ctl: BuddyController; who: BuddyWho; force2d: boolean; active: boolean; roomy?: boolean }) {
   const mode = stageMode(useGfx());
   if (force2d || mode.kind === "2d") return <Buddy2D ctl={ctl} who={who} active={active} />;
   return (
@@ -39,7 +39,7 @@ export function BuddyStage({ ctl, who, force2d, active }: { ctl: BuddyController
           </div>
         }
       >
-        <BuddyCanvas ctl={ctl} who={who} tier={mode.tier} active={active} />
+        <BuddyCanvas ctl={ctl} who={who} tier={mode.tier} active={active} roomy={roomy} />
       </Suspense>
     </Boundary>
   );

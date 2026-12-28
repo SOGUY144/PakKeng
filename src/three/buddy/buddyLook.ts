@@ -97,6 +97,11 @@ export const BUDDY_WHO: BuddyWho[] = ["bunny", "dog"];
  */
 export const FRAMING = { left: 0.62, right: 1.0, place: 0.12 } as const;
 
+/** The same buddy in a taller picture (the check's scene): room above the ears for the jump, more when upright. */
+export function roomyShot(shot: BuddyShot, aspect: number): BuddyShot {
+  return { ...shot, top: shot.top + (aspect > 1.2 ? 0.4 : 1.1) };
+}
+
 /** Camera framing for a canvas of this aspect (width / height): centre (x, y) and visible height at the buddy. Pure. */
 export function buddyFraming(shot: BuddyShot, aspect: number): { x: number; y: number; height: number } {
   const a = Math.max(0.2, aspect);

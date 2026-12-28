@@ -103,3 +103,32 @@ describe("buddyScript: shape of every timeline", () => {
     expect(sampleScript(scriptFor("ปา"), 0.5, into)).toBe(into);
   });
 });
+
+describe("buddyScript: the sounds of the device check", () => {
+  it("มมม: the lips stay shut for the whole hum, the sound goes through the nose, and no air leaves the mouth", () => {
+    const { s, frames } = scan("มมม");
+    expect(s.duration).toBeGreaterThan(1.8);
+    for (const { t, f } of frames) {
+      expect(f.mouth).toBe(0);
+      expect(f.oral).toBe(0);
+      expect(f.burst).toBe(0);
+      if (t > 0.4 && t < s.duration - 0.4) {
+        expect(f.lips).toBeGreaterThan(0.95);
+        expect(f.nasal).toBeGreaterThan(0.6);
+      }
+    }
+  });
+
+  it("ปา ปา: two bursts, the lips shut before each, nothing through the nose", () => {
+    const { frames } = scan("ปา ปา");
+    const starts = frames.filter((x, i) => i > 0 && x.f.burst > 0.5 && frames[i - 1].f.burst <= 0.5).map((x) => x.t);
+    expect(starts).toHaveLength(2);
+    for (const t of starts) expect(at("ปา ปา", t - 0.05).lips).toBeGreaterThan(0.95);
+    expect(Math.max(...frames.map((x) => x.f.nasal))).toBe(0);
+    expect(frames[frames.length - 1].f.mouth).toBe(0);
+  });
+
+  it("they are not words of the lesson or the lab", () => {
+    expect(BUDDY_WORDS.map((w) => w.word)).toEqual(["ปา", "ปู", "ปลา", "แมว"]);
+  });
+});

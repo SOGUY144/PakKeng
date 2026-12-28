@@ -20,8 +20,8 @@ export const DAILY_CHECK_DEFAULTS = {
   /** Hum window and "ปาปา" window: ~3 s each plus time to react. Total 10 s + instructions ≤ 15 s. */
   humMs: 3500,
   papaMs: 3500,
-  /** Someone spoke during the quiet window → repeat it this many times before giving up (noisyRoom). */
-  maxSettleRetries: 1,
+  /** Someone spoke, or the room was loud, in the quiet window → repeat it this many times, then noisyRoom (decision 10). */
+  maxSettleRetries: 3,
   /** No data for longer than this in any step → noDevice. */
   maxGapMs: 1000,
   /** Hum nasalance below this = "mmm too low" → congested. Adults on a Nasometer read /m/ far above 50 %. */
@@ -84,6 +84,8 @@ export interface DailyCheckView {
   promptKey: ChildMessageKey | null;
   phaseElapsedMs: number;
   phaseMs: number;
+  /** 1 on the first quiet window, 2–4 on its repeats (promptKey then says why it repeats). */
+  settleAttempt: number;
 }
 
 const OUTCOME_MESSAGE: Record<DailyCheckOutcome, ChildMessageKey> = {
@@ -140,6 +142,14 @@ export class DailyCheck {
     this.res = null;
   }
 
+  /**
+   * Run the current step again from `now` and forget what it heard so far; finished steps stay. For a pause, a link
+   * drop, or a spoken prompt before the step: it is not a repeat, so it never uses up a quiet attempt.
+   */
+  restartStep(now: number): void {
+    if (this.ph === "settle" || this.ph === "hum" || this.ph === "papa") this.next(this.ph, now);
+  }
+
   phase(): DailyCheckPhase {
     return this.ph;
   }
@@ -165,11 +175,13 @@ export class DailyCheck {
 
   view(now: number): DailyCheckView {
     const active = this.ph === "settle" || this.ph === "hum" || this.ph === "papa";
+    const again = this.ph === "settle" && this.settleAttempts > 1 ? this.baseline?.messageKey : null;
     return {
       phase: this.ph,
-      promptKey: active ? PROMPT[this.ph as "settle" | "hum" | "papa"] : this.res ? this.res.messageKey : null,
+      promptKey: active ? (again ?? PROMPT[this.ph as "settle" | "hum" | "papa"]) : this.res ? this.res.messageKey : null,
       phaseElapsedMs: active ? Math.max(0, now - this.phaseStart) : 0,
       phaseMs: active ? this.phaseMs(this.ph) : 0,
+      settleAttempt: this.settleAttempts,
     };
   }
 
@@ -205,13 +217,12 @@ export class DailyCheck {
       const first = b.problems[0];
       if (first === "too-few-samples") return this.finish(endT, "noDevice", "no-data", null);
       if (first === "nasal-dead" || first === "oral-dead") return this.finish(endT, "refit", "channel-dead", null);
-      if (first === "room-too-loud") return this.finish(endT, "noisyRoom", "room-too-loud", null);
-      // someone spoke (or the window was cut short): try the quiet window again
+      // someone spoke, the room was loud for a moment, or the window was cut short: try the quiet window again
       if (this.settleAttempts <= this.cfg.maxSettleRetries) {
         this.settleAttempts++;
         return this.next("settle", endT);
       }
-      return this.finish(endT, "noisyRoom", "spoke", null);
+      return this.finish(endT, "noisyRoom", first === "room-too-loud" ? "room-too-loud" : "spoke", null);
     }
 
     if (this.ph === "hum") {

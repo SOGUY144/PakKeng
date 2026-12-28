@@ -104,6 +104,42 @@ function build(w: Pick<BuddyWord, "word" | "onset" | "open" | "round" | "codaW">
   };
 }
 
+/** The two sounds of the device check (screen B). They are mouth demonstrations, not words of the lesson. */
+export const HUM_SOUND = "มมม";
+export const PAPA_SOUND = "ปา ปา";
+
+/** มมม: lips shut from start to end, the whole sound through the nose. */
+function humScript(): BuddyScript {
+  return {
+    word: HUM_SOUND,
+    duration: 2.4,
+    release: 2.1,
+    lips: [[0.15, 0], [0.28, 1], [2.1, 1], [2.3, 0]],
+    nasal: [[0.2, 0], [0.38, 0.85], [2.02, 0.85], [2.2, 0]],
+    mouth: ZERO,
+    round: ZERO,
+    oral: ZERO,
+    burst: ZERO,
+  };
+}
+
+/** ปา ปา: the syllable ปา twice, each a little shorter than the single word. */
+function papaScript(): BuddyScript {
+  const open = 0.92;
+  const [a, b] = [0.42, 1.12];
+  return {
+    word: PAPA_SOUND,
+    duration: 1.9,
+    release: a,
+    lips: [[0.15, 0], [0.23, 1], [a, 1], [a + 0.04, 0], [b - 0.2, 0], [b - 0.12, 1], [b, 1], [b + 0.04, 0]],
+    burst: [[a, 0], [a + 0.005, 1], [a + 0.2, 0], [b, 0], [b + 0.005, 1], [b + 0.2, 0]],
+    mouth: [[a, 0], [a + 0.09, open], [b - 0.34, open], [b - 0.2, 0], [b, 0], [b + 0.09, open], [b + 0.4, open], [b + 0.6, 0]],
+    oral: [[a, 0], [a + 0.06, 0.85], [b - 0.34, 0.85], [b - 0.22, 0], [b, 0], [b + 0.06, 0.85], [b + 0.4, 0.85], [b + 0.58, 0]],
+    round: ZERO,
+    nasal: ZERO,
+  };
+}
+
 const cache = new Map<string, BuddyScript>();
 
 /** The timeline for a word (built once). Unknown words get a plain open–close syllable. */
@@ -111,7 +147,7 @@ export function scriptFor(word: string): BuddyScript {
   let s = cache.get(word);
   if (!s) {
     const info = wordInfo(word);
-    s = build(info ?? { word, onset: "none", open: 0.75, round: 0 });
+    s = word === HUM_SOUND ? humScript() : word === PAPA_SOUND ? papaScript() : build(info ?? { word, onset: "none", open: 0.75, round: 0 });
     cache.set(word, s);
   }
   return s;

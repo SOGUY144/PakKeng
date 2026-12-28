@@ -206,7 +206,9 @@ no baseline, zero spread, and the mixed band/wide packets.
 silent link still ends), `view(now)` for the screen, and `result()`. `runDailyCheck(samples, startT)` replays a stream.
 
 Phases: **settle 3 s** (this window is the noise baseline) → **hum "มมม" 3.5 s** → **"ปาปา" 3.5 s** → result. That is
-10 s plus the instructions, within the brief's 15 s. If someone speaks during settle, it is repeated once. Hum and
+10 s plus the instructions, within the brief's 15 s. If someone speaks or the room is loud during settle, it
+is repeated up to 3 times (team decision 10). `restartStep(now)` runs the current step again after a pause, a link drop
+or a spoken prompt; it never uses up a repeat. Hum and
 papa are measured with `detectActivity` + `utteranceNasalance` against the settle baseline.
 
 The decision checks these rules in order; the first match wins:
@@ -214,7 +216,7 @@ The decision checks these rules in order; the first match wins:
 | # | condition | outcome | detail |
 |---|---|---|---|
 | 1 | no data, or a gap > 1 s in any step | `noDevice` | `no-data` |
-| 2 | settle: too few samples / dead channel / loud room / spoke twice | `noDevice` / `refit` / `noisyRoom` / `noisyRoom` | `no-data` / `channel-dead` / `room-too-loud` / `spoke` |
+| 2 | settle: too few samples / dead channel / still loud after 3 repeats / still speech after 3 repeats | `noDevice` / `refit` / `noisyRoom` / `noisyRoom` | `no-data` / `channel-dead` / `room-too-loud` / `spoke` |
 | 3 | clipping in > 20 % of hum or papa | `refit` | `clipped` |
 | 4 | hum or papa < 250 ms usable | `tooQuiet` | `hum-quiet` / `papa-quiet` |
 | 5 | papa ≥ hum | `refit` | `inverted` |
@@ -248,10 +250,10 @@ separation` (≥ 5). Test: hum 65 / papa 50 fails with the generic values and pa
 | `minSeparationPts` | 20 | typical: hum 80–90, papa 10–25. Collapse toward 50/50 = baffle not sealing / device loose |
 | `minUsedMs` | 250 | a quick "ปาปา" (two ~200 ms vowels) gives ≈ 350 ms of used windows (test) |
 | `maxGapMs` | 1000 | longer than any Wi-Fi hiccup the processor tolerates; shorter than a step |
-| `maxSettleRetries` | 1 | one repeat; a second interruption means the room is not quiet |
+| `maxSettleRetries` | 3 | team decision 10 (21 Dec 2026): three repeats, then offer the listening game |
 
 Evidence: `dailyCheck.test.ts`. Each outcome has a fake stream: ok, quick papa, separation, inverted, congested, hum
-too quiet, no papa, no data, a link drop, a loud room, a dead channel, clipping, a settle retry, spoke twice, the
+too quiet, no papa, no data, a link drop, a loud room, a dead channel, clipping, settle repeats (speech and loud room), step restarts, the
 phase walk, streaks, determinism, and the reference thresholds.
 
 ## What needs validation (before any child uses it)

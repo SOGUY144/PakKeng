@@ -93,6 +93,7 @@ export const SESSION_COLUMNS: readonly CsvColumn<Session>[] = [
   { header: "gate_passed", description: "Gate tries that met the gate criterion", get: (s) => s.gate?.passed },
   { header: "gate_mean_nasal", description: "Mean nasal % at the gate", get: (s) => s.gate?.meanNasal },
   { header: "stars", description: "Stars of the round", get: (s) => s.stars },
+  { header: "measured", description: "false = the listening game: a practice day with no tries and no values", get: (s) => s.measured !== false },
   { header: "ended_early", description: "Ended early by the user (true/false)", get: (s) => s.endedEarly },
 ];
 

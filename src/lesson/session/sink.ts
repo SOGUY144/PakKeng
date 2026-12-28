@@ -1,4 +1,4 @@
-import type { NewAttempt, SignalIssue } from "../../data/attempts/types";
+import type { DailyCheck, NewAttempt, SignalIssue } from "../../data/attempts/types";
 import type { AttemptRecord, HintReason } from "../flow/types";
 
 /**
@@ -8,7 +8,7 @@ import type { AttemptRecord, HintReason } from "../flow/types";
  */
 const ISSUE: Partial<Record<HintReason, SignalIssue>> = { tooQuiet: "quiet", tooLoud: "loud", noSignal: "lost" };
 
-export function toNewAttempt(r: AttemptRecord, opts: { lessonId?: string | null; fw?: string | null } = {}): NewAttempt {
+export function toNewAttempt(r: AttemptRecord, opts: { lessonId?: string | null; fw?: string | null; dailyCheck?: DailyCheck } = {}): NewAttempt {
   const usable = r.outcome !== "unusable";
   const issue = usable ? null : (r.reasons.map((x) => ISSUE[x]).find((x) => x !== undefined) ?? "lost");
   return {
@@ -31,7 +31,7 @@ export function toNewAttempt(r: AttemptRecord, opts: { lessonId?: string | null;
     pass: { usable, withinThreshold: usable ? r.pass.values : null, passed: r.pass.full },
     issue,
     probe: false,
-    dailyCheck: null,
+    dailyCheck: opts.dailyCheck ?? null,
     audioRef: r.audioRef,
   };
 }

@@ -2,7 +2,7 @@ import type { Attempt } from "../logic/common";
 import { totals } from "../logic/common";
 import { callGroupNasal } from "./callWords";
 import { addSession } from "./store";
-import type { BalloonSummary, CallSummary, Child, FrogSummary, GameId, GateSummary, KickSummary, PlaneSummary, BakerySummary, RoundChoice, Session, SignalKind, TowerSummary, TrainSummary } from "./schema";
+import type { BalloonSummary, CallSummary, Child, FrogSummary, GameId, GateSummary, KickSummary, PlaneSummary, BakerySummary, RoundChoice, Session, SessionGame, SignalKind, TowerSummary, TrainSummary } from "./schema";
 
 /**
  * Hand-off between screens of one round (เลือกทางวิ่ง → ด่านประตู → สรุป).
@@ -81,7 +81,7 @@ interface FinishArgs {
 }
 
 /** One id per round (game + start time): saving the same round twice (double tap, back and save again) keeps one session. */
-export function roundId(game: GameId, startedAt: string): string {
+export function roundId(game: SessionGame, startedAt: string): string {
   const ms = Date.parse(startedAt);
   return `d-${game}-${(Number.isFinite(ms) ? ms : 0).toString(36)}`;
 }

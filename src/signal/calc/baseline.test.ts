@@ -105,6 +105,14 @@ describe("computeBaseline — dead channel and data rate", () => {
     expect(b.messageKey).toBe("baseline.channel");
   });
 
+  it("someone talking through the whole window is speech, not two dead mics", () => {
+    const talk = synthRun(0, 3000, () => ({ nasalRms: 0.003, oralRms: 0.03, speech: true }));
+    const b = computeBaseline(talk);
+    expect(b.problems).toEqual(["spoke-during-window"]);
+    expect(b.messageKey).toBe("baseline.spoke");
+    expect(b.band).toMatchObject({ nasal: { db: null, dead: false }, oral: { db: null, dead: false } });
+  });
+
   it("an oral channel reported as JSON null on both pairs → oral-dead", () => {
     const samples = synthRun(0, 3000, room(-85)).map((s) => ({ ...s, oralDb: null, oralRms: null }));
     expect(computeBaseline(samples).problems).toEqual(["oral-dead"]);

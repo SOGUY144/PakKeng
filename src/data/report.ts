@@ -48,6 +48,7 @@ const count = (n: number, of: number, unit: string) => `${n}/${of} ${unit}`;
 /** What happened in the game of this round, as the round recorded it (skips and early ends are said as they were). */
 export function gameRows(s: Session): ReportRow[] {
   const rows: ReportRow[] = [];
+  if (s.measured === false) rows.push({ label: "การวัดเสียง", value: "ไม่วัดค่า", note: "เกมฟังแล้วแตะรูป เล่นเมื่อเช็กเครื่องไม่ผ่าน นับเป็นวันที่ฝึก แต่ไม่นับเป็นครั้งที่ลองพูด" });
   // the flight's mode has its own, fuller row below
   if (s.choice && !(s.game === "plane" && s.choice.kind === "mode")) rows.push({ label: "เด็กเลือก", value: s.choice.label });
 
@@ -110,7 +111,7 @@ export function gameRows(s: Session): ReportRow[] {
 export function trendSessions(all: Session[], s: Session, n = 8): Session[] {
   // same source only: a device round's trend never shows sample or demo rounds next to it (and the other way round)
   return all
-    .filter((x) => x.childId === s.childId && x.source === s.source && x.startedAt <= s.startedAt)
+    .filter((x) => x.childId === s.childId && x.source === s.source && x.startedAt <= s.startedAt && (x.measured !== false || x.id === s.id))
     .sort((a, b) => a.startedAt.localeCompare(b.startedAt))
     .slice(-n);
 }
