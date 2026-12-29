@@ -29,20 +29,20 @@
 }
 
 .pad__text--xl {
-  font-size: var(--word, 142px);
+  font-size: var(--word, 119px);
   line-height: 1.3;
 }
 
 .pad__text--l {
-  font-size: calc(var(--word, 142px) * 0.6);
+  font-size: calc(var(--word, 119px) * 0.6);
 }
 
 .pad__text--m {
-  font-size: calc(var(--word, 142px) * 0.44);
+  font-size: calc(var(--word, 119px) * 0.44);
 }
 
 .pad__text--s {
-  font-size: calc(var(--word, 142px) * 0.33);
+  font-size: calc(var(--word, 119px) * 0.33);
 }
 
 .pad__stickers {
@@ -432,7 +432,7 @@ button.pad__chest {
 /* laptops: the start button and the rows stay on the first screen */
 @media (min-width: 900px) and (orientation: landscape) and (max-height: 860px) {
   .pad {
-    --word: 112px;
+    --word: 94px;
     --sticker: 88px;
     gap: 6px;
     padding-top: 26px;

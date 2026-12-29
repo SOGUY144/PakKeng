@@ -6,7 +6,7 @@
 
 ## วิธีเปิดดู
 
-- เปิดไฟล์ `design/mockups/*.html` ในเบราว์เซอร์ได้เลย ไม่ต้องรันเซิร์ฟเวอร์ หน้าเหล่านี้ใช้สีและขนาดจาก `src/styles/tokens.css` ตัวจริง และใช้ฟอนต์ Mitr / Noto Sans Thai จาก `node_modules` (ถ้าไม่มี จะใช้ฟอนต์ใน `public/how-it-works/fonts/` แทน)
+- เปิดไฟล์ `design/mockups/*.html` ในเบราว์เซอร์ได้เลย ไม่ต้องรันเซิร์ฟเวอร์ หน้าเหล่านี้ใช้สีและขนาดจาก `src/styles/tokens.css` ตัวจริง และใช้ฟอนต์ Anuphan จาก `node_modules` (ถ้าไม่มี จะใช้ฟอนต์ใน `public/how-it-works/fonts/` แทน)
 - `?state=ชื่อสถานะ` ใช้เลือกสถานะ เช่น `A-lesson.html?state=retry`
 - `?board` แสดงทุกสถานะเรียงเป็นสตอรีบอร์ดพร้อมคำอธิบาย
 - `?motion=reduce` ใช้ดูแบบลดการเคลื่อนไหว

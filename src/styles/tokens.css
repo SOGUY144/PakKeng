@@ -94,9 +94,9 @@
   --door: #4fa093;
   --door-deep: #2f7c70;
 
-  /* Typography: Mitr for headings, words and buttons (round, chunky, Thai + Latin); Noto Sans Thai for reading */
-  --font-sans: "Noto Sans Thai", "Leelawadee UI", "Thonburi", "Sarabun", "Tahoma", system-ui, sans-serif;
-  --font-display: "Mitr", var(--font-sans);
+  /* Typography: Anuphan throughout (loopless, Thai + Latin); headings, words and buttons use the heavier cut in fonts.css */
+  --font-sans: "Anuphan", "Leelawadee UI", "Thonburi", "Sarabun", "Tahoma", system-ui, sans-serif;
+  --font-display: "Anuphan Display", var(--font-sans);
   --fs-word: clamp(2.5rem, 9vw, 3.25rem);
   --fs-hero: clamp(2rem, 8vw, 2.75rem);
   --fs-h1: 1.625rem;
