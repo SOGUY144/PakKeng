@@ -1,30 +1,77 @@
-/* ---------- Home: today's path ----------
-   mic check → round 1…N → chest, down a zig-zag of chunky round steps; the bunny waits beside the step to play.
-   The child still picks the game each round: tapping the glowing step opens the game sheet (phone / portrait),
-   or the cards already sit beside the path (wide landscape). Adult things stay in the top bar and the footer. */
+/*
+ * หน้าแรกของเด็ก "เกาะกับสมุดโน้ต": ฟ้าลายจุด · สมุดโน้ตมีห่วง (คำของวันนี้ ปุ่มเริ่ม จุดนับครั้ง) · เกาะที่เกมทุกเกมยืนอยู่
+ * Three layouts: phone (notepad, then the tall island) · tablet upright (notepad in two columns, then the wide island) ·
+ * landscape from 900px (notepad beside the island, all on one screen). The 600px step is the same as PHONE in HomeScreen.tsx.
+ */
 
-.home {
+.kid-screen:has(> .home) {
+  padding: 0;
+  background: #c5e9f4 radial-gradient(#fff 1.6px, transparent 1.8px) 0 0 / 26px 26px;
+}
+
+.kid-frame.home {
+  flex: 1;
   gap: var(--sp-4);
+  max-width: none;
+  padding: 14px 10px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow: clip;
 }
 
-/* a step or card that takes focus keeps some room above it */
-.home button {
-  scroll-margin-top: 48px;
+.home :is(a, button):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
 }
 
-/* the adult corner, top right (decision 14): the teacher's page, with the signal source as a quiet second line.
-   On phones and portrait tablets it shares the greeting's row. */
-.home-top {
+/* ---------- top: greeting, the child's menu, the adult corner ---------- */
+.home-head {
   position: relative;
-  z-index: 1;
+  z-index: 2;
+  display: grid;
+  grid-template: "who adult" auto "nav nav" auto / minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+}
+
+.home-head__who {
+  grid-area: who;
+  min-width: 0;
+  padding-left: 8px;
+}
+
+.home-head__name {
+  overflow-wrap: anywhere;
+  font-size: 1.75rem;
+}
+
+.home-head__stats {
   display: flex;
-  justify-content: flex-end;
-  height: 48px;
-  margin-bottom: calc(-48px - var(--sp-4));
-  pointer-events: none;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+.home-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.home-stat--stars {
+  color: #7d4900;
+}
+
+.home-stat--days {
+  color: #0f5c42;
 }
 
 .home-adult {
+  grid-area: adult;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -51,7 +98,7 @@
 
 .home-adult small {
   display: block;
-  color: var(--ink-3);
+  color: var(--ink-2);
   font-size: var(--fs-xs);
   font-weight: 400;
 }
@@ -67,1068 +114,498 @@
   font-weight: 600;
 }
 
-/* greeting + two counters */
-.home-head {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas:
-    "avatar who"
-    "avatar stats";
-  align-items: center;
-  column-gap: var(--sp-3);
-  row-gap: 4px;
-}
-
-.avatar {
-  grid-area: avatar;
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--candy-mint-soft);
-  box-shadow: var(--shadow-clay);
-  overflow: hidden;
-}
-
-.avatar svg {
-  margin-top: 8px;
-}
-
-.avatar > img {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.home-head__who {
-  grid-area: who;
-  min-width: 0;
-  /* room for the adult corner on the same row */
-  padding-right: 124px;
-}
-
-.home-head__hello {
-  color: var(--ink-3);
-  font-size: var(--fs-small);
-  line-height: 1.3;
-}
-
-.home-head__name {
-  font-size: 1.6rem;
-  line-height: 1.3;
-}
-
-.home-head__stats {
-  grid-area: stats;
+.home-nav {
+  grid-area: nav;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  justify-content: space-between;
+  padding: 6px;
+  border-radius: 32px;
+  background: #fff;
+  box-shadow: 0 3px 0 rgba(60, 70, 90, 0.14);
 }
 
-.home-stat {
+.home-nav__item {
   display: inline-flex;
+  flex: 1 1 auto;
   align-items: center;
-  gap: 5px;
-  min-height: 34px;
-  padding: 0 12px 0 10px;
-  border-radius: var(--r-pill);
+  justify-content: center;
+  gap: 6px;
+  min-height: 52px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 26px;
+  background: none;
+  color: var(--ink);
   font-family: var(--font-display);
-  font-size: 0.95rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.home-stat--stars {
-  background: var(--candy-lemon);
-  color: var(--candy-lemon-ink);
-}
-
-.home-stat--stars svg {
-  color: #d99500;
-}
-
-.home-stat--days {
-  background: var(--candy-mint-soft);
-  color: var(--candy-mint-ink);
-}
-
-/* "วันนี้": one dot for every time the child speaks in the lesson, 3 sets of 8 (design/mockups/D1-home.html) */
-.home-today {
-  --dot: 20px;
-  --no: 26px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 64px;
-  align-items: center;
-  gap: 10px 12px;
-  padding: 14px 16px 18px 18px;
-  border-radius: var(--r-lg);
-  background: var(--primary);
-  color: var(--primary-ink);
-  box-shadow:
-    0 5px 0 var(--primary-deep),
-    0 14px 24px -14px rgba(76, 45, 191, 0.7);
-}
-
-.home-today__head {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0 10px;
-}
-
-.home-today__title {
-  margin: 0;
-  font-size: 1.35rem;
-  line-height: 1.3;
-}
-
-.home-today__title small {
-  margin-left: 4px;
-  font-size: 0.95rem;
+  font-size: 1rem;
   font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-.home-today__count {
-  margin: 0;
-  font-size: var(--fs-small);
+.home-nav__item:hover {
+  background: #eef7fa;
 }
 
-.home-sets {
-  display: grid;
-  gap: 8px;
-  max-width: 340px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.home-nav__item.is-here {
+  background: #ffe79a;
 }
 
-.home-set {
-  display: grid;
-  grid-template-columns: var(--no) minmax(0, 1fr) 20px;
-  align-items: center;
-  gap: 8px;
-}
-
-.home-set__no {
-  display: grid;
-  place-items: center;
-  width: var(--no);
-  height: var(--no);
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.18);
-  font-family: var(--font-display);
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
-.home-set.is-now .home-set__no {
-  background: var(--surface);
-  color: var(--primary-text);
-}
-
-/* the dots shrink before the row can overflow (360 px phones, the narrow column of a sideways iPad) */
-.home-set__dots {
-  display: grid;
-  grid-template-columns: repeat(var(--dots, 8), minmax(0, var(--dot)));
-  justify-content: space-between;
-  gap: 4px;
-}
-
-.home-dot {
+.home-nav__pic {
   position: relative;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.2);
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.28);
+  width: 34px;
+  height: 34px;
 }
 
-.home-dot.is-on {
-  background: var(--surface);
-  box-shadow:
-    inset 0 -3px 0 rgba(108, 75, 244, 0.18),
-    0 2px 0 rgba(34, 31, 59, 0.15);
-}
-
-/* the next dot: a thick ring that is always there, and a soft pulse around it (transform + opacity only) */
-.home-dot.is-next {
-  box-shadow: inset 0 0 0 3px #fff;
-}
-
-.home-dot.is-next::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  animation: dot-pulse 1.8s ease-out infinite;
-}
-
-@keyframes dot-pulse {
-  from {
-    transform: scale(1);
-    opacity: 0.7;
-  }
-  to {
-    transform: scale(1.55);
-    opacity: 0;
-  }
-}
-
-.home-set__star {
-  display: grid;
-  place-items: center;
-  color: rgba(255, 255, 255, 0.35);
-}
-
-.home-set.is-done .home-set__star {
-  color: var(--star);
-}
-
-.home-today__chest {
-  display: block;
-  width: 64px;
-  height: 64px;
-}
-
-.home-today__chest img {
-  display: block;
+.home-nav__pic img {
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
 
-/* all 24 said: darker green, white text stays ≥ 4.5:1 */
-.home-today.is-complete {
-  background: #157a59;
-  box-shadow:
-    0 5px 0 #0e5c42,
-    0 14px 24px -14px rgba(17, 105, 76, 0.7);
-}
-
-/* the path */
-.home-path {
-  display: grid;
-  justify-items: center;
-  gap: var(--sp-3);
-  padding: var(--sp-2) 0 var(--sp-4);
-}
-
-.home-path__note {
-  color: var(--ink-3);
-  font-size: var(--fs-small);
-  text-align: center;
-}
-
-.home-more {
-  min-width: 200px;
-}
-
-/* the road under the stops (drawn from the measured node centres, see TrailRoad) */
-.trail-wrap {
-  position: relative;
-  width: 100%;
-}
-
-.trail__road {
-  z-index: 0;
+.home-nav__ready {
   position: absolute;
-  top: 0;
-  left: 0;
-  overflow: visible;
-  pointer-events: none;
+  top: -3px;
+  right: -3px;
+  width: 13px;
+  height: 13px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #1f9d74;
 }
 
-.trail__road path {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+/* ---------- the notepad ---------- */
+.home-main {
+  display: grid;
+  gap: var(--sp-6);
 }
 
-.trail__road-edge {
-  stroke: #d9cdf6;
-  stroke-width: 30px;
-}
-
-.trail__road-top {
-  stroke: #fbf9ff;
-  stroke-width: 22px;
-}
-
-.trail__road-walked {
-  stroke: #ddd2ff;
-  stroke-width: 22px;
-}
-
-.trail__road-dash {
-  stroke: #fff;
-  stroke-width: 3px;
-  stroke-dasharray: 2 12;
-}
-
-.trail {
+.pad {
   position: relative;
   z-index: 1;
   display: grid;
+  gap: 14px;
+  margin-top: 12px;
+  padding: 34px 20px 18px;
+  border-radius: 26px;
+  background: #fffefb radial-gradient(#dfe3e6 1.2px, transparent 1.4px) 0 0 / 22px 22px;
+  box-shadow: 0 6px 0 #9fd0e0;
+}
+
+.pad__rings {
+  position: absolute;
+  inset: -12px 28px auto;
+  display: flex;
+  justify-content: space-between;
+}
+
+.pad__rings span {
+  width: 12px;
+  height: 28px;
+  border-radius: 6px;
+  background: #b9c4cc;
+}
+
+.pad__word {
+  display: grid;
   justify-items: center;
-  align-content: start;
-  gap: 6px;
+  text-align: center;
+}
+
+.pad__invite {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.pad__text {
+  display: block;
+  line-height: 1.42;
+  white-space: nowrap;
+}
+
+.pad__text--xl {
+  font-size: var(--word, 142px);
+  line-height: 1.3;
+}
+
+.pad__text--l {
+  font-size: calc(var(--word, 142px) * 0.6);
+}
+
+.pad__text--m {
+  font-size: calc(var(--word, 142px) * 0.44);
+}
+
+.pad__text--s {
+  font-size: calc(var(--word, 142px) * 0.33);
+}
+
+.pad__stickers {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 26px;
+  height: var(--sticker, 112px);
+  margin-bottom: 14px;
+}
+
+.pad__stickers > span {
+  height: 100%;
+  filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 3px 3px rgba(40, 60, 80, 0.3));
+}
+
+.pad__stickers img {
+  display: block;
+  width: auto;
+  height: 100%;
+}
+
+.pad__bunny {
+  transform: rotate(3deg);
+}
+
+.pad__stickers > .pad__pic {
+  height: 82%;
+  transform: rotate(-6deg);
+}
+
+.pad__emoji {
+  display: block;
+  font-size: calc(var(--sticker, 112px) * 0.64);
+  line-height: 1.25;
+}
+
+.pad__go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   width: 100%;
+  min-height: 64px;
+  border-radius: 20px;
+  background: #ffd23f;
+  box-shadow: 0 5px 0 #d9a400;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pad__go:hover {
+  background: #ffda5e;
+}
+
+.pad__go:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #d9a400;
+}
+
+.pad__day {
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pad__count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 10px;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+
+.pad__mic {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: 1rem;
+  text-underline-offset: 4px;
+}
+
+.pad__mic.is-done {
+  color: #0f5c42;
+}
+
+.pad-sets {
+  display: grid;
+  gap: 9px;
   margin: 0;
-  padding: 4px 0 0;
+  padding: 0;
   list-style: none;
 }
 
-.trail__step {
-  --x: 0;
-  --step: 42px;
-  position: relative;
+.pad-set {
   display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 2px;
-  transform: translateX(calc(var(--x) * var(--step)));
+  grid-template-columns: 44px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 6px;
 }
 
-.trail__node {
-  --face: var(--surface);
-  --edge: #d9d5ea;
-  --ink-node: var(--ink-3);
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: var(--face);
-  color: var(--ink-node);
-  box-shadow:
-    0 6px 0 var(--edge),
-    0 12px 18px -10px rgba(34, 31, 59, 0.35);
-}
-
-button.trail__node {
-  cursor: pointer;
-  transition:
-    transform var(--dur-1) var(--ease-out),
-    box-shadow var(--dur-1) var(--ease-out);
-}
-
-button.trail__node:active:not(:disabled) {
-  transform: translateY(5px);
-  box-shadow: 0 1px 0 var(--edge);
-}
-
-button.trail__node:focus-visible {
-  outline: 4px solid var(--ink);
-  outline-offset: 6px;
-}
-
-/* done rounds wear the colour of the game played */
-.trail__node.is-done {
-  --face: var(--candy-mint);
-  --edge: #5fb98a;
-  --ink-node: var(--candy-mint-ink);
-}
-
-.trail__node--balloon.is-done {
-  --face: var(--candy-pink);
-  --edge: #e889ae;
-  --ink-node: var(--candy-pink-ink);
-}
-
-.trail__node--runner.is-done {
-  --face: var(--candy-lemon);
-  --edge: #e3bd2c;
-  --ink-node: var(--candy-lemon-ink);
-}
-
-.trail__node--gate.is-done {
-  --face: var(--candy-lilac);
-  --edge: #9f88ec;
-  --ink-node: var(--candy-lilac-ink);
-}
-
-.trail__node--kick.is-done {
-  --face: var(--candy-lime);
-  --edge: #95c44a;
-  --ink-node: var(--candy-lime-ink);
-}
-
-/* the mic check is an optional first stop: a smaller step */
-.trail__node--mic {
-  width: 56px;
-  height: 56px;
-}
-
-.trail__node--mic.is-open {
-  --face: var(--surface);
-  --edge: #cfc6f3;
-  --ink-node: var(--primary-text);
-}
-
-.trail__node.is-locked {
-  --face: var(--surface-sunken);
-  --edge: #cfcadf;
-  --ink-node: var(--ink-3);
-}
-
-/* the step to play: bigger, violet, a ring of today's minutes, a "start" bubble and a soft pulse */
-.trail__node.is-current {
-  --face: var(--primary);
-  --edge: var(--primary-deep);
-  --ink-node: var(--primary-ink);
-  width: 84px;
-  height: 84px;
-  padding-left: 6px;
-}
-
-/* the pulse is a ring that grows and fades: transform + opacity only, no repaint of the button */
-.trail__node.is-current::after {
-  content: "";
-  position: absolute;
-  inset: -2px;
-  border: 5px solid rgba(108, 75, 244, 0.45);
-  border-radius: 50%;
-  pointer-events: none;
-  animation: trail-ring 2.2s ease-out infinite;
-}
-
-.trail__node.is-current:disabled {
-  --face: var(--surface-sunken);
-  --edge: #cfcadf;
-  --ink-node: var(--ink-3);
-  cursor: default;
-}
-
-.trail__node.is-current:disabled::after {
-  display: none;
-}
-
-@keyframes trail-ring {
-  from {
-    transform: scale(1);
-    opacity: 0.9;
-  }
-  to {
-    transform: scale(1.32);
-    opacity: 0;
-  }
-}
-
-.trail__ring {
-  position: absolute;
-  inset: -12px;
-  width: calc(100% + 24px);
-  height: calc(100% + 24px);
-  pointer-events: none;
-}
-
-.trail__ring-track,
-.trail__ring-fill {
-  fill: none;
-  stroke-width: 6;
-}
-
-.trail__ring-track {
-  stroke: var(--primary-soft);
-}
-
-.trail__ring-fill {
-  stroke: var(--primary);
-  stroke-linecap: round;
-}
-
-.trail__bubble {
-  position: relative;
-  padding: 4px 14px;
-  border-radius: var(--r-md);
-  background: var(--surface);
-  box-shadow: var(--shadow-2);
-  color: var(--primary-text);
+.pad-set__no {
   font-family: var(--font-display);
-  font-size: 1.05rem;
-  font-weight: 600;
-  animation: trail-bob 1.6s ease-in-out infinite;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
-.trail__bubble::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: -6px;
-  width: 12px;
-  height: 12px;
-  background: var(--surface);
-  transform: translateX(-50%) rotate(45deg);
+.pad-set__dots {
+  display: grid;
+  grid-template-columns: repeat(var(--dots), minmax(0, 27px));
+  gap: 4px;
 }
 
-@keyframes trail-bob {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  50% {
-    translate: 0 -4px;
-  }
-}
-
-/* the bunny waits beside the step to play, on the open side of the zig-zag */
-.trail__buddy {
-  position: absolute;
-  bottom: 6px;
-  width: 104px;
-  aspect-ratio: 440 / 580;
-  pointer-events: none;
-}
-
-.trail__buddy img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.trail__buddy--left {
-  right: calc(100% + 18px);
-}
-
-.trail__buddy--right {
-  left: calc(100% + 18px);
-}
-
-.trail__node--chest {
-  --face: #fff6c9;
-  --edge: #e8d27a;
-  width: 76px;
-  height: 76px;
-  padding: 6px;
-}
-
-.trail__node--chest.is-locked {
-  --face: var(--surface-sunken);
-  --edge: #cfcadf;
-}
-
-.trail__node--chest img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-/* a finished round: a round sticker of the game played (its 3D scene) inside the game-coloured ring, and a tick */
-.trail__sticker {
-  position: absolute;
-  inset: 5px;
-  overflow: hidden;
+.pad-dot {
+  aspect-ratio: 1;
+  border: 2px dashed #8fa0ab;
   border-radius: 50%;
   background: #fff;
 }
 
-.trail__sticker img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.pad-dot.is-on {
+  border: 0;
+  background: #37b07f;
 }
 
-.trail__node--runner .trail__sticker img,
-.trail__node--kick .trail__sticker img {
-  object-position: 72% 50%;
+.pad-dot.is-next {
+  border: 3px solid #b07a00;
+  background: #fff3c4;
 }
 
-.trail__tick {
-  position: absolute;
-  right: -5px;
-  bottom: -3px;
+.pad-set__star {
   display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  background: var(--ok);
-  color: #fff;
+  color: #c9d2d8;
 }
 
-.trail__label {
-  color: var(--ink-3);
-  font-family: var(--font-display);
-  font-size: var(--fs-xs);
-  font-weight: 500;
+.pad-set.is-done .pad-set__star {
+  color: #e0a400;
 }
 
-.trail__step[aria-current="step"] .trail__label {
-  margin-top: 8px;
-  color: var(--primary-text);
-}
-
-/* the way into the word lesson "ครูพาพูด": one wide lemon card, under today's card (phones) or above the games */
-.home-lesson {
+.pad__chest {
   display: flex;
   align-items: center;
-  gap: var(--sp-3);
-  min-height: 84px;
-  padding: 8px 14px 10px 10px;
-  border: 3px solid transparent;
-  border-radius: var(--r-xl);
-  background: var(--candy-lemon);
-  box-shadow: var(--shadow-clay);
-  color: var(--candy-lemon-ink);
-  text-decoration: none;
-  transition:
-    transform var(--dur-2) var(--ease-spring),
-    border-color var(--dur-1);
-}
-
-.home-lesson:hover {
-  border-color: var(--surface);
-  transform: translateY(-2px);
-}
-
-.home-lesson:active {
-  transform: translateY(1px) scale(0.99);
-}
-
-.home-lesson:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-}
-
-.home-lesson__pic {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 62px;
-  height: 62px;
-  border-radius: var(--r-lg);
-  background: var(--candy-lemon-soft);
-  overflow: hidden;
-}
-
-/* the bunny's head and paws, not the whole tall figure: it stays readable at this size */
-.home-lesson__pic img {
-  display: block;
-  width: 56px;
-  height: 62px;
-  object-fit: cover;
-  object-position: 50% 0;
-}
-
-.home-lesson__text {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-}
-
-.home-lesson__text strong {
-  font-family: var(--font-display);
-  font-size: 1.4rem;
-  line-height: 1.3;
-}
-
-.home-lesson__text small {
+  gap: 10px;
+  min-height: 52px;
+  color: var(--ink);
   font-size: 0.95rem;
   line-height: 1.4;
+  text-align: left;
 }
 
-/* a sample word, like the bubble in the lesson itself (wide screens only: phones need the room for the text) */
-.home-lesson__word {
-  display: none;
+.pad__chest small {
+  display: block;
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
 }
 
-.home-lesson__emoji {
-  font-size: 0.9em;
-  line-height: 1;
-}
-
-.home-lesson__go {
-  display: grid;
-  place-items: center;
+.pad__chest-pic {
   flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--surface);
+  width: 54px;
 }
 
-/* game cards (in the sheet on phones, beside the path on wide screens) */
-.home-choose {
-  display: none;
-}
-
-/* wide screens: the step points at the cards beside the path with a short glow */
-.home-choose.is-nudged .plays {
-  border-radius: var(--r-xl);
-  animation: choose-nudge 1.4s ease-out;
-}
-
-@keyframes choose-nudge {
-  0% {
-    box-shadow: 0 0 0 0 rgba(108, 75, 244, 0.55);
-  }
-  30% {
-    box-shadow: 0 0 0 10px rgba(108, 75, 244, 0.35);
-  }
-  100% {
-    box-shadow: 0 0 0 18px rgba(108, 75, 244, 0);
-  }
-}
-
-.home-choose__title {
-  margin: 0;
-  font-size: 1.6rem;
-  line-height: 1.3;
-}
-
-.plays {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: 1fr;
-  gap: 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.plays[data-count="3"] > li:first-child,
-.plays[data-count="5"] > li:first-child,
-.plays[data-count="7"] > li:first-child {
-  grid-column: 1 / -1;
-}
-
-.plays[data-count="3"] > li:first-child .play-card,
-.plays[data-count="5"] > li:first-child .play-card,
-.plays[data-count="7"] > li:first-child .play-card {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: none;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px 10px 10px;
-}
-
-.plays[data-count="3"] > li:first-child .play-card__verb,
-.plays[data-count="5"] > li:first-child .play-card__verb,
-.plays[data-count="7"] > li:first-child .play-card__verb {
-  font-size: clamp(1.3rem, 5.4vw, 1.7rem);
-}
-
-.play-card {
-  --card-bg: var(--surface-muted);
-  --card-ink: var(--ink);
-  position: relative;
-  display: grid;
-  grid-template-rows: auto auto;
-  gap: 8px;
+.pad__chest-pic img {
+  display: block;
   width: 100%;
-  height: 100%;
-  padding: 10px 10px 16px;
-  border: 3px solid transparent;
-  border-radius: var(--r-xl);
-  background: var(--card-bg);
-  box-shadow: var(--shadow-clay);
-  color: var(--card-ink);
-  font: inherit;
-  text-align: center;
+}
+
+button.pad__chest {
+  padding: 4px 14px 4px 8px;
+  border: 0;
+  border-radius: 20px;
+  background: #ffe79a;
+  box-shadow: 0 4px 0 #d9b84c;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 600;
   cursor: pointer;
-  transition:
-    transform var(--dur-2) var(--ease-spring),
-    border-color var(--dur-1);
 }
 
-.play-card:hover {
-  border-color: var(--surface);
-  transform: translateY(-3px) rotate(-0.5deg);
+/* ---------- the island of games ---------- */
+.home-games__title {
+  font-size: 1.5rem;
+  text-align: center;
 }
 
-.play-card:active {
-  transform: translateY(1px) scale(0.98);
-}
-
-.play-card--frog {
-  --card-bg: var(--candy-mint);
-  --card-ink: var(--candy-mint-ink);
-}
-
-.play-card--balloon {
-  --card-bg: var(--candy-pink);
-  --card-ink: var(--candy-pink-ink);
-}
-
-.play-card--runner {
-  --card-bg: var(--candy-lemon);
-  --card-ink: var(--candy-lemon-ink);
-}
-
-.play-card--gate {
-  --card-bg: var(--candy-lilac);
-  --card-ink: var(--candy-lilac-ink);
-}
-
-.play-card--kick {
-  --card-bg: var(--candy-lime);
-  --card-ink: var(--candy-lime-ink);
-}
-
-/* delivery train: warm sand (rails and wooden wagons; no blue or orange — they stay for oral / nasal values) */
-.play-card--train {
-  --card-bg: #f3e3c2;
-  --card-ink: #6b4a1f;
-}
-
-/* cloud tower: a pale cloud-lilac (softer than the door's lilac; no blue — it stays for oral values) */
-.play-card--tower {
-  --card-bg: #e4dcfd;
-  --card-ink: var(--candy-lilac-ink);
-}
-
-/* bubble pilot: a soft mint sky (blue stays for oral values) */
-.play-card--plane {
-  --card-bg: #b6ecd3;
-  --card-ink: #0f5a3c;
-}
-
-/* animal bakery: strawberry cream (no orange — it stays for nasal values) */
-.play-card--bakery {
-  --card-bg: #ffc6c6;
-  --card-ink: #8f2b2b;
-}
-
-/* a new game (until the child has played it once) */
-.play-card__new {
-  position: absolute;
+.home-games__note {
+  position: relative;
   z-index: 1;
-  top: -10px;
-  left: 10px;
-  padding: 2px 12px;
-  border-radius: var(--r-pill);
-  background: var(--candy-lemon);
-  color: var(--candy-lemon-ink);
-  font-family: var(--font-display);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  box-shadow: var(--shadow-1);
+  width: fit-content;
+  margin: 8px auto 0;
+  padding: 10px 18px;
+  border-radius: 18px;
+  background: #fff;
+  text-align: center;
 }
 
-.play-card__again {
-  position: absolute;
-  z-index: 1;
-  top: -10px;
-  right: 10px;
-  padding: 2px 10px;
-  border-radius: var(--r-pill);
-  background: var(--primary);
-  color: var(--primary-ink);
-  font-family: var(--font-display);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  box-shadow: var(--shadow-1);
-}
-
-/* images rendered from the 3D models have transparent skies: a soft window of the card's own colour */
-.play-card__pic {
-  display: block;
-  aspect-ratio: 120 / 92;
-  overflow: hidden;
-  border-radius: calc(var(--r-xl) - 8px);
-  background: radial-gradient(120% 90% at 50% 100%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.35));
-}
-
-.play-card__pic img,
-.play-card__pic svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.play-card__verb {
-  font-family: var(--font-display);
-  font-size: clamp(1.1rem, 4.6vw, 1.4rem);
-  font-weight: 600;
-  line-height: 1.35;
-}
-
-/* the other games: small tiles (the colours come from .play-card--<game>). Picture beside the verb when the tile is
-   wide enough; a tile under 150 px (most computers) puts the picture on top and the name below (decision 19) */
-.plays-all {
-  display: grid;
-  gap: 16px;
-}
-
-.more-games {
-  display: grid;
-  gap: 8px;
-}
-
-.more-games__title {
-  margin: 0;
-  color: var(--ink-2);
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-  font-weight: 600;
-}
-
-.minis {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.minis > li {
+.isle {
+  position: relative;
+  aspect-ratio: 390 / 1210;
+  /* edge to edge on a phone; the sky above the tower is empty, so the title can sit on it */
+  margin: -80px -10px -40px;
   container-type: inline-size;
 }
 
-.mini {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.isle__ground {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  min-height: 68px;
-  padding: 6px 12px 6px 6px;
-  border: 3px solid transparent;
+}
+
+.isle__games {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.isle-game {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  padding: 0;
+  border: 0;
   border-radius: 20px;
-  /* the game's own colour from .play-card--<game> (defined earlier, so no default here to override it) */
-  background: var(--card-bg, var(--surface-muted));
-  box-shadow: var(--shadow-clay);
-  color: var(--card-ink, var(--ink));
-  font: inherit;
-  text-align: left;
+  background: none;
+  color: var(--ink);
   cursor: pointer;
-  transition:
-    transform var(--dur-2) var(--ease-spring),
-    border-color var(--dur-1);
+  --x: var(--tx);
+  --y: var(--ty);
+  --w: var(--tw);
+  --h: var(--th);
+  --lx: var(--tlx);
+  --ly: var(--tly);
 }
 
-.mini:hover {
-  border-color: var(--surface);
-  transform: translateY(-2px);
+.isle-game__pic {
+  position: absolute;
+  left: var(--px);
+  top: var(--py);
+  width: var(--pw);
+  pointer-events: none;
+  transition: transform var(--dur-2) var(--ease-out);
 }
 
-.mini:active {
-  transform: translateY(1px) scale(0.98);
-}
-
-.mini__pic {
-  flex: none;
-  width: 60px;
-  aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: 14px;
-  background: radial-gradient(120% 90% at 50% 100%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.35));
-}
-
-.mini__pic img,
-.mini__pic svg {
+.isle-game__pic img {
   display: block;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 
-.mini__verb {
-  min-width: 0;
+.isle-game:hover .isle-game__pic {
+  transform: translateY(-5px);
+}
+
+.isle-game:active .isle-game__pic {
+  transform: translateY(1px);
+}
+
+.isle-game__name {
+  position: absolute;
+  left: var(--lx);
+  top: var(--ly);
+  z-index: 1;
+  padding: 0 12px;
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 2px 0 rgba(40, 70, 50, 0.22);
   font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.3;
+  font-size: clamp(14px, 4.2cqw, 17px);
+  font-weight: 500;
+  line-height: 2;
+  white-space: nowrap;
+  transform: translateX(-50%);
 }
 
-@container (max-width: 149.98px) {
-  .mini {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 4px;
-    min-height: 0;
-    padding: 4px 4px 8px;
-    text-align: center;
-  }
-  .mini__pic {
-    width: auto;
-    height: var(--mini-pic, 68px);
-    aspect-ratio: auto;
-  }
-  .mini__pic img {
-    object-position: 50% 60%;
-  }
-  .mini__verb {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    font-size: 0.85rem;
-  }
+.isle-game__badge {
+  position: absolute;
+  top: -8px;
+  left: -6px;
+  z-index: 1;
+  padding: 0 9px;
+  border-radius: 12px;
+  background: #0f6b4c;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 24px;
 }
 
-/* the "play on" badge sits a little tighter on a small tile */
-.mini .play-card__again {
-  top: -9px;
-  padding: 1px 8px;
-  font-size: 11px;
+.isle-game__badge.is-again {
+  background: #ffd23f;
+  color: var(--ink);
 }
 
-[data-motion="reduce"] .mini {
-  transition: none;
-}
-
-/* the game sheet (phone / portrait): slides up from the bottom */
-.home-sheet {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
+/* ---------- adult notice ---------- */
+.home-foot {
+  position: relative;
+  z-index: 1;
   display: grid;
-  align-items: end;
-  justify-items: center;
-  background: rgba(34, 31, 59, 0.38);
-  animation: fade-in var(--dur-2) var(--ease-out);
+  gap: 4px;
+  margin: 0 -10px;
+  padding: 14px 20px max(16px, env(safe-area-inset-bottom));
+  background: rgba(255, 255, 255, 0.86);
+  color: var(--ink-2);
+  font-size: var(--fs-xs);
 }
 
-.home-sheet__card {
-  display: grid;
-  gap: var(--sp-4);
-  width: min(100%, 640px);
-  max-height: 92dvh;
-  overflow: auto;
-  padding: 18px 16px max(20px, env(safe-area-inset-bottom));
-  border-radius: var(--r-xl) var(--r-xl) 0 0;
-  background: var(--paper);
-  box-shadow: var(--shadow-3);
-  animation: sheet-up var(--dur-3) var(--ease-out);
+.home-foot__notice a {
+  white-space: nowrap;
 }
 
-.home-sheet__head {
+/* ---------- ของสะสม ---------- */
+.home-collect__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--sp-3);
 }
 
-.home-sheet__head h2 {
+.home-collect__items {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
   margin: 0;
-  font-size: 1.6rem;
+  padding: 0;
+  list-style: none;
 }
 
-@keyframes sheet-up {
-  from {
-    transform: translateY(40px);
-    opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
+.home-collect__items li {
+  display: grid;
+  justify-items: center;
+  padding: 12px 8px;
+  border-radius: 20px;
+  background: #fff6d2;
+}
+
+.home-collect__items li.is-locked {
+  background: #eef4f7;
+}
+
+.home-collect__items .is-locked .home-collect__pic {
+  opacity: 0.45;
+}
+
+.home-collect__pic {
+  width: 72px;
+  height: 72px;
+}
+
+.home-collect__pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.home-collect__items small {
+  color: var(--ink-2);
 }
 
 /* chest: the day's celebration */
@@ -1171,577 +648,173 @@ button.trail__node:focus-visible {
   color: #d99500;
 }
 
-/* collectibles */
-.collect-strip {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 6px 12px;
-  padding: 12px 14px 12px 18px;
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-clay);
-}
-
-.collect-strip__title {
-  display: grid;
-  margin: 0;
-  font-size: 1.1rem;
-  line-height: 1.4;
-}
-
-.home-lesson__text .nowrap,
-.collect-strip__title .nowrap {
-  white-space: nowrap;
-}
-
-.collect-strip__title small {
-  color: var(--ink-3);
-  font-family: var(--font-sans);
-  font-size: var(--fs-small);
-  font-weight: 400;
-}
-
-.collect-strip__items {
-  display: flex;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.collect-strip__item {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  background: var(--candy-lemon-soft);
-  color: var(--ink-3);
-}
-
-.collect-strip__item.is-locked {
-  background: var(--surface-muted);
-}
-
-.collect-strip__item img {
-  width: 40px;
-  height: 40px;
-  object-fit: contain;
-}
-
-/* adult footer */
-.home-foot__notice a {
-  white-space: nowrap;
-}
-
-.home-foot {
-  display: grid;
-  gap: 6px;
-  margin-top: var(--sp-4);
-  padding-top: var(--sp-4);
-  border-top: 1px dashed var(--line-strong);
-  color: var(--ink-3);
-  font-size: var(--fs-xs);
-}
-
-@media (min-width: 700px) and (orientation: portrait) {
+/* ---------- from 600px: the wide island; the notepad opens into two columns ---------- */
+@media (min-width: 600px) {
   .kid-frame.home {
-    max-width: 760px;
+    padding: 18px 24px 0;
   }
-  .home-today {
-    --dot: 32px;
-    --no: 32px;
-    grid-template-columns: minmax(0, 1fr) 104px;
-    padding-inline: 24px;
-  }
-  .home-sets {
-    max-width: none;
-  }
-  .home-set {
-    column-gap: 16px;
-  }
-  .home-today__chest {
-    width: 104px;
-    height: 104px;
-  }
-  .trail__step {
-    --step: 64px;
-  }
-  .trail__node {
-    width: 76px;
-    height: 76px;
-  }
-  .trail__node.is-current {
-    width: 100px;
-    height: 100px;
-  }
-  .trail__node--mic {
-    width: 64px;
-    height: 64px;
-  }
-  .trail__node--chest {
-    width: 88px;
-    height: 88px;
-  }
-  .trail__buddy {
-    width: 140px;
-  }
-  .play-card__verb {
-    font-size: 1.6rem;
-  }
-}
-
-/* wide landscape (computer, iPad sideways): the home fills the whole screen, with no frame around it.
-   Left: greeting, today's card and the path down the full height. Right: the teacher bar, the game cards in at
-   most two rows (an odd count makes the newest game a wide card), collectibles beside "my island". The adult footer
-   runs along the bottom. The card pictures take the height that is left, so common desktop screens need no scroll;
-   a long path (5–6 rounds) on a short screen lets the page grow instead of squeezing the steps. */
-@media (min-width: 900px) and (orientation: landscape) {
-  .kid-screen:has(> .home) {
-    padding: 0;
-  }
-  .kid-frame.home {
-    /* vertical room the screen gives to everything except the card pictures (calibrated in the browser) */
-    /* vertical room for everything except the big card pictures, the "other games" tiles included */
-    --home-chrome: 610px;
-    display: grid;
-    grid-template-columns: clamp(320px, 28vw, 520px) clamp(0px, 1.4vw, 32px) minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas:
-      "head  . top     top"
-      "today . lesson  lesson"
-      "today . choose  choose"
-      "path  . choose  choose"
-      "path  . collect island"
-      "foot  foot foot foot";
-    /* 1fr (not minmax(0, 1fr)): content that needs more room grows the page instead of overlapping.
-       The lesson row is fixed, so the taller "today" card beside it does not stretch the card. */
-    --lesson-row: 88px;
-    grid-template-rows: auto var(--lesson-row) auto 1fr auto auto;
-    column-gap: var(--sp-4);
-    row-gap: clamp(10px, 1.6vh, var(--sp-5));
-    width: 100%;
-    max-width: none;
-    min-height: 100dvh;
-    padding: clamp(14px, 2.4vh, var(--sp-8)) clamp(var(--sp-5), 2.6vw, 48px);
-    /* no frame: the page itself is the sheet */
-    border: none;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-  }
-  .home > .home-top {
-    grid-area: top;
-    align-self: center;
-    margin-bottom: 0;
+  .home-head {
+    grid-template: "who nav adult" auto / 1fr auto 1fr;
   }
   .home-head__who {
-    padding-right: 0;
+    padding-left: 0;
   }
-  .home > .home-head {
-    grid-area: head;
+  .home-adult {
+    justify-self: end;
   }
-  .home > .home-today {
-    --no: 22px;
-    grid-area: today;
-    gap: 6px 12px;
-    padding-block: 12px 16px;
-  }
-  .home > .home-lesson {
-    grid-area: lesson;
-    gap: var(--sp-5);
-    min-height: 0;
-    padding: 4px var(--sp-4) 8px;
-  }
-  .home-lesson__text strong {
-    font-size: clamp(1.4rem, 1.1rem + 0.7vw, 1.9rem);
-  }
-  .home-lesson__text small {
-    font-size: clamp(0.95rem, 0.8rem + 0.3vw, 1.15rem);
-  }
-  .home-lesson__word {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 2px 18px 2px 12px;
-    border-radius: var(--r-lg);
-    background: var(--surface);
-    color: var(--ink);
-    font-family: var(--font-display);
-    font-size: 1.7rem;
-    font-weight: 700;
-    line-height: 1.5;
-  }
-  .home-lesson__word img {
-    display: block;
-    width: 44px;
-    height: 44px;
-    object-fit: contain;
-  }
-  .home > .home-path {
-    grid-area: path;
-    align-self: stretch;
-    align-content: center;
-    padding: var(--sp-2) var(--sp-3);
-    border-radius: var(--r-xl);
-    background: rgba(255, 255, 255, 0.55);
-  }
-  .home > .home-choose {
-    grid-area: choose;
-    display: grid;
-    grid-template-rows: auto 1fr;
-    gap: var(--sp-3);
-  }
-  .home > .collect-strip {
-    grid-area: collect;
-  }
-  .home > .home-island {
-    grid-area: island;
-  }
-  .home > .home-foot {
-    grid-area: foot;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
-    column-gap: var(--sp-8);
-    margin-top: 0;
-    padding-top: var(--sp-3);
-  }
-  .home-foot > .home-foot__notice {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    text-align: end;
-  }
-
-  .home-head__name {
-    font-size: clamp(1.6rem, 1.1rem + 1vw, 2.2rem);
-  }
-  .home-choose__title {
-    font-size: clamp(1.5rem, 1.1rem + 0.9vw, 2.1rem);
-  }
-
-  /* the path spreads down the left side; the steps grow with the screen height */
-  .home-path .trail {
-    gap: clamp(4px, 1vh, 16px);
-  }
-  .trail__step {
-    --step: clamp(40px, 3.2vw, 64px);
-  }
-  .trail__node {
-    width: clamp(52px, 6.6vh, 80px);
-    height: clamp(52px, 6.6vh, 80px);
-  }
-  .trail__node--mic {
-    width: clamp(46px, 5.6vh, 68px);
-    height: clamp(46px, 5.6vh, 68px);
-  }
-  .trail__node--chest {
-    width: clamp(58px, 7.4vh, 92px);
-    height: clamp(58px, 7.4vh, 92px);
-  }
-  .trail__node.is-current {
-    width: clamp(70px, 9vh, 108px);
-    height: clamp(70px, 9vh, 108px);
-  }
-  .trail__buddy {
-    width: clamp(96px, 14vh, 160px);
-  }
-
-  /* the game choice: up to three featured cards in one row, the other games as one row of small tiles under them.
-     Each big picture takes the height left on the screen, but never gets taller than its card's width allows (renders
-     are landscape), so wide screens keep whole scenes. */
-  .home-choose .plays-all {
-    display: grid;
-    grid-template-rows: 1fr auto;
-    gap: clamp(12px, 1.8vh, 22px);
-  }
-  .home-choose .plays {
-    grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
-    grid-auto-rows: auto;
-    align-content: center;
-    gap: clamp(12px, 1.2vw, 20px);
-  }
-  .home-choose .plays[data-count="1"] {
-    --cols: 1;
-    grid-template-columns: minmax(0, 420px);
-    justify-content: center;
-  }
-  .home-choose .plays[data-count="2"] {
-    --cols: 2;
-  }
-  .home-choose .plays > li,
-  .home-choose .plays[data-count] > li:first-child {
-    grid-column: auto;
-    container-type: inline-size;
-  }
-  /* three games sit in one row of equal cards (the phone's wide first card is not needed here) */
-  .home-choose .plays[data-count="3"] > li:first-child .play-card {
-    grid-template-columns: none;
-    grid-template-rows: auto auto;
-    align-items: stretch;
-    gap: 8px;
-    padding: 10px 10px 16px;
-  }
-  .home-choose .play-card__pic {
-    aspect-ratio: auto;
-    height: max(76px, calc(100dvh - var(--home-chrome) - 72px));
-    /* 26px = the card's side padding and border; 1.3 = a little squarer than the renders' 360 × 252 */
-    max-height: calc((100cqi - 26px) / 1.3);
-  }
-  .home-sets {
-    gap: 5px;
-  }
-  .home-choose .minis {
-    --mini-pic: clamp(50px, 7.2vh, 72px);
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-  }
-  .home-choose .play-card__pic img {
-    object-position: 50% 65%;
-  }
-  .home-choose .play-card__verb {
-    font-size: clamp(1.1rem, 0.75rem + 0.6vw, 1.5rem);
-  }
-}
-
-/* big desktop screens: the card is wide, so the dots and the chest grow with it */
-@media (min-width: 1700px) and (orientation: landscape) and (min-height: 1000px) {
-  .home > .home-today {
-    --dot: 26px;
-    --no: 26px;
-    grid-template-columns: minmax(0, 1fr) 84px;
-  }
-  .home-sets {
-    max-width: none;
-  }
-  .home-today__chest {
-    width: 84px;
-    height: 84px;
-  }
-}
-
-/* short wide screens (laptops, laptops at 125% zoom, iPad sideways): everything tightens so the path, today's card
-   and two rows of cards still fit one screen */
-@media (min-width: 900px) and (orientation: landscape) and (max-height: 830px) {
-  .kid-frame.home {
-    --home-chrome: 538px;
-    --lesson-row: 72px;
-    row-gap: 6px;
-    padding-block: var(--sp-3);
-  }
-  .avatar {
-    width: 56px;
-    height: 56px;
-  }
-  /* greeting and counters on one line */
-  .home-head {
-    grid-template-columns: auto auto minmax(0, 1fr);
-    grid-template-areas: "avatar who stats";
-    column-gap: var(--sp-3);
-  }
-  .home-head__name {
-    font-size: 1.45rem;
-  }
-  .home > .home-today {
-    --dot: 18px;
-    gap: 3px 12px;
-    padding-block: 7px 11px;
-  }
-  .home-today__title {
-    font-size: 1.15rem;
-  }
-  .home-sets {
+  .home-nav {
     gap: 4px;
   }
-  .home-today__chest {
-    width: 56px;
-    height: 56px;
+  .home-foot {
+    margin-inline: -24px;
+    padding-inline: 28px;
   }
-  .home > .home-lesson {
-    padding-block: 0 4px;
+  .pad {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 32px;
+    padding: 36px 32px 24px;
   }
-  .home-lesson__pic,
-  .home-lesson__pic img {
-    height: 54px;
+  .isle {
+    width: min(100%, 920px);
+    aspect-ratio: 920 / 740;
+    margin: -20px auto 0;
   }
-  .home-lesson__go {
-    width: 40px;
-    height: 40px;
+  .isle-game {
+    --x: var(--wx);
+    --y: var(--wy);
+    --w: var(--ww);
+    --h: var(--wh);
+    --lx: var(--wlx);
+    --ly: var(--wly);
   }
-  .home-lesson__word {
-    font-size: 1.45rem;
-  }
-  .home-lesson__word img {
-    width: 38px;
-    height: 38px;
-  }
-  .home > .home-path {
-    padding-block: 4px;
-  }
-  .home-path .trail {
-    gap: 2px;
-  }
-  .trail__step {
-    gap: 2px;
-  }
-  .trail__label {
-    font-size: var(--fs-xs);
-  }
-  .trail__bubble {
-    padding: 2px 10px;
-    font-size: 0.9rem;
-  }
-  .trail__node {
-    width: 46px;
-    height: 46px;
-  }
-  .trail__node--mic {
-    width: 40px;
-    height: 40px;
-  }
-  .trail__node--chest {
-    width: 52px;
-    height: 52px;
-  }
-  .trail__node.is-current {
-    width: 62px;
-    height: 62px;
-  }
-  .trail__buddy {
-    width: 84px;
-  }
-  .home > .collect-strip,
-  .home > .home-island {
-    min-height: 0;
-    padding-block: 8px;
-  }
-  .collect-strip__item {
-    width: 40px;
-    height: 40px;
-  }
-  .home-island__pic {
-    width: 46px;
-    height: 46px;
-  }
-  .home > .home-foot {
-    padding-top: var(--sp-2);
+  .isle-game__name {
+    padding: 0 1.3cqw;
+    font-size: clamp(13px, 1.85cqw, 20px);
   }
 }
 
-/* very short (1366 × 768 laptops): the path steps shrink once more */
-@media (min-width: 900px) and (orientation: landscape) and (max-height: 690px) {
+@media (min-width: 600px) and (max-width: 899.98px) {
+  .home-head {
+    grid-template: "who adult" auto "nav nav" auto / minmax(0, 1fr) auto;
+  }
+  .home-nav {
+    justify-self: center;
+  }
+  .home-nav__item {
+    padding-inline: 20px;
+  }
+  .isle {
+    width: calc(100% + 48px);
+    margin-inline: -24px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .home-nav__item {
+    padding-inline: 20px;
+    font-size: 1.0625rem;
+  }
+}
+
+/* ---------- landscape from 900px: notepad beside the island, one screen ---------- */
+@media (min-width: 900px) and (orientation: landscape) {
   .kid-frame.home {
-    --home-chrome: 512px;
-    --lesson-row: 62px;
+    padding-inline: clamp(20px, 3vw, 44px);
   }
-  .trail__node {
-    width: 40px;
-    height: 40px;
+  .home-foot {
+    margin-inline: calc(-1 * clamp(20px, 3vw, 44px));
+    padding-inline: clamp(20px, 3vw, 44px);
   }
-  .trail__node--mic {
-    width: 36px;
-    height: 36px;
+  .home-main {
+    flex: 1;
+    grid-template-columns: clamp(320px, 27vw, 400px) minmax(0, 1fr);
+    align-items: center;
+    gap: 0;
   }
-  .trail__node--chest {
-    width: 46px;
-    height: 46px;
+  .pad {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 32px 24px 16px;
   }
-  .trail__node.is-current {
-    width: 54px;
-    height: 54px;
+  .home-games__title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
-  .trail__buddy {
-    width: 70px;
+  .home-games__note {
+    position: absolute;
+    right: 20%;
   }
-  .trail__label {
-    font-size: 0.7rem;
-    line-height: 1.2;
+  .home-games {
+    position: relative;
+  }
+  /* as big as the space beside the notepad allows; its empty sky goes behind the notepad and the header */
+  .isle {
+    width: min(100% + 40px, (100dvh - 40px) * 1.243, 1240px);
+    margin: -46px auto -10px;
+    left: -8px;
   }
 }
 
-[data-motion="reduce"] .home-dot.is-next::after,
-[data-motion="reduce"] .trail__node.is-current::after,
-[data-motion="reduce"] .trail__bubble,
-[data-motion="reduce"] .home-sheet,
-[data-motion="reduce"] .home-sheet__card {
-  animation: none;
+/* laptops: the start button and the rows stay on the first screen */
+@media (min-width: 900px) and (orientation: landscape) and (max-height: 860px) {
+  .pad {
+    --word: 112px;
+    --sticker: 88px;
+    gap: 6px;
+    padding-top: 26px;
+  }
+  .pad__stickers {
+    margin-bottom: 10px;
+  }
+  .pad__go {
+    min-height: 58px;
+  }
+  .pad-sets {
+    gap: 6px;
+  }
 }
 
-[data-motion="reduce"] .play-card,
-[data-motion="reduce"] .home-lesson,
-[data-motion="reduce"] button.trail__node {
+[data-motion="reduce"] .isle-game__pic {
   transition: none;
 }
 
-/* reduced motion: the nudge is a steady outline instead of a growing glow */
-[data-motion="reduce"] .home-choose.is-nudged .plays {
-  animation: none;
-  outline: 4px solid var(--primary-soft);
-  outline-offset: 8px;
+[data-motion="reduce"] .isle-game:hover .isle-game__pic {
+  transform: none;
 }
 
-/* ทางรองไปเกาะของฉัน: ไม่แย่งปุ่มเริ่มเล่น */
-.home-island {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 64px;
-  padding: 10px 14px;
-  border-radius: var(--r-md, 18px);
-  border: 2px solid var(--line);
-  background: linear-gradient(90deg, #eef9e6, #fff);
+/* the smallest phones: the three buttons still fit on one line */
+@media (max-width: 429.98px) {
+  .home-nav {
+    padding: 5px;
+  }
+  .home-nav__item {
+    gap: 4px;
+    padding: 0 7px;
+    font-size: 0.92rem;
+  }
+  .home-nav__pic {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+@media (max-width: 349.98px) {
+  .home-nav__item.is-here svg {
+    display: none;
+  }
+}
+
+/* the chest's button in the page's own yellow, like the start button */
+.home-chest .btn--primary {
+  border-color: transparent;
+  background: #ffd23f;
+  box-shadow: 0 5px 0 #d9a400;
   color: var(--ink);
-  text-decoration: none;
 }
 
-.home-island:hover {
-  border-color: var(--pad);
-}
-
-.home-island:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-}
-
-.home-island__pic {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 60px;
-  height: 60px;
-}
-
-.home-island__pic img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.home-island__text {
-  display: grid;
-  flex: 1;
-  gap: 2px;
-}
-
-.home-island__text small {
-  color: var(--ink-2);
-}
-
-/* a fourth set (the clinician's choice) on a wide screen: tighter rows, so Home still fits one screen */
-@media (min-width: 900px) and (orientation: landscape) {
-  .home > .home-today:has(.home-sets[data-rows="4"]) {
-    --dot: 16px;
-    --no: 17px;
-  }
-  .home-sets[data-rows="4"] {
-    gap: 3px;
-  }
-  .home-sets[data-rows="4"] .home-set__no {
-    font-size: 0.7rem;
-  }
-  .home-sets[data-rows="4"] .home-set__star svg {
-    width: 16px;
-    height: 16px;
-  }
+.home-chest .btn--primary:hover {
+  background: #ffda5e;
 }
