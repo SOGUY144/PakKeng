@@ -49,7 +49,7 @@ export function CheckSteps({ marks }: { marks: CheckScene["steps"] }) {
 }
 
 /** A sheet for the adult. Focus moves into it when it opens. */
-function Sheet({ title, modal, children, onClose }: { title: string; modal?: boolean; children: ReactNode; onClose?: () => void }) {
+export function Sheet({ title, modal, children, onClose }: { title: string; modal?: boolean; children: ReactNode; onClose?: () => void }) {
   const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     ref.current?.focus({ preventScroll: true });
@@ -76,12 +76,30 @@ function Sheet({ title, modal, children, onClose }: { title: string; modal?: boo
   );
 }
 
-function CompareRow({ word, nasal, goal, note }: { word: string; nasal: number; goal: number; note: string }) {
+export function CompareRow({ word, nasal, goal, note }: { word: string; nasal: number; goal: number | null; note: string }) {
   return (
     <div className="check-compare__row">
       <b lang="th">{word}</b>
-      <span className="check-compare__bar" style={{ ["--oral" as string]: `${100 - nasal}%`, ["--goal" as string]: `${100 - goal}%` }} />
+      <span className={`check-compare__bar${goal === null ? " check-compare__bar--free" : ""}`} style={{ ["--oral" as string]: `${100 - nasal}%`, ["--goal" as string]: `${100 - (goal ?? 0)}%` }} />
       <small>{note}</small>
+    </div>
+  );
+}
+
+export function CompareLegend({ goal }: { goal: string | null }) {
+  return (
+    <div className="check-compare__legend">
+      <span>
+        <i className="is-oral" /> ออกปาก
+      </span>
+      <span>
+        <i className="is-nasal" /> ออกจมูก
+      </span>
+      {goal ? (
+        <span>
+          <i className="is-goal" /> {goal}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -110,17 +128,7 @@ export function AdviceSheet({ advice, onRetry, onListen }: { advice: CheckAdvice
         <div className="check-compare" role="img" aria-label={`มมม ควรออกจมูกมาก ได้ออกจมูก ${c.hum}% · ปาปา ควรออกปากมาก ได้ออกจมูก ${c.papa}%`}>
           <CompareRow word="มมม" nasal={c.hum} goal={c.humGoal} note={`ควรออกจมูกมาก · ได้ออกจมูก ${c.hum}%`} />
           <CompareRow word="ปาปา" nasal={c.papa} goal={c.papaGoal} note={`ควรออกปากมาก · ได้ออกจมูก ${c.papa}%`} />
-          <div className="check-compare__legend">
-            <span>
-              <i className="is-oral" /> ออกปาก
-            </span>
-            <span>
-              <i className="is-nasal" /> ออกจมูก
-            </span>
-            <span>
-              <i className="is-goal" /> ค่าที่ควรได้ประมาณนี้
-            </span>
-          </div>
+          <CompareLegend goal="ค่าที่ควรได้ประมาณนี้" />
         </div>
       ) : null}
       <button type="button" className="check-option check-option--main" onClick={onRetry}>

@@ -14,7 +14,7 @@ import { Icon } from "./Icon";
 const PICTURES = { quiet, hum, papa, smile };
 
 /** The big round picture beside the bunny. The ring around it is the time left (share 1 → 0; null = no ring). */
-export function AirCircle({ picture, share = null, tone = "calm", count = null, hint = null, label, children }: { picture: keyof typeof PICTURES | null; share?: number | null; tone?: "calm" | "listen"; count?: number | null; hint?: string | null; label: string; children?: ReactNode }) {
+export function AirCircle({ picture, share = null, tone = "calm", count = null, badge = null, hint = null, label, children }: { picture: keyof typeof PICTURES | null; share?: number | null; tone?: "calm" | "listen"; count?: number | null; badge?: "speaker" | "mic" | null; hint?: string | null; label: string; children?: ReactNode }) {
   return (
     <div className={`air-circle air-circle--${tone}`} role="img" aria-label={label}>
       <span className="air-circle__tail" />
@@ -26,6 +26,11 @@ export function AirCircle({ picture, share = null, tone = "calm", count = null, 
         </svg>
       ) : null}
       {count !== null ? <span className="air-circle__count">{count}</span> : null}
+      {badge ? (
+        <span className={`air-circle__count air-circle__badge air-circle__badge--${badge}`}>
+          <Icon name={badge} size={48} />
+        </span>
+      ) : null}
       {hint ? <span className="air-circle__hint">{hint}</span> : null}
     </div>
   );

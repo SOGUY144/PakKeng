@@ -98,16 +98,9 @@ export function DemoPanel(props: DemoPanelProps) {
   return <MockControls {...props} />;
 }
 
-function MockControls({ target, hint, children }: DemoPanelProps) {
-  const params = useMockParams();
-  const conn = useConnection();
-  const gfx = useGfx();
-  const motion = useMotionPref();
-  const [mini, setMini] = useState(folded);
-  const foldBtn = useRef<HTMLButtonElement>(null);
-  const moved = useRef(false);
+/** The simulated device keeps following the screen, and Space keeps "speaking", whether or not the panel is on screen. */
+function useDemoSignals(target: DemoPanelProps["target"]) {
   const oscCenter = target.kind === "oral" ? target.threshold : 100 - target.threshold;
-
   useEffect(() => {
     mockSource.setParams({ oscillateCenter: oscCenter });
   }, [oscCenter]);
@@ -143,6 +136,70 @@ function MockControls({ target, hint, children }: DemoPanelProps) {
       if (mockSource.getParams().holding) mockSource.setParams({ holding: false });
     };
   }, []);
+}
+
+/** For a screen that keeps the panel behind the adult's button: "กดค้าง" stands in for the child's voice (Space works too). */
+export function DemoVoice({ target, hidden }: { target: DemoPanelProps["target"]; hidden: boolean }) {
+  useDemoSignals(target);
+  const params = useMockParams();
+  // the button goes away under a finger that still holds it: nobody would let go
+  useEffect(() => {
+    if (hidden) mockSource.setParams({ holding: false });
+  }, [hidden]);
+  if (hidden) return null;
+  return (
+    <div className="demo-voice">
+      <small>
+        <Icon name="user" size={16} /> ผู้ใหญ่ · โหมดสาธิต
+      </small>
+      <HoldButton holding={params.holding} className="demo-voice__hold">
+        {params.holding ? "กำลังพูด…" : "กดค้างแทนเสียงน้อง"}
+      </HoldButton>
+    </div>
+  );
+}
+
+function HoldButton({ holding, className, children }: { holding: boolean; className: string; children: ReactNode }) {
+  const hold = (on: boolean) => mockSource.setParams({ holding: on });
+  return (
+    <button
+      type="button"
+      className={`${className}${holding ? " is-active" : ""}`}
+      aria-pressed={holding}
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        hold(true);
+      }}
+      onPointerUp={() => hold(false)}
+      onPointerCancel={() => hold(false)}
+      onLostPointerCapture={() => hold(false)}
+      onKeyDown={(e) => {
+        if ((e.key === " " || e.key === "Enter") && !e.repeat) {
+          e.preventDefault();
+          hold(true);
+        }
+      }}
+      onKeyUp={(e) => {
+        if (e.key === " " || e.key === "Enter") hold(false);
+      }}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <Icon name="hand" size={20} />
+      {children}
+    </button>
+  );
+}
+
+function MockControls({ target, hint, children }: DemoPanelProps) {
+  const params = useMockParams();
+  const conn = useConnection();
+  const gfx = useGfx();
+  const motion = useMotionPref();
+  const [mini, setMini] = useState(folded);
+  const foldBtn = useRef<HTMLButtonElement>(null);
+  const moved = useRef(false);
+
+  useDemoSignals(target);
 
   // the button that folds the panel goes away with it: focus moves on to its counterpart
   useEffect(() => {
@@ -161,7 +218,6 @@ function MockControls({ target, hint, children }: DemoPanelProps) {
   const faults = demoFaults(params);
   const airOff = params.airflowPattern === "still" || params.airflowSensor !== "on";
   const stats = renderDelayStats();
-  const hold = (on: boolean) => mockSource.setParams({ holding: on });
 
   if (mini) {
     return (
@@ -317,31 +373,9 @@ function MockControls({ target, hint, children }: DemoPanelProps) {
           ))}
         </div>
       </div>
-      <button
-        type="button"
-        className={`btn btn--block demo__hold${params.holding ? " is-active" : ""}`}
-        aria-pressed={params.holding}
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
-          hold(true);
-        }}
-        onPointerUp={() => hold(false)}
-        onPointerCancel={() => hold(false)}
-        onLostPointerCapture={() => hold(false)}
-        onKeyDown={(e) => {
-          if ((e.key === " " || e.key === "Enter") && !e.repeat) {
-            e.preventDefault();
-            hold(true);
-          }
-        }}
-        onKeyUp={(e) => {
-          if (e.key === " " || e.key === "Enter") hold(false);
-        }}
-        onContextMenu={(e) => e.preventDefault()}
-      >
-        <Icon name="hand" size={20} />
+      <HoldButton holding={params.holding} className="btn btn--block demo__hold">
         {params.holding ? "กำลังพูด…" : "กดค้างเพื่อพูด"}
-      </button>
+      </HoldButton>
 
       <details className="demo__more">
         <summary>ตัวเลือกทดสอบเพิ่ม</summary>

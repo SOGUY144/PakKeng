@@ -6,6 +6,7 @@ import { Icon } from "./Icon";
 // the buddy's own sizes (canvas, 2D picture) live with the buddy prototype, as for the lesson
 import "../screens/BuddyLabScreen.css";
 import "../styles/kidhead.css";
+import "../styles/lesson.css";
 import "../styles/check.css";
 
 /** The one friend of the lesson, the check and the listening game. */
@@ -30,6 +31,8 @@ export function BuddyScene(p: {
   say: string | null;
   /** The child's notepad. */
   pad: ReactNode;
+  /** A small card for the adult over the island or the foot of the notepad; the child can go on without it. */
+  slip?: ReactNode;
   /** The adult's sheet: takes the notepad's place until it is answered. */
   sheet?: ReactNode;
   /** The header cannot be reached either (pause, the adult's own sheet). */
@@ -68,6 +71,7 @@ export function BuddyScene(p: {
             {p.pad}
           </section>
         )}
+        {adult ? null : p.slip}
       </div>
       {p.children}
     </main>

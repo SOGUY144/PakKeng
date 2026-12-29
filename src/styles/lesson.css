@@ -1,129 +1,267 @@
-/* #/lesson — screen A “ครูพาพูด”. Built on the buddy prototype's classes (BuddyLabScreen.css); only what differs
-   lives here. The child's side has no small text to read; everything for the adult sits on --adult-zone. */
+/* #/lesson — “ครูพาพูด”. The page itself (sky, notepad, island, round picture, adult's sheet) is check.css; this file holds
+   only what the lesson adds. */
 
-.lesson__pause {
-  margin-left: auto;
-}
-
-/* decision 4: one dot per try the child dares in this set (retries fill a dot too) */
+/* decision 4: one dot per try the child dares in this set (retries fill a dot too); colours in check.css */
 .lesson-dots {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
-  padding: 2px 0;
 }
 
 .lesson-dot {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  border: 2px solid var(--line-strong);
-  background: var(--surface);
+  background: #fff;
 }
 
-.lesson-dot.is-on {
-  border-color: var(--primary);
-  background: var(--primary);
+.lesson-pad__word {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 114px;
 }
 
-.lesson-dot.is-next {
-  border-color: var(--primary);
-  animation: lesson-next 1.4s ease-in-out infinite;
+.word-image {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 92px;
+  height: 92px;
 }
 
-@keyframes lesson-next {
-  50% {
-    box-shadow: 0 0 0 6px var(--candy-lilac-soft);
-  }
+.word-image > * {
+  width: 100%;
+  height: 100%;
 }
 
-.lesson.is-reduced .lesson-dot.is-next {
-  animation: none;
-  border-width: 4px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lesson-dot.is-next {
-    animation: none;
-    border-width: 4px;
-  }
-}
-
-.lesson-emoji {
-  font-size: 44px;
+.word-image__emoji {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  font-size: 64px;
   line-height: 1;
 }
 
-/* the mic is a status light, not a button: the mic opens by itself (decision 6) */
-.lesson-mic {
+.scene-b .scene-pad__word--long {
+  min-width: 0;
+  font-size: 38px;
+  line-height: 1.4;
+  text-wrap: balance;
+  white-space: normal;
+}
+
+.lesson-pad__row {
+  display: flex;
+  gap: 10px;
+}
+
+.lesson-pad__row > button,
+.lesson-slip__row > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 6px 12px;
+  border: 2px solid #cfe3ea;
+  border-radius: 20px;
+  background: #eaf7fb;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lesson-pad__row > button {
+  flex: 1 1 0;
+}
+
+.lesson-pad__row > button:first-child {
+  flex-grow: 1.7;
+}
+
+.lesson-pad__row > button:hover:not(:disabled),
+.lesson-slip__row > button:hover {
+  background: #d8eff7;
+}
+
+.lesson-pad__row > button:disabled {
+  background: #f4f6f7;
+  color: #6b7280;
   cursor: default;
 }
 
-.lesson .buddy-round:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-/* ---------- the adult's column ---------- */
-.lesson-adult {
-  background: var(--adult-zone);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.lesson-adult__source {
-  align-self: flex-start;
-  margin: 0;
-  padding: 3px 10px;
-  border-radius: var(--r-pill);
-  background: var(--candy-lilac-soft);
-  color: var(--candy-lilac-ink);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-}
-
-.lesson-adult__warn {
-  color: var(--warn-text);
-}
-
-.lesson-rate {
+/* ---------- the adult's optional question: over the foot of the notepad on a phone, over the island's edge on a computer ---------- */
+.lesson-slip {
+  z-index: 4;
+  grid-area: 2 / 1;
+  align-self: end;
   display: grid;
   gap: 8px;
+  margin: 0 16px 18px;
+  padding: 10px 20px 8px;
+  border-radius: 0 0 26px 26px;
+  background: #fffefb;
 }
 
-.lesson-rate__row {
+.lesson-slip__who {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.95rem;
 }
 
-.lesson-rate__skip {
-  justify-self: start;
+.lesson-slip h2 {
+  font-size: 1.15rem;
+  line-height: 1.4;
+}
+
+.lesson-slip__row {
+  display: flex;
+  gap: 10px;
+}
+
+/* both answers look the same: neither is the one to press */
+.lesson-slip__row > button {
+  flex: 1 1 0;
+  border-color: #8fc4d6;
+  font-size: 1.05rem;
+}
+
+.lesson-slip__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ink-2);
+  font-size: 0.9rem;
+}
+
+.lesson-slip__foot > button {
   min-height: 44px;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--ink-2);
+  color: var(--ink);
   font: inherit;
-  font-size: var(--fs-small);
+  font-weight: 600;
   text-decoration: underline;
   cursor: pointer;
 }
 
-.lesson-rate__skip:disabled {
-  color: var(--ink-3);
-  text-decoration: none;
-  cursor: default;
+.lesson-slip__note {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.9rem;
 }
 
+/* demo only: stands in for the child's voice */
+.demo-voice {
+  z-index: 3;
+  grid-area: 1 / 1;
+  place-self: end;
+  display: grid;
+  gap: 4px;
+  margin: 0 16px 22px;
+  padding: 8px 10px 10px;
+  border-radius: 20px;
+  background: rgba(255, 254, 251, 0.94);
+  box-shadow: 0 3px 0 rgba(60, 70, 90, 0.14);
+}
+
+.demo-voice small {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--ink-2);
+  font-size: 0.8rem;
+}
+
+.demo-voice__hold {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 4px 14px;
+  border: 2px solid #8fc4d6;
+  border-radius: 14px;
+  background: #eaf7fb;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  touch-action: none;
+  user-select: none;
+  cursor: pointer;
+}
+
+.demo-voice__hold.is-active {
+  border-color: #d9a400;
+  background: #ffd23f;
+}
+
+/* ---------- the adult's sheet ---------- */
 .lesson-facts {
-  grid-template-columns: minmax(0, 1fr);
+  display: grid;
+  margin: 0;
 }
 
-.lesson-facts div {
-  align-items: baseline;
+.lesson-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 8px 0;
+  border-bottom: 1.5px solid #e3eaed;
+}
+
+.lesson-facts dt {
+  flex: none;
+  color: var(--ink-2);
+}
+
+.lesson-facts dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  text-wrap: pretty;
+}
+
+.lesson-legend {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lesson-legend li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* the simulator inside the sheet follows this page's colours */
+.check-sheet .demo {
+  --primary: #b07a00;
+  --primary-soft: #ffe79a;
+  --primary-text: var(--ink);
+  --surface-muted: #eef6f9;
+  margin-top: 10px;
+}
+
+.check-sheet .demo .badge--demo {
+  border-color: #8fc4d6;
+  background: #fff;
+  color: var(--ink-2);
 }
 
 .lesson-alerts {
@@ -206,4 +344,129 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
+}
+
+/* on a phone or an upright tablet the adult's question covers the foot of the notepad: the dots stay above it */
+@media not all and (min-width: 900px) and (orientation: landscape) {
+  .lesson-pad__word ~ .lesson-dots {
+    order: 1;
+  }
+  .lesson-pad__word ~ .scene-pad__say {
+    order: 2;
+  }
+  .lesson-pad__word ~ .lesson-pad__row {
+    order: 3;
+  }
+  .lesson-pad__word ~ .scene-pad__note {
+    order: 4;
+  }
+}
+
+/* ---------- computer / wide ---------- */
+@media (min-width: 700px) {
+  .lesson-pad__word {
+    min-height: 144px;
+  }
+  .word-image {
+    width: 130px;
+    height: 130px;
+  }
+  .word-image__emoji {
+    font-size: 92px;
+  }
+  .lesson-slip {
+    width: min(100% - 32px, 600px);
+    margin: 0 auto 32px;
+    padding: 10px 32px 12px;
+  }
+  .demo-voice {
+    margin: 0 28px 26px;
+  }
+}
+
+@media (min-width: 900px) and (orientation: landscape) {
+  .lesson-pad__word {
+    flex-direction: column;
+    gap: 0;
+  }
+  .word-image {
+    width: clamp(80px, 13dvh, 140px);
+    height: clamp(80px, 13dvh, 140px);
+  }
+  .word-image__emoji {
+    font-size: clamp(54px, 9dvh, 96px);
+  }
+  .scene-b .scene-pad__word--long {
+    font-size: clamp(34px, 3vw, 46px);
+  }
+  .lesson-slip {
+    grid-area: 1 / 2;
+    justify-self: end;
+    width: min(100% - 24px, 540px);
+    margin: 0;
+    padding: 16px 22px 8px;
+    border-radius: 26px;
+    box-shadow: 0 6px 0 #9fd0e0;
+  }
+  .lesson-slip h2 {
+    font-size: 1.25rem;
+  }
+  .demo-voice {
+    grid-area: 1 / 2;
+    margin: 0;
+  }
+}
+
+/* the adult's card is taller when the word needs a note: the notepad grows with it, so the dots stay in sight */
+@media not all and (min-width: 900px) and (orientation: landscape) {
+  .scene-b__main:has(.lesson-slip) .scene-pad {
+    padding-bottom: 30px;
+  }
+  .scene-b__main:has(.lesson-slip__note) .scene-pad {
+    padding-bottom: 82px;
+  }
+}
+
+@media (max-width: 379px) {
+  .scene-b__bar h1 {
+    font-size: 1.2rem;
+    white-space: nowrap;
+  }
+  .scene-b__bar {
+    gap: 10px;
+  }
+  .scene-b__adult {
+    padding-right: 14px;
+  }
+}
+
+/* small phones: a smaller island, so the two buttons are on the first screen */
+@media (max-width: 699px) and (max-height: 760px) {
+  .scene-b__main:has(.lesson-pad__word) {
+    grid-template-rows: minmax(196px, 1fr) auto;
+  }
+  .scene-b__main .lesson-pad__word {
+    min-height: 84px;
+  }
+  .word-image {
+    width: 76px;
+    height: 76px;
+  }
+  .word-image__emoji {
+    font-size: 54px;
+  }
+  /* the island is small here: the demo button must not cover the round picture */
+  .demo-voice {
+    margin-bottom: 14px;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .demo-voice small {
+    display: none;
+  }
+  .demo-voice__hold {
+    min-height: 44px;
+    font-size: 0.85rem;
+  }
 }

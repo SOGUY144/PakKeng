@@ -2,5 +2,6 @@
 export * from "./alertSink";
 export * from "./capture";
 export * from "./itemRef";
+export * from "./lessonScene";
 export * from "./lessonSession";
 export * from "./sink";

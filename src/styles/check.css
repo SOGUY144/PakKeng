@@ -89,8 +89,10 @@
   min-width: 0;
 }
 
+/* placed by name: a card for the adult may share either row */
 .scene-b__stage {
   position: relative;
+  grid-area: 1 / 1;
   min-width: 0;
   container-type: size;
 }
@@ -207,6 +209,16 @@
   line-height: 1;
 }
 
+/* whose turn it is: the bunny speaks (white) or the mic is open (yellow) */
+.air-circle__badge--mic {
+  background: #ffd23f;
+}
+
+.air-circle__badge > svg {
+  width: 56%;
+  height: 56%;
+}
+
 .air-circle__hint {
   position: absolute;
   bottom: -5%;
@@ -279,6 +291,7 @@
 
 /* ---------- the notepad (one column here; .scene-b outranks Home's own .pad layouts) ---------- */
 .scene-b .scene-pad {
+  grid-area: 2 / 1;
   grid-template: none / minmax(0, 1fr);
   align-content: start;
   gap: 14px;
@@ -420,6 +433,7 @@
 
 /* ---------- the adult's sheet: the same paper, in the notepad's place ---------- */
 .scene-b .check-sheet {
+  grid-area: 2 / 1;
   grid-template: none / minmax(0, 1fr);
   align-content: start;
   gap: 14px;
@@ -534,6 +548,10 @@
   width: 3px;
   border-radius: 2px;
   background: var(--ink);
+}
+
+.check-compare__bar--free::after {
+  display: none;
 }
 
 .check-compare__row small {
