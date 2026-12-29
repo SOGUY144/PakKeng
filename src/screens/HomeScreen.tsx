@@ -1,23 +1,24 @@
-import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useRef, useState, type CSSProperties, type RefObject } from "react";
 import { flushSync } from "react-dom";
-import { CollectibleIcon } from "../components/Art";
 import { AdultNotice } from "../components/Chrome";
+import { CollectDialog, KidHead } from "../components/KidHead";
 import { Icon } from "../components/Icon";
-import { EggArt, PetArt } from "../components/IslandArt";
 import { RenderImg } from "../components/RenderImg";
-import { childSessions, COLLECTIBLES, nextCollectible } from "../data/analytics";
+import { childSessions } from "../data/analytics";
 import { isSameDay } from "../data/format";
 import { ISLAND_GAMES, islandPicture, spotVars, wordSize, type IslandPlay } from "../data/homeIsland";
 import { firstLessonItem, lessonPlanOf } from "../data/lessonPlan";
 import { lessonDay, lessonTriesToday, type LessonDay } from "../data/lessonToday";
+import { nextItemText } from "../data/nextItem";
 import { isDoorAlone } from "../data/resultCards";
-import { BEDS, bedView, eggView, ledgerOf, nowMs, PET_NAME, rewardsOf, starsFor } from "../data/rewards";
+import { rewardsOf, starsFor } from "../data/rewards";
 import type { AvatarSpecies, Plan, Session } from "../data/schema";
 import { findChild } from "../data/store";
-import { freshPlays, practiceDaysThisWeek, todayPath, type PathPlay } from "../data/todayPath";
+import { freshPlays, todayPath, type PathPlay } from "../data/todayPath";
 import { haptics } from "../lib/haptics";
 import { hrefFor, navigate, type Route } from "../lib/router";
-import { signalKind, useConnection, useSignalSource } from "../signal/mock";
+import { useDialog } from "../lib/useDialog";
+import { signalKind, useSignalSource } from "../signal/mock";
 import { useLessonLog } from "./useLessonLog";
 import { useRewardDB } from "./useRewardDB";
 import "../styles/home.css";
@@ -146,30 +147,6 @@ function GameIsland({ open, again, fresh, me, listRef }: { open: Play[]; again: 
   );
 }
 
-/** Modal layer shared by the collectibles and the chest: Esc / backdrop closes, focus moves in and back out. */
-function useDialog(onClose: () => void, firstRef: RefObject<HTMLElement | null>, returnTo: RefObject<HTMLElement | null>) {
-  // the latest onClose without re-running the open/close effect on every Home render (focus must not jump)
-  const close = useRef(onClose);
-  useEffect(() => {
-    close.current = onClose;
-  });
-  // a passive effect on purpose: its cleanup runs after the page behind is no longer inert, so focus can go back
-  useEffect(() => {
-    // returnTo is set by whoever opened the dialog *before* opening it: once the page behind turns inert the
-    // browser has already dropped focus from the opener, so document.activeElement is no longer it here
-    const back = returnTo.current;
-    (firstRef.current?.querySelector("button") ?? firstRef.current)?.focus();
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close.current();
-    };
-    window.addEventListener("keydown", key);
-    return () => {
-      window.removeEventListener("keydown", key);
-      back?.focus();
-    };
-  }, [firstRef, returnTo]);
-}
-
 /** The child's own character (picked on the island), full body · falls back to the bunny, then to nothing. */
 function MeImg({ species }: { species: AvatarSpecies }) {
   const bunny = <RenderImg name="hero-bunny" fallback={<RenderImg name="avatar-bunny" fallback={null} />} />;
@@ -208,46 +185,10 @@ function ChestDialog({ title, starsToday, nextText, onMore, onClose, returnTo, m
   );
 }
 
-/** ของสะสม: what the child has, and how many stars the next ones take. */
-function CollectDialog({ stars, nextText, onClose, returnTo }: { stars: number; nextText: string; onClose: () => void; returnTo: RefObject<HTMLElement | null> }) {
-  const card = useRef<HTMLDivElement>(null);
-  useDialog(onClose, card, returnTo);
-  return (
-    <div className="overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={card} className="overlay__card home-collect" role="dialog" aria-modal="true" aria-labelledby="collect-title">
-        <div className="home-collect__head">
-          <h2 id="collect-title">ของสะสม</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="ปิด">
-            <Icon name="close" size={20} />
-          </button>
-        </div>
-        <ul className="home-collect__items">
-          {COLLECTIBLES.map((c) => {
-            const mine = stars >= c.stars;
-            return (
-              <li key={c.id} className={mine ? undefined : "is-locked"}>
-                <span className="home-collect__pic" aria-hidden="true">
-                  <RenderImg name={`item-${c.id}`} fallback={<CollectibleIcon id={c.id} size={56} />} />
-                </span>
-                <strong>{c.name}</strong>
-                <small>{mine ? "ได้แล้ว" : `ครบ ${c.stars} ดาว`}</small>
-              </li>
-            );
-          })}
-        </ul>
-        <p className="overlay__text">
-          ตอนนี้มี {stars} ดาว {nextText}
-        </p>
-      </div>
-    </div>
-  );
-}
-
 export function HomeScreen() {
   const db = useRewardDB();
   const child = findChild(db, db.activeChildId);
   const plan = child.plan;
-  const conn = useConnection();
   const src = useSignalSource();
   const [chest, setChest] = useState(false);
   const [collect, setCollect] = useState(false);
@@ -261,40 +202,19 @@ export function HomeScreen() {
   const calToday = cal ? isSameDay(new Date(cal.at), now) : false;
   const log = useLessonLog();
   const firstWord = firstLessonItem(plan);
-  const weekDays = practiceDaysThisWeek(sessions, now, child.id, undefined, log);
   // stars of the current signal source only (demo play and real-device practice are kept apart)
   const source = signalKind();
   const lesson = lessonDay(lessonTriesToday(log, { childId: child.id, source, now }), lessonPlanOf(plan));
   // the rounds, the chest and today's stars are of this source too, like the dots: a demo round never opens the device's chest
   const path = todayPath({ dailyMinutes: plan.dailyMinutes, sessions: childSessions(db, child.id, source), calibratedToday: calToday, now, lessonDone: lesson.complete });
   const stars = starsFor(db, child, source);
-  const ledger = ledgerOf(rewardsOf(db, child.id), source);
   // the child's character (chosen on the island) plays the games on Home's island
   const me = rewardsOf(db, child.id).species;
-  const egg = eggView(db, child.id, source, ledger);
-  const ripe = Array.from({ length: BEDS }, (_, i) => bedView(db, child.id, source, ledger, i, nowMs(source))).filter((b) => b.ready).length;
-  const islandHint = egg?.ready
-    ? "ไข่พร้อมฟักแล้ว!"
-    : ripe > 0
-      ? "มีผักพร้อมเก็บแล้ว!"
-      : egg
-        ? `ลองพูดอีก ${egg.need - egg.tries} ครั้ง ${PET_NAME[egg.pet]}จะออกมา`
-        : ledger.pets.length === 0
-          ? "เลือกสัตว์เลี้ยงตัวแรกได้เลย"
-          : "สัตว์เลี้ยง สวน และตู้เสื้อผ้า";
-  /** Something on the child's island is waiting: a dot on its button says so (the words are in islandHint). */
-  const islandReady = egg?.ready === true || ripe > 0;
-  const next = nextCollectible(stars);
   const plays = ISLAND_GAMES.map((g) => g.id).filter((id) => PLAYS[id].open(plan));
   const closed = ISLAND_GAMES.length - plays.length;
   const again = lastPlay(sessions, plan);
   const fresh = freshPlays(sessions, child.id);
   const demo = src.kind === "mock";
-  // the seed keeps a placeholder (child codes only, no real names): greet without it until an adult sets one
-  const named = child.nickname.trim() !== "" && !child.nickname.startsWith("[");
-  // the adult corner names the source, or what is wrong with it
-  const deviceText = conn === "connecting" ? "กำลังเชื่อมต่อ…" : conn === "disconnected" ? "อุปกรณ์หลุด" : demo ? "โหมดสาธิต" : "อุปกรณ์จริง";
-  const nextText = next ? `อีก ${next.stars - stars} ดาว ได้${next.name}` : "สะสมของครบทุกชิ้นแล้ว";
   const invite = firstWord.rung === 1 ? "วันนี้มาออกเสียง" : firstWord.rung === 4 ? "วันนี้มาพูดว่า" : "วันนี้มาพูดคำว่า";
 
   /** "เล่นเพิ่ม": one game → straight in; otherwise the island comes into view with the last game (or the first) in focus. */
@@ -312,52 +232,7 @@ export function HomeScreen() {
   return (
     <div className="kid-screen">
       <div className="kid-frame home" inert={chest || collect ? true : undefined}>
-        <header className="home-head">
-          <div className="home-head__who">
-            <h1 className="home-head__name">{named ? `สวัสดี น้อง${child.nickname}` : "สวัสดีจ้า"}</h1>
-            <p className="home-head__stats">
-              <span className="home-stat home-stat--stars">
-                <Icon name="star" size={18} /> {stars} ดาว
-              </span>
-              <span className="home-stat home-stat--days" title="นับวันจันทร์ถึงวันอาทิตย์">
-                <Icon name="flag" size={17} /> <span className="sr-only">สัปดาห์นี้</span>ฝึก {weekDays}/7 วัน
-              </span>
-            </p>
-          </div>
-
-          <nav className="home-nav" aria-label="เมนูของเด็ก">
-            <a className="home-nav__item is-here" href={hrefFor("home")} aria-current="page">
-              <Icon name="home" size={24} /> หน้าแรก
-            </a>
-            <button ref={collectRef} type="button" className="home-nav__item" onClick={() => setCollect(true)}>
-              <span className="home-nav__pic" aria-hidden="true">
-                <RenderImg key={next?.id ?? "crown"} name={`item-${next?.id ?? "crown"}`} fallback={<CollectibleIcon id={next?.id ?? "crown"} size={30} />} />
-              </span>
-              ของสะสม
-            </button>
-            <a className="home-nav__item" href={hrefFor("island")} title={islandHint}>
-              <span className="home-nav__pic" aria-hidden="true">
-                {/* the egg at its crack stage, or the buddy pet: stills of the island's own 3D models */}
-                {egg ? (
-                  <RenderImg key={`egg-${egg.kind}-${egg.crack}`} name={`egg-${egg.kind}-${egg.crack}`} fallback={<EggArt kind={egg.kind} crack={egg.crack} size={34} />} />
-                ) : (
-                  <RenderImg key={`pet-${ledger.buddy ?? "puppy"}`} name={`pet-${ledger.buddy ?? "puppy"}`} fallback={<PetArt kind={ledger.buddy ?? "puppy"} size={34} />} />
-                )}
-                {islandReady ? <span className="home-nav__ready" /> : null}
-              </span>
-              เกาะของฉัน
-              {islandReady ? <span className="sr-only">{islandHint}</span> : null}
-            </a>
-          </nav>
-
-          {/* everything for the adult in one place (decision 14): the teacher's page, with the signal source under it */}
-          <a className={`home-adult home-adult--${conn}`} href={hrefFor("dashboard")}>
-            <Icon name="user" size={18} />
-            <span className="home-adult__text">
-              สำหรับครู <small>{deviceText}</small>
-            </span>
-          </a>
-        </header>
+        <KidHead here="home" onCollect={() => setCollect(true)} collectRef={collectRef} />
 
         <main className="home-main">
           {/* the notepad: today's word, the lesson "ครูพาพูด" (#/lesson) and the day's tries */}
@@ -445,13 +320,13 @@ export function HomeScreen() {
         </footer>
       </div>
 
-      {collect ? <CollectDialog stars={stars} nextText={nextText} onClose={() => setCollect(false)} returnTo={collectRef} /> : null}
+      {collect ? <CollectDialog onClose={() => setCollect(false)} returnTo={collectRef} /> : null}
       {chest ? (
         <ChestDialog
           me={me}
           title={path.complete ? "ครบรอบวันนี้แล้ว!" : "วันนี้พูดครบแล้ว!"}
           starsToday={path.starsToday}
-          nextText={nextText}
+          nextText={nextItemText(stars)}
           onMore={
             plays.length > 0
               ? () => {

@@ -133,8 +133,6 @@ export interface IslandSpec extends WorldCommon {
   egg: string;
   /** Beds left to right as "kind:stage" or "" for an empty bed, comma separated, e.g. "carrot:1,,sunflower:3". */
   beds: string;
-  /** Which part of the island the child is looking at (camera framing). */
-  focus: "me" | "pets" | "garden";
   /** Increment to play: the egg hatching / a plant being picked (index) / the character cheering after a change. */
   hatchSeq: number;
   pickSeq: number;

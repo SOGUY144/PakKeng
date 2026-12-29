@@ -325,6 +325,12 @@ function placeTop(g: THREE.Group, u: number, reduced: boolean, settle: number): 
   g.scale.set(1 + 0.06 * settle, 1 - 0.12 * settle, 1 + 0.06 * settle);
 }
 
+/** The empty nest, waiting for the egg the child picks. */
+export function Nest(): ReactElement {
+  const kit = useKit();
+  return <mesh geometry={kit.geo("egg-nest", nestGeo)} material={kit.clay(C.white, { vertexColors: true })} />;
+}
+
 /**
  * ไข่ในรัง (สูงราว 0.55): ไข่ฟ้า (เมฆขาว) ไข่พระอาทิตย์ (จุดทอง) ไข่ใบไม้ (ใบไม้คู่) ไข่ดาว (ดาวเล็ก ๆ) — ลายเป็นชิ้นปั้น ไม่ใช้ texture
  * - `crack` 0–3: รอยร้าวหมึกบาง ๆ เพิ่มทีละขั้น (ขั้น 3 = ร้าวรอบตามแนวที่ไข่จะแตก) พร้อมสั่นสั้น ๆ ตอนร้าวเพิ่ม

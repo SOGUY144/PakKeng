@@ -266,6 +266,14 @@ export function bedView(d: RewardDB, childId: string, signal: SignalKind, l: Rew
   return { index, kind: bed.kind, tries, stage, ready: stage === 3, toNext, waitTomorrow };
 }
 
+/** Water drops of the plant's current stage (one per usable attempt), or null when there is nothing to fill. */
+export function bedDrops(b: Pick<BedView, "tries" | "stage" | "toNext">): { filled: number; total: number } | null {
+  if (b.toNext === null || b.stage === 3) return null;
+  const from = b.stage === 0 ? 0 : STAGE_ATTEMPTS[b.stage - 1];
+  const total = STAGE_ATTEMPTS[b.stage] - from;
+  return { filled: total - b.toNext, total };
+}
+
 // ---------- clothes ----------
 
 export interface WearView extends WearItem {

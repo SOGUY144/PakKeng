@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Icon } from "../components/Icon";
 import { StageNote } from "../components/StageNote";
-import { Disclaimer } from "../components/Chrome";
+import { AdultNotice } from "../components/Chrome";
+import { CollectDialog, KidHead } from "../components/KidHead";
 import { EggArt, PetArt, PlantArt, SpeciesArt, WearArt } from "../components/IslandArt";
 import { RenderImg } from "../components/RenderImg";
 import {
   adoptStarter,
   attemptsOnDay,
+  bedDrops,
   BEDS,
   bedView,
   chooseEgg,
@@ -33,20 +35,20 @@ import {
   wearViews,
   wornIds,
 } from "../data/rewards";
-import type { Child, EggKind, PlantKind, RewardLedger, SignalKind } from "../data/schema";
+import type { AvatarSpecies, Child, EggKind, PetKind, PlantKind, RewardLedger, SignalKind } from "../data/schema";
 import { useActiveChild } from "../data/store";
 import { useReducedMotion } from "../lib/hooks";
-import { navigate } from "../lib/router";
+import { hrefFor } from "../lib/router";
 import { haptics } from "../lib/haptics";
 import { showToast } from "../lib/toast";
 import { signalKind, useSignalSource } from "../signal/mock";
 import { stageMode, useGfx } from "../three/gfx";
+import { ISLAND_LABELS, ISLAND_VIEW, PET_SPOTS, SPOT, stagePoint, type IslandTab } from "../three/islandLayout";
 import { World3D } from "../three/World3D";
 import "../styles/island.css";
 import { useRewardDB } from "./useRewardDB";
 
-type Tab = "me" | "pets" | "garden";
-const TABS: { id: Tab; label: string }[] = [
+const TABS: { id: IslandTab; label: string }[] = [
   { id: "me", label: "แต่งตัว" },
   { id: "pets", label: "สัตว์เลี้ยง" },
   { id: "garden", label: "สวน" },
@@ -217,7 +219,7 @@ function PetsPanel({ child, source, l, onFx }: { child: Child; source: SignalKin
       ) : eggsLeft.length > 0 ? (
         <>
           <p className="island-panel__hint">เลือกไข่ที่อยากฟัก รู้ก่อนเลยว่ามีใครอยู่ข้างใน</p>
-          <ul className="island-grid">
+          <ul className="island-grid island-grid--eggs">
             {eggsLeft.map((e) => (
               <li key={e.id}>
                 <button
@@ -228,9 +230,11 @@ function PetsPanel({ child, source, l, onFx }: { child: Child; source: SignalKin
                     focusEgg();
                   }}
                 >
-                  <RenderImg className="island-pic island-pic--64" name={`egg-${e.id}-0`} fallback={<EggArt kind={e.id} size={64} />} />
-                  <span className="island-tile__name">{e.name}</span>
-                  <span className="island-tile__state">มี{PET_NAME[e.pet]}อยู่ข้างใน</span>
+                  <RenderImg className="island-pic island-pic--72" name={`egg-${e.id}-0`} fallback={<EggArt kind={e.id} size={64} />} />
+                  <span>
+                    <span className="island-tile__name">{e.name}</span>
+                    <span className="island-tile__state">มี{PET_NAME[e.pet]}</span>
+                  </span>
                 </button>
               </li>
             ))}
@@ -261,6 +265,18 @@ function PetsPanel({ child, source, l, onFx }: { child: Child; source: SignalKin
   );
 }
 
+/** One drop a try, up to the plant's next stage (the words beside it say the same). */
+function Drops({ drops }: { drops: { filled: number; total: number } | null }) {
+  if (!drops) return null;
+  return (
+    <span className="island-drops" aria-hidden="true">
+      {Array.from({ length: drops.total }, (_, i) => (
+        <i key={i} className={i < drops.filled ? "is-on" : undefined} />
+      ))}
+    </span>
+  );
+}
+
 function GardenPanel({ child, source, l, onFx }: { child: Child; source: SignalKind; l: RewardLedger; onFx: (fx: IslandFx) => void }) {
   const d = useRewardDB();
   const now = nowMs(source);
@@ -288,7 +304,7 @@ function GardenPanel({ child, source, l, onFx }: { child: Child; source: SignalK
       <h2 ref={gardenTitle} tabIndex={-1} className="island-panel__title">
         แปลงผัก
       </h2>
-      <p className="island-panel__hint">ทุกครั้งที่ลองพูด ต้นไม้ได้น้ำหนึ่งหยด ต้นไม้ไม่เหี่ยว ไม่ต้องรีบ</p>
+      <p className="island-panel__hint">ทุกครั้งที่ลองพูด ต้นไม้ได้น้ำหนึ่งหยด ไม่เหี่ยว ไม่ต้องรีบ</p>
       <ul className="island-beds">
         {beds.map((b) => (
           <li key={b.index} className="island-bed">
@@ -300,16 +316,18 @@ function GardenPanel({ child, source, l, onFx }: { child: Child; source: SignalK
             />
             {b.kind ? (
               <>
-                <p className="island-bed__name">
-                  {plantName(b.kind)} · {STAGE_NAME[b.stage]}
-                </p>
+                <div className="island-bed__text">
+                  <p className="island-bed__name">{plantName(b.kind)}</p>
+                  <p className="island-bed__state">
+                    {STAGE_NAME[b.stage]} {b.ready ? "" : b.waitTomorrow ? "พรุ่งนี้มาเก็บได้" : `ลองพูดอีก ${b.toNext ?? 0} ครั้ง ต้นจะโต`}
+                  </p>
+                  <Drops drops={bedDrops(b)} />
+                </div>
                 {b.ready ? (
-                  <button type="button" className="btn btn--primary" onClick={() => pick(b.index)}>
-                    เก็บ{plantName(b.kind)}
+                  <button type="button" className="btn btn--primary" aria-label={`เก็บ${plantName(b.kind)}`} onClick={() => pick(b.index)}>
+                    เก็บเลย
                   </button>
-                ) : (
-                  <p className="island-bed__state">{b.waitTomorrow ? "โตเต็มที่แล้ว พรุ่งนี้มาเก็บได้" : `ลองพูดอีก ${b.toNext ?? 0} ครั้ง ต้นจะโต`}</p>
-                )}
+                ) : null}
               </>
             ) : choosing === b.index ? (
               <div ref={chooser} className="island-bed__choose" role="group" aria-label={`เลือกเมล็ดสำหรับแปลงที่ ${b.index + 1}`}>
@@ -329,9 +347,15 @@ function GardenPanel({ child, source, l, onFx }: { child: Child; source: SignalK
                 ))}
               </div>
             ) : (
-              <button type="button" className="btn btn--secondary" onClick={() => setChoosing(b.index)}>
-                ปลูกต้นไม้
-              </button>
+              <>
+                <div className="island-bed__text">
+                  <p className="island-bed__name">แปลงว่าง</p>
+                  <p className="island-bed__state">เลือกเมล็ดมาปลูก</p>
+                </div>
+                <button type="button" className="btn btn--secondary" onClick={() => setChoosing(b.index)}>
+                  ปลูกต้นไม้
+                </button>
+              </>
             )}
           </li>
         ))}
@@ -340,6 +364,46 @@ function GardenPanel({ child, source, l, onFx }: { child: Child; source: SignalK
         <p className="island-panel__hint">เก็บแล้ว: {picked.map(([k, n]) => `${plantName(k as PlantKind)} ${n}`).join(" · ")}</p>
       ) : null}
     </div>
+  );
+}
+
+const at = (p: [number, number, number]): CSSProperties => {
+  const s = stagePoint(p);
+  return { left: `${s.x}%`, top: `${s.y}%` };
+};
+
+/** The island without WebGL: a still of the same scene with the child's own things standing on it. */
+function StillIsland({ species, buddy, pets, egg, beds }: { species: AvatarSpecies; buddy: PetKind | null; pets: PetKind[]; egg: string; beds: string }) {
+  const [eggKind, crack] = egg.split(":");
+  return (
+    <>
+      <RenderImg className="isl-still__ground" name="my-island" fallback={null} />
+      {beds.split(",").map((b, i) =>
+        b ? (
+          <span key={i} className="isl-still isl-still--plant" style={at([SPOT.garden[0] + (i - 1) * 1.5, 0, SPOT.garden[2] + 0.1])}>
+            <RenderImg key={b} name={`plant-${b.replace(":", "-")}`} fallback={null} />
+          </span>
+        ) : null,
+      )}
+      {egg ? (
+        <span className="isl-still isl-still--egg" style={at([SPOT.nest[0], 0, SPOT.nest[2] + 0.5])}>
+          <RenderImg key={egg} name={`egg-${eggKind}-${crack}`} fallback={<EggArt kind={eggKind as EggKind} size={64} />} />
+        </span>
+      ) : null}
+      {pets.map((p, i) => (
+        <span key={p} className="isl-still isl-still--pet" style={at(PET_SPOTS[i % PET_SPOTS.length])}>
+          <RenderImg name={`pet-${p}`} fallback={<PetArt kind={p} size={64} />} />
+        </span>
+      ))}
+      <span className="isl-still isl-still--me" style={at([SPOT.me[0], 0, SPOT.me[2] + 0.4])}>
+        <RenderImg key={species} name={`hero-${species}`} fallback={<SpeciesArt id={species} size={110} />} />
+      </span>
+      {buddy ? (
+        <span className="isl-still isl-still--pet" style={at(SPOT.buddy)}>
+          <RenderImg key={buddy} name={`pet-${buddy}`} fallback={<PetArt kind={buddy} size={64} />} />
+        </span>
+      ) : null}
+    </>
   );
 }
 
@@ -384,8 +448,11 @@ export function IslandScreen() {
   const child = useActiveChild();
   useSignalSource();
   const source = signalKind();
-  const [tab, setTab] = useState<Tab>("pets");
+  const [tab, setTab] = useState<IslandTab>("pets");
   const [, setTick] = useState(0);
+  const [collect, setCollect] = useState(false);
+  const collectRef = useRef<HTMLButtonElement>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
   const mode = stageMode(useGfx());
   const reduced = useReducedMotion();
   const r = rewardsOf(d, child.id);
@@ -430,93 +497,108 @@ export function IslandScreen() {
 
   return (
     <div className="kid-screen">
-      <div className="kid-frame kid-frame--page island">
-        <header className="island__bar">
-          <button type="button" className="world-btn" onClick={() => navigate("home")} aria-label="กลับหน้าหลัก">
-            <Icon name="back" size={22} />
-          </button>
-          <h1 className="island__title">เกาะของฉัน</h1>
-          <span className={`island__source island__source--${source}`}>{source === "device" ? "อุปกรณ์จริง" : "โหมดสาธิต"}</span>
-        </header>
+      <div className="kid-frame home isl" inert={collect ? true : undefined}>
+        <KidHead here="island" onCollect={() => setCollect(true)} collectRef={collectRef} />
 
-        <section className={`island__hero${is3d ? " island__hero--3d" : ""}`} aria-label="ตัวละครและเพื่อนที่พาไปด้วย">
-          <div className={`island__stage${is3d ? " island__stage--3d" : ""}`} aria-hidden="true">
-            {is3d ? (
-              <World3D
-                kind="island"
-                tier={mode.tier}
-                active
-                reduced={reduced}
-                species={r.species}
-                outfit={outfitOf(d, child, source)}
-                buddy={l.buddy ?? ""}
-                pets={l.pets.filter((p) => p !== l.buddy).join(",")}
-                egg={shownEgg}
-                beds={shownBeds}
-                focus={tab}
-                hatchSeq={fx.hatchSeq}
-                pickSeq={fx.pickSeq}
-                pickBed={fx.pickBed}
-                cheerSeq={fx.cheerSeq}
-              />
-            ) : (
-              <>
-                <span className="island__avatar">
-                  <SpeciesArt id={r.species} size={128} />
-                </span>
-                {l.buddy ? (
-                  <span className="island__buddy">
-                    <PetArt kind={l.buddy} size={76} />
-                  </span>
-                ) : null}
-              </>
-            )}
+        <main className="isl-main">
+          <h1 className="sr-only">เกาะของฉัน</h1>
+
+          <div className="isl-view">
+            {/* the picture is for looking and quick taps; everything on it is also in the notepad's tabs, for keyboards and readers */}
+            <div className="isl-stage" style={{ aspectRatio: ISLAND_VIEW.aspect }} aria-hidden="true">
+              {is3d ? (
+                <World3D
+                  kind="island"
+                  tier={mode.tier}
+                  active={!collect}
+                  reduced={reduced}
+                  species={r.species}
+                  outfit={outfitOf(d, child, source)}
+                  buddy={l.buddy ?? ""}
+                  pets={l.pets.filter((p) => p !== l.buddy).join(",")}
+                  egg={shownEgg}
+                  beds={shownBeds}
+                  hatchSeq={fx.hatchSeq}
+                  pickSeq={fx.pickSeq}
+                  pickBed={fx.pickBed}
+                  cheerSeq={fx.cheerSeq}
+                />
+              ) : (
+                <StillIsland species={r.species} buddy={l.buddy} pets={l.pets.filter((p) => p !== l.buddy)} egg={shownEgg} beds={shownBeds} />
+              )}
+              {ISLAND_LABELS.map((p) => (
+                <button
+                  key={p.tab}
+                  type="button"
+                  tabIndex={-1}
+                  className={`isl-label${tab === p.tab ? " is-here" : ""}`}
+                  style={{ left: `${p.x}%`, top: `${p.y}%` }}
+                  onClick={() => {
+                    haptics.buzz("tap");
+                    setTab(p.tab);
+                    // on a phone the notepad is under the island: bring its tabs into view, no further than needed
+                    tabsRef.current?.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+                  }}
+                >
+                  <span>{TABS.find((t) => t.id === p.tab)?.label}</span>
+                </button>
+              ))}
+            </div>
+            <StageNote mode={mode} />
           </div>
-          <div className="island__today">
-            <p className="island__count">
-              <strong>{today}</strong> ครั้ง
-            </p>
-            <p className="island__countlabel">วันนี้ลองพูดแล้ว</p>
-            <button type="button" className="btn btn--primary btn--lg" onClick={() => navigate("home")}>
-              ไปเล่นกัน <Icon name="next" size={20} />
-            </button>
-          </div>
-        </section>
 
-        <div className="island__tabs" role="tablist" aria-label="ของในเกาะ">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              id={`island-tab-${t.id}`}
-              aria-selected={tab === t.id}
-              aria-controls="island-panel"
-              className="island__tab"
-              onClick={() => setTab(t.id)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-        <div id="island-panel" role="tabpanel" aria-labelledby={`island-tab-${tab}`}>
-          {tab === "me" ? (
-            <MePanel child={child} source={source} onFx={onFx} />
-          ) : tab === "pets" ? (
-            <PetsPanel child={child} source={source} l={l} onFx={onFx} />
-          ) : (
-            <GardenPanel child={child} source={source} l={l} onFx={onFx} />
-          )}
-        </div>
+          <section className="pad isl-pad" aria-label="ของในเกาะ">
+            <span className="pad__rings" aria-hidden="true">
+              {Array.from({ length: 7 }, (_, i) => (
+                <span key={i} />
+              ))}
+            </span>
+            <div ref={tabsRef} className="island__tabs" role="tablist" aria-label="ของในเกาะ">
+              {TABS.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  id={`island-tab-${t.id}`}
+                  aria-selected={tab === t.id}
+                  aria-controls="island-panel"
+                  className="island__tab"
+                  onClick={() => setTab(t.id)}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            <div id="island-panel" role="tabpanel" aria-labelledby={`island-tab-${tab}`}>
+              {tab === "me" ? (
+                <MePanel child={child} source={source} onFx={onFx} />
+              ) : tab === "pets" ? (
+                <PetsPanel child={child} source={source} l={l} onFx={onFx} />
+              ) : (
+                <GardenPanel child={child} source={source} l={l} onFx={onFx} />
+              )}
+            </div>
+            <div className="isl-pad__foot">
+              <p>
+                วันนี้ลองพูดแล้ว <strong>{today} ครั้ง</strong>
+              </p>
+              <a className="pad__go" href={hrefFor("home")} onClick={() => haptics.buzz("tap")}>
+                <Icon name="play" size={24} /> ไปเล่นกัน
+              </a>
+            </div>
+          </section>
+        </main>
 
-        <p className="island__note">
-          ของในเกาะโตจากการลองพูดในเกมและในครูพาพูดที่ตรวจพบและสัญญาณใช้ได้เท่านั้น ไม่มีของสุ่ม ไม่มีการซื้อ ไม่มีของหายเมื่อไม่ได้มาเล่น
-          {source === "demo" ? " · ของที่ได้ในโหมดสาธิตแยกจากของที่ได้กับอุปกรณ์จริง" : ""}
-        </p>
-        <StageNote mode={mode} />
-        {source === "demo" ? <DemoDayTool onChange={() => setTick((n) => n + 1)} /> : null}
-        <Disclaimer compact />
+        <footer className="home-foot">
+          <p>
+            ของในเกาะโตจากการลองพูดในเกมและในครูพาพูดที่ตรวจพบและสัญญาณใช้ได้เท่านั้น ไม่มีของสุ่ม ไม่มีการซื้อ ไม่มีของหายเมื่อไม่ได้มาเล่น
+            {source === "demo" ? " · ของที่ได้ในโหมดสาธิตแยกจากของที่ได้กับอุปกรณ์จริง" : ""}
+          </p>
+          <AdultNotice className="home-foot__notice" />
+          {source === "demo" ? <DemoDayTool onChange={() => setTick((n) => n + 1)} /> : null}
+        </footer>
       </div>
+      {collect ? <CollectDialog onClose={() => setCollect(false)} returnTo={collectRef} /> : null}
     </div>
   );
 }

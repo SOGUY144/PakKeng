@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   attemptsOnDay,
+  bedDrops,
   bedView,
   dayKey,
   EGG_ATTEMPTS,
@@ -216,5 +217,18 @@ describe("the child's character by name", () => {
     expect(speciesName("kitty")).toBe("แมวเหมียว");
     expect(speciesName("bunny")).toBe("กระต่าย");
     expect(speciesName("unknown" as never)).toBe("กระต่าย");
+  });
+});
+
+describe("water drops of a plant", () => {
+  it("fill one per usable try within the current stage", () => {
+    expect(bedDrops({ tries: 0, stage: 0, toNext: 3 })).toEqual({ filled: 0, total: 3 });
+    expect(bedDrops({ tries: 5, stage: 1, toNext: 3 })).toEqual({ filled: 2, total: 5 });
+    expect(bedDrops({ tries: 12, stage: 2, toNext: 6 })).toEqual({ filled: 4, total: 10 });
+  });
+
+  it("are not shown when there is nothing to fill", () => {
+    expect(bedDrops({ tries: 18, stage: 3, toNext: null })).toBeNull();
+    expect(bedDrops({ tries: 30, stage: 2, toNext: null })).toBeNull();
   });
 });
