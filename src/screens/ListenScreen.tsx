@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { BuddySays, BuddyScene, PauseCard, SCENE_WHO } from "../components/BuddyScene";
+import { BuddyBubble, BuddyScene, PauseCard, SCENE_WHO } from "../components/BuddyScene";
 import { FriendPicture } from "../components/CallParts";
 import { Icon } from "../components/Icon";
 import { saveListenRound } from "../data/listenRound";
@@ -100,31 +100,26 @@ export function ListenScreen() {
       title="ฟังแล้วแตะ"
       onBack={() => navigate("home")}
       modal={still}
-      middle={
-        <div className="lesson-dots listen-dots" role="img" aria-label={`ฟังแล้ว ${v.found} จาก ${v.total} คำ`}>
-          {Array.from({ length: v.total }, (_, i) => (
-            <span key={i} className={`lesson-dot${i < v.found ? " is-on" : ""}${i === v.found ? " is-next" : ""}`} />
-          ))}
-        </div>
-      }
+      say={say}
+      wide
       right={
-        <button type="button" className="world-btn" onClick={() => runtime.pause()} aria-label="พัก">
+        <button type="button" className="scene-b__back" onClick={() => runtime.pause()} aria-label="พัก">
           <Icon name="pause" size={22} />
         </button>
       }
-      bubble={
-        <>
-          <button type="button" className="scene-b__pic listen-hear" onClick={() => runtime.game.sayAgain()} aria-label="ฟังคำนี้อีกครั้ง" disabled={phase === "found"}>
+      beside={
+        <BuddyBubble>
+          <button type="button" className="listen-hear" onClick={() => runtime.game.sayAgain()} aria-label="ฟังคำนี้อีกครั้ง" disabled={phase === "found"}>
             <Icon name={phase === "found" ? "check" : "speaker"} size={56} />
           </button>
-          <span className="scene-b__word scene-b__word--md" lang="th">
+          <p className="listen-word" lang="th">
             {phase === "found" || !hasVoice ? v.word.word : talking ? "ฟังนะ…" : "ตัวไหนนะ"}
-          </span>
-        </>
+          </p>
+        </BuddyBubble>
       }
-      dock={
+      pad={
         <>
-          <BuddySays text={say} />
+          <p className="scene-pad__label">{say}</p>
           <div className="listen-cards" role="group" aria-label="แตะรูปที่ได้ยิน">
             {v.choices.map((c) => {
               const found = phase === "found" && c.id === v.word.id;
@@ -135,9 +130,13 @@ export function ListenScreen() {
               );
             })}
           </div>
-          <p className="scene-b__note">
-            <Icon name="info" size={14} />
-            <span>{hasVoice ? "ผู้ใหญ่: เกมนี้ไม่ฟังไมค์และไม่วัดค่า · เล่นแล้ววันนี้นับว่าได้ฝึก" : `ผู้ใหญ่: เครื่องนี้ไม่มีเสียงภาษาไทย ช่วยอ่านคำว่า “${v.word.word}” ให้น้องฟังแทนนะ`}</span>
+          <div className="lesson-dots listen-dots" role="img" aria-label={`ฟังแล้ว ${v.found} จาก ${v.total} คำ`}>
+            {Array.from({ length: v.total }, (_, i) => (
+              <span key={i} className={`lesson-dot${i < v.found ? " is-on" : ""}${i === v.found ? " is-next" : ""}`} />
+            ))}
+          </div>
+          <p className="scene-pad__note">
+            {hasVoice ? "ผู้ใหญ่: เกมนี้ไม่ฟังไมค์และไม่วัดค่า · เล่นแล้ววันนี้นับว่าได้ฝึก" : `ผู้ใหญ่: เครื่องนี้ไม่มีเสียงภาษาไทย ช่วยอ่านคำว่า “${v.word.word}” ให้น้องฟังแทนนะ`}
           </p>
         </>
       }

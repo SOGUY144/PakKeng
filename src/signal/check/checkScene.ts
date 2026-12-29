@@ -13,36 +13,42 @@ export type StepMark = "done" | "now" | "todo";
 
 export interface CheckScene {
   id: CheckSceneId;
-  /** Big word in the speech bubble, and the short line under the circle. */
+  /** Big word on the notepad, and the short line above it. */
   word: string;
   label: string;
   /** The bunny's line (spoken once per prompt / result). */
   say: string | null;
-  /** 3-2-1 in the circle; null = the circle shows the step's icon. */
+  /** 3-2-1 beside the picture while the quiet step listens. */
   count: number | null;
-  /** calm = not listening to a voice; listen = the purple circle, the child's turn. */
+  /** calm = not listening to a voice; listen = the yellow ring, the child's turn. */
   tone: "calm" | "listen";
-  /** For the adult, under the circle. */
+  /** The picture in the big circle (AirPicture): an example to copy, never what the device measured. Null = none. */
+  picture: "quiet" | "hum" | "papa" | "smile" | null;
+  /** The label under that picture. */
+  hint: string | null;
+  /** For the adult, at the foot of the notepad. */
   note: string;
   buddy: BuddyState;
   buddyWord: string;
   /** Keep showing the sound over and over (humming along) instead of once. */
   buddyLoop: boolean;
-  /** Quiet · hum · ปาปา · play. */
-  steps: [StepMark, StepMark, StepMark, StepMark];
+  /** Quiet · hum · ปาปา. */
+  steps: [StepMark, StepMark, StepMark];
 }
 
 const ORDER: CheckStep[] = ["settle", "hum", "papa"];
 
 function steps(done: number, now: number | null): CheckScene["steps"] {
-  return [0, 1, 2, 3].map((i) => (i < done ? "done" : i === now ? "now" : "todo")) as CheckScene["steps"];
+  return [0, 1, 2].map((i) => (i < done ? "done" : i === now ? "now" : "todo")) as CheckScene["steps"];
 }
+
+const QUIET_HINT = "ปิดปากเงียบ ๆ";
 
 const secs = (ms: number) => Math.max(1, Math.ceil(ms / 1000));
 
 export function checkScene(v: CheckView): CheckScene {
   const at = ORDER.indexOf(v.step);
-  const base = { say: v.promptKey ? CHILD_TEXT[v.promptKey] : null, count: null, tone: "calm", buddy: "idle", buddyWord: PAPA_SOUND, buddyLoop: false, steps: steps(at, at) } as const;
+  const base = { say: v.promptKey ? CHILD_TEXT[v.promptKey] : null, count: null, tone: "calm", buddy: "idle", buddyWord: PAPA_SOUND, buddyLoop: false, picture: null, hint: null, steps: steps(at, at) } as const;
 
   if (v.stage === "waiting") {
     return { ...base, id: "waiting", word: "รอแป๊บนะ", label: "รอเครื่องแป๊บนะ", say: CHILD_TEXT["daily.waiting"], note: "ผู้ใหญ่: สัญญาณจากเครื่องขาดช่วง กำลังรอให้กลับมา · ช่วงนี้ไม่นับ" };
@@ -54,10 +60,11 @@ export function checkScene(v: CheckView): CheckScene {
         ...base,
         id: "ok",
         word: "พร้อมแล้ว!",
-        label: "พร้อมแล้ว!",
+        label: "เช็กครบแล้ว",
+        picture: "smile",
         note: `ผู้ใหญ่: เสียงจมูกกับปากแยกกันชัด · ไปเองใน ${secs(v.autoInMs ?? 0)} วินาที`,
         buddy: "success",
-        steps: steps(3, 3),
+        steps: steps(3, null),
       };
     }
     // the quiet step or the signal can end the check before the later steps were reached
@@ -74,17 +81,19 @@ export function checkScene(v: CheckView): CheckScene {
         steps: marks,
       };
     }
-    return { ...base, id: "unclear", word: "รอแป๊บนะ", label: "รอแป๊บนะ", note: "ผู้ใหญ่ช่วยเลือกต่อในแผ่นข้าง ๆ นี้", steps: marks };
+    return { ...base, id: "unclear", word: "รอแป๊บนะ", label: "รอแป๊บนะ", note: "ผู้ใหญ่ช่วยเลือกต่อในสมุดนี้", steps: marks };
   }
 
   const asking = v.stage === "prompt";
   if (v.step === "settle") {
     if (asking && v.settleAttempt > 1) {
-      return { ...base, id: "noisy", word: "อีกที", label: "เงียบอีกทีนะ", note: "ผู้ใหญ่: ยังมีเสียงในห้อง · นับใหม่เองได้ถึง 3 ครั้ง" };
+      return { ...base, id: "noisy", picture: "quiet", hint: QUIET_HINT, word: "อีกที", label: "เงียบอีกทีนะ", note: "ผู้ใหญ่: ยังมีเสียงในห้อง · นับใหม่เองได้ถึง 3 ครั้ง" };
     }
     return {
       ...base,
       id: "silence",
+      picture: "quiet",
+      hint: QUIET_HINT,
       word: "ชู่ว…",
       label: "เงียบกันก่อนนะ",
       count: asking ? null : secs(v.leftMs),
@@ -96,10 +105,12 @@ export function checkScene(v: CheckView): CheckScene {
   return {
     ...base,
     id: hum ? "hum" : "papa",
+    picture: hum ? "hum" : "papa",
+    hint: hum ? "ให้ลมออกทางจมูก" : "ให้ลมออกทางปาก",
     word: hum ? HUM_SOUND : PAPA_SOUND,
-    label: asking ? "ฟังก่อนนะ" : hum ? "ฮัม มมม" : "พูด ปา ปา",
+    label: asking ? "ฟังก่อนนะ" : hum ? "ตาหนูฮัมนะ" : "ตาหนูพูดนะ",
     tone: asking ? "calm" : "listen",
-    note: asking ? "กระต่ายทำให้ดูก่อน แล้วค่อยเปิดไมค์" : hum ? "วงรอบไมค์คือเวลาที่เหลือ" : `เหลืออีก ${secs(v.leftMs)} วินาที`,
+    note: asking ? "กระต่ายทำให้ดูก่อน แล้วค่อยเปิดไมค์" : hum ? "วงรอบรูปคือเวลาที่เหลือ" : `เหลืออีก ${secs(v.leftMs)} วินาที`,
     // มมม: the live picture would open the mouth with the voice, so the bunny hums along with its lips shut
     buddy: asking || hum ? "modelSpeaking" : "listening",
     buddyLoop: hum && !asking,
@@ -127,8 +138,8 @@ const ADVICE: Record<DailyCheckDetail, { title: string; retry: CheckAdvice["retr
   "channel-dead": { title: "ไมค์ข้างหนึ่งยังไม่มีสัญญาณ", retry: { title: "ลองเช็กอีกครั้ง", sub: "ดูสายไมค์และไฟของเครื่องก่อน แล้วเริ่มเช็กใหม่" } },
   clipped: { title: "ไมค์อาจอยู่ชิดปากเกินไป", retry: { title: "ลองใส่เครื่องใหม่", sub: "เลื่อนไมค์ออกจากปากเล็กน้อย แล้วเช็กอีกครั้ง" } },
   "hum-low": { title: "วันนี้เสียง มมม ออกทางจมูกน้อย", retry: REFIT, nose: true },
-  "hum-quiet": { title: "ยังไม่ได้ยินเสียง มมม พอจะวัด", retry: { title: "ลองอีกที", sub: "จัดเครื่องให้แนบ แล้วฮัมด้วยเสียงปกติตอนวงเป็นสีม่วง" } },
-  "papa-quiet": { title: "ยังไม่ได้ยินเสียง ปาปา พอจะวัด", retry: { title: "ลองอีกที", sub: "จัดเครื่องให้แนบ แล้วพูดด้วยเสียงปกติตอนวงเป็นสีม่วง" } },
+  "hum-quiet": { title: "ยังไม่ได้ยินเสียง มมม พอจะวัด", retry: { title: "ลองอีกที", sub: "จัดเครื่องให้แนบ แล้วฮัมด้วยเสียงปกติตอนวงเป็นสีเหลือง" } },
+  "papa-quiet": { title: "ยังไม่ได้ยินเสียง ปาปา พอจะวัด", retry: { title: "ลองอีกที", sub: "จัดเครื่องให้แนบ แล้วพูดด้วยเสียงปกติตอนวงเป็นสีเหลือง" } },
   spoke: { title: "ช่วงเงียบยังมีเสียงแทรกอยู่", retry: { title: "ลองอีกที", sub: "นั่งเงียบด้วยกัน 3 วินาทีตอนตัวเลขนับถอยหลัง" } },
   "room-too-loud": { title: "ตอนนี้ห้องยังเสียงดังอยู่", retry: { title: "ลองอีกที", sub: "ปิดทีวี พัดลม หรือย้ายไปห้องที่เงียบกว่า แล้วเช็กใหม่" } },
   "no-data": { title: "ยังไม่พบสัญญาณจากเครื่อง", retry: { title: "ลองหาเครื่องอีกครั้ง", sub: "เปิดเครื่อง และให้อยู่ใน Wi-Fi เดียวกับจอนี้" } },
@@ -153,7 +164,7 @@ export function checkAdvice(v: CheckView): CheckAdvice | null {
     reason: ADULT_TEXT.daily[detail],
     compare: comparable ? { hum: Math.round(r.humPct as number), papa: Math.round(r.papaPct as number), humGoal: humMinPct, papaGoal: humMinPct - minSeparationPts } : null,
     retry: a.retry,
-    listen: { title: a.nose ? "วันนี้คัดจมูกไหม?" : "เล่นเกมฟังก่อน", sub: a.nose ? `ใช่ → ${LISTEN_SUB}` : LISTEN_SUB },
+    listen: { title: a.nose ? "วันนี้คัดจมูกไหม?" : "เล่นเกมฟังก่อน", sub: a.nose ? `ถ้าใช่ ${LISTEN_SUB}` : LISTEN_SUB },
     foot:
       v.patchy
         ? "สัญญาณขาดช่วงไม่ใช้จำนวนครั้งที่ลองได้"

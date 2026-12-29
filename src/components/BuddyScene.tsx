@@ -5,14 +5,16 @@ import { BuddyStage } from "../three/buddy/BuddyStage";
 import { Icon } from "./Icon";
 // the buddy's own sizes (canvas, 2D picture) live with the buddy prototype, as for the lesson
 import "../screens/BuddyLabScreen.css";
+import "../styles/kidhead.css";
 import "../styles/check.css";
 
 /** The one friend of the lesson, the check and the listening game. */
 export const SCENE_WHO = "bunny" as const;
 
 /**
- * The child's scene of mockup B: round buttons on top, the bunny on its rug with a speech bubble, and the dock below.
- * Used by the device check (#/calibrate) and the listening game (#/listen), so the bunny stands in the same place.
+ * The child's scene in the look of Home: the notepad with rings, and the bunny on Home's island with a round picture or a
+ * bubble beside it. Used by the device check (#/calibrate) and the listening game (#/listen). On a phone the island is above
+ * the notepad; on a wide screen they stand side by side.
  */
 export function BuddyScene(p: {
   ctl: BuddyController;
@@ -20,64 +22,71 @@ export function BuddyScene(p: {
   reduced: boolean;
   title: string;
   onBack: () => void;
-  middle: ReactNode;
+  middle?: ReactNode;
   right: ReactNode;
-  bubble: ReactNode;
-  dock: ReactNode;
-  /** The adult's sheet: covers the dock on a phone, stands beside the bunny on a computer. */
+  /** Beside the bunny: the round picture, or a <BuddyBubble>. */
+  beside: ReactNode;
+  /** What the bunny says, read out by screen readers when it changes. */
+  say: string | null;
+  /** The child's notepad. */
+  pad: ReactNode;
+  /** The adult's sheet: takes the notepad's place until it is answered. */
   sheet?: ReactNode;
-  /** The sheet needs an answer before anything else: the rest cannot be reached. */
+  /** The header cannot be reached either (pause, the adult's own sheet). */
   modal?: boolean;
+  /** A wider notepad (picture cards). */
+  wide?: boolean;
   children?: ReactNode;
 }) {
+  const adult = Boolean(p.sheet);
   return (
-    <main className={`scene-b${p.sheet ? " has-sheet" : ""}${p.reduced ? " is-reduced" : ""}`}>
-      <h1 className="sr-only">{p.title}</h1>
+    <main className={`scene-b${adult ? " has-sheet" : ""}${adult && p.modal ? " is-modal" : ""}${p.wide || adult ? " is-wide" : ""}${p.reduced ? " is-reduced" : ""}`}>
       <header className="scene-b__bar" inert={p.modal}>
-        <button type="button" className="world-btn" onClick={p.onBack} aria-label="กลับหน้าหลัก">
-          <Icon name="back" size={22} />
+        <button type="button" className="scene-b__back" onClick={p.onBack} aria-label="กลับหน้าหลัก">
+          <Icon name="back" size={24} />
         </button>
+        <h1>{p.title}</h1>
         {p.middle}
         {p.right}
       </header>
+      <p className="sr-only" role="status" aria-live="polite">
+        {p.say ? `${BUDDY_LOOKS[SCENE_WHO].name}: ${p.say}` : ""}
+      </p>
       <div className="scene-b__main">
-        <section className="scene-b__stage" aria-label={`${BUDDY_LOOKS[SCENE_WHO].name} อยู่ข้างหนู`} inert={Boolean(p.sheet)}>
-          <span className="scene-b__cloud scene-b__cloud--a" aria-hidden="true" />
-          <span className="scene-b__cloud scene-b__cloud--b" aria-hidden="true" />
-          <div className="scene-b__buddy">
-            <BuddyStage ctl={p.ctl} who={SCENE_WHO} force2d={false} active={p.active} roomy />
+        <section className="scene-b__stage" aria-label={`${BUDDY_LOOKS[SCENE_WHO].name} อยู่ข้างหนู`} inert={p.modal || adult}>
+          <div className="scene-b__isle">
+            <img className="scene-b__ground" src={`${import.meta.env.BASE_URL}renders/home-island-wide.webp`} alt="" draggable={false} />
+            <div className="scene-b__buddy">
+              <BuddyStage ctl={p.ctl} who={SCENE_WHO} force2d={false} active={p.active} roomy />
+            </div>
+            <div className="scene-b__beside">{p.beside}</div>
           </div>
-          <div className="scene-b__bubble">{p.bubble}</div>
         </section>
-        <footer className="scene-b__dock" inert={Boolean(p.sheet)}>
-          {p.dock}
-        </footer>
-        {p.sheet ? (
-          <>
-            <span className="scene-b__scrim" aria-hidden="true" />
-            {p.sheet}
-          </>
-        ) : null}
+        {p.sheet ?? (
+          <section className="pad scene-pad" aria-label={p.title} inert={p.modal}>
+            <PadRings />
+            {p.pad}
+          </section>
+        )}
       </div>
       {p.children}
     </main>
   );
 }
 
-/** What the bunny says, for eyes and screen readers. */
-export function BuddySays({ text }: { text: string | null }) {
+export function PadRings() {
   return (
-    <p className="scene-b__say" role="status" aria-live="polite">
-      {text ? (
-        <>
-          <Icon name="speaker" size={14} />
-          <span>
-            <b>{BUDDY_LOOKS[SCENE_WHO].name}:</b> “{text}”
-          </span>
-        </>
-      ) : null}
-    </p>
+    <span className="pad__rings" aria-hidden="true">
+      {Array.from({ length: 7 }, (_, i) => (
+        <span key={i} />
+      ))}
+    </span>
   );
+}
+
+/** A white speech bubble beside the bunny. */
+export function BuddyBubble({ children }: { children: ReactNode }) {
+  return <div className="scene-b__bubble">{children}</div>;
 }
 
 /** Same words and buttons as the lesson's pause: nothing is listened to and nothing is counted. */

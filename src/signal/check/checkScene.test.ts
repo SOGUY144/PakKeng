@@ -56,7 +56,7 @@ const FAILS: [DailyCheckOutcome, DailyCheckDetail][] = [
 
 describe("checkScene: which picture of mockup B each moment shows", () => {
   it("silence: counts 3-2-1 only while the mic listens", () => {
-    expect(checkScene(view())).toMatchObject({ id: "silence", say: CHILD_TEXT["daily.prompt.settle"], count: null, tone: "calm", steps: ["now", "todo", "todo", "todo"] });
+    expect(checkScene(view())).toMatchObject({ id: "silence", say: CHILD_TEXT["daily.prompt.settle"], count: null, tone: "calm", steps: ["now", "todo", "todo"] });
     expect(checkScene(view({ stage: "listen", leftMs: 2999 })).count).toBe(3);
     expect(checkScene(view({ stage: "listen", leftMs: 1000 })).count).toBe(1);
     expect(checkScene(view({ stage: "listen", leftMs: 0 })).count).toBe(1);
@@ -67,14 +67,14 @@ describe("checkScene: which picture of mockup B each moment shows", () => {
     expect(checkScene(view({ stage: "listen", settleAttempt: 2, leftMs: 2000 }))).toMatchObject({ id: "silence", count: 2 });
   });
 
-  it("hum and ปาปา: the bunny shows it first (calm circle), then the circle turns purple to listen", () => {
+  it("hum and ปาปา: the bunny shows it first (calm circle), then the ring turns yellow to listen", () => {
     const hum = view({ step: "hum", promptKey: "daily.prompt.hum" });
-    expect(checkScene(hum)).toMatchObject({ id: "hum", tone: "calm", label: "ฟังก่อนนะ", buddy: "modelSpeaking", buddyWord: "มมม", steps: ["done", "now", "todo", "todo"] });
-    expect(checkScene({ ...hum, stage: "listen" })).toMatchObject({ id: "hum", tone: "listen", label: "ฮัม มมม" });
+    expect(checkScene(hum)).toMatchObject({ id: "hum", tone: "calm", label: "ฟังก่อนนะ", buddy: "modelSpeaking", buddyWord: "มมม", steps: ["done", "now", "todo"] });
+    expect(checkScene({ ...hum, stage: "listen" })).toMatchObject({ id: "hum", tone: "listen", label: "ตาหนูฮัมนะ" });
     // the lips stay shut for มมม: the live picture opens the mouth with the voice, so the bunny hums along instead
     expect(checkScene({ ...hum, stage: "listen" })).toMatchObject({ buddy: "modelSpeaking", buddyLoop: true });
     expect(checkScene(hum).buddyLoop).toBe(false);
-    expect(checkScene(view({ step: "papa", promptKey: "daily.prompt.papa", stage: "listen" }))).toMatchObject({ id: "papa", word: "ปา ปา", label: "พูด ปา ปา", buddy: "listening", steps: ["done", "done", "now", "todo"] });
+    expect(checkScene(view({ step: "papa", promptKey: "daily.prompt.papa", stage: "listen" }))).toMatchObject({ id: "papa", word: "ปา ปา", label: "ตาหนูพูดนะ", buddy: "listening", steps: ["done", "done", "now"] });
   });
 
   it("a lost signal waits, and says that it is not counted", () => {
@@ -84,7 +84,7 @@ describe("checkScene: which picture of mockup B each moment shows", () => {
   });
 
   it("result: ready, ask the adult, or the listening game", () => {
-    expect(checkScene(done(res("ok", null), "lesson", { autoInMs: 2100 }))).toMatchObject({ id: "ok", buddy: "success", steps: ["done", "done", "done", "now"] });
+    expect(checkScene(done(res("ok", null), "lesson", { autoInMs: 2100 }))).toMatchObject({ id: "ok", buddy: "success", steps: ["done", "done", "done"] });
     expect(checkScene(done(res("ok", null), "lesson", { autoInMs: 2100 })).note).toContain("3 วินาที");
     expect(checkScene(done(res("refit", "separation-small"), "retryOrListen"))).toMatchObject({ id: "unclear", say: CHILD_TEXT["daily.refit"] });
     expect(checkScene(done(res("congested", "hum-low"), "listen"))).toMatchObject({ id: "nomeasure", say: CHILD_TEXT["daily.congested"] });
@@ -92,8 +92,8 @@ describe("checkScene: which picture of mockup B each moment shows", () => {
   });
 
   it("a check that stopped early does not tick the steps it never reached", () => {
-    expect(checkScene(done(res("noisyRoom", "spoke"), "retryOrListen", { step: "settle" })).steps).toEqual(["todo", "todo", "todo", "todo"]);
-    expect(checkScene(done(res("noDevice", "no-data"), "retryOrListen", { step: "hum" })).steps).toEqual(["done", "todo", "todo", "todo"]);
+    expect(checkScene(done(res("noisyRoom", "spoke"), "retryOrListen", { step: "settle" })).steps).toEqual(["todo", "todo", "todo"]);
+    expect(checkScene(done(res("noDevice", "no-data"), "retryOrListen", { step: "hum" })).steps).toEqual(["done", "todo", "todo"]);
   });
 });
 
@@ -136,6 +136,31 @@ describe("checkAdvice: the adult's sheet", () => {
   });
 });
 
+describe("the picture in the big circle", () => {
+  it("follows the step: finger on the lips, air through the nose, air through the mouth, a smile", () => {
+    expect(checkScene(view()).picture).toBe("quiet");
+    expect(checkScene(view({ settleAttempt: 2 })).picture).toBe("quiet");
+    expect(checkScene(view({ step: "hum" })).picture).toBe("hum");
+    expect(checkScene(view({ step: "papa", stage: "listen" })).picture).toBe("papa");
+    expect(checkScene(done(res("ok", null), "lesson")).picture).toBe("smile");
+    expect(checkScene(view({ stage: "waiting", step: "hum" })).picture).toBeNull();
+    expect(checkScene(done(res("refit", "separation-small"), "retryOrListen")).picture).toBeNull();
+  });
+
+  it("asks for the air to go somewhere; it never says that the air was seen or measured there", () => {
+    for (const step of ["hum", "papa"] as const)
+      for (const stage of ["prompt", "listen"] as const) {
+        const { hint } = checkScene(view({ step, stage }));
+        expect(hint).toMatch(/^ให้ลมออกทาง/);
+        expect(hint).not.toMatch(/กำลัง|แล้ว/);
+      }
+  });
+
+  it("the adult's advice names the colour that the ring really has", () => {
+    for (const d of ["hum-quiet", "papa-quiet"] as const) expect(checkAdvice(done(res("tooQuiet", d), "retryOrListen"))!.retry.sub).toContain("สีเหลือง");
+  });
+});
+
 describe("wording", () => {
   it("never blames the child, asks for a louder voice, or promises that the clinician already sees it", () => {
     const views = [
@@ -151,11 +176,11 @@ describe("wording", () => {
     ];
     for (const v of views) {
       const s = checkScene(v);
-      for (const t of [s.word, s.label, s.say ?? "", s.note]) {
+      for (const t of [s.word, s.label, s.say ?? "", s.hint ?? "", s.note]) {
         expect(t).not.toMatch(/ผิด|พลาด|ตะโกน|ดัง ๆ|ดังขึ้น|หมอเห็น|หมอจะเห็น/);
       }
       // what the child sees and hears also follows the app's own list of guilt words
-      for (const t of [s.word, s.label, s.say ?? ""]) expect(t).not.toMatch(GUILT_PATTERN);
+      for (const t of [s.word, s.label, s.say ?? "", s.hint ?? ""]) expect(t).not.toMatch(GUILT_PATTERN);
       const a = checkAdvice(v);
       if (a) expect(Object.values(a).map((x) => JSON.stringify(x)).join()).not.toMatch(/ผิด|พลาด|ตะโกน|หมอเห็น|หมอจะเห็น|แม่นยำ|วินิจฉัย/);
     }

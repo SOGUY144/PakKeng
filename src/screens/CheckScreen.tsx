@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { BuddySays, BuddyScene, PauseCard, SCENE_WHO } from "../components/BuddyScene";
-import { AdultSheet, AdviceSheet, CheckCircle, CheckPicture, CheckSteps, ListenPreview } from "../components/CheckParts";
+import { AirCircle, LipsPair } from "../components/AirPicture";
+import { BuddyBubble, BuddyScene, PauseCard, SCENE_WHO } from "../components/BuddyScene";
+import { AdultSheet, AdviceSheet, CheckSteps, ListenPreview } from "../components/CheckParts";
 import { Icon } from "../components/Icon";
 import { CheckLog } from "../data/dailyChecks";
 import { useActiveChild, useDB } from "../data/store";
@@ -20,7 +21,7 @@ import { useSourceGuard } from "./useSourceGuard";
 import "../styles/lesson.css";
 
 /**
- * #/calibrate — screen B, the check before play (design/mockups/B-before-play.html, approved 21 ธ.ค. 2569):
+ * #/calibrate — screen B, the check before play (flow of design/mockups/B-before-play.html, look of Home since 29 ธ.ค. 2569):
  * quiet for 3 s → hum มมม → say ปาปา → the lesson, or (device not ready) the adult chooses: try again, or the
  * listening game that measures nothing. Logic and wording live in src/signal/check (tested); this file draws them,
  * speaks the bunny's lines and saves the result.
@@ -123,6 +124,12 @@ export function CheckScreen() {
     wasAdult.current = adult;
   }, [adult]);
 
+  // a sheet taller than the screen may have been scrolled: the next step starts at the bunny again
+  const sheetOpen = adult || advice !== null;
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [sheetOpen]);
+
   const openAdult = () => {
     runtime.pause();
     setAdult(true);
@@ -143,73 +150,55 @@ export function CheckScreen() {
   const left = reduced ? Math.ceil(v.leftMs / 1000) * 1000 : v.leftMs;
   const share = v.stage === "listen" ? Math.min(1, left / v.totalMs) : null;
 
+  const picture = scene.picture ? (
+    <AirCircle picture={scene.picture} share={share ?? (scene.id === "ok" ? null : 0)} tone={scene.tone} count={scene.count} hint={scene.hint} label={[scene.hint, scene.count === null ? null : `เหลือ ${scene.count} วินาที`].filter(Boolean).join(" · ") || scene.word} />
+  ) : null;
+
   return (
     <BuddyScene
       ctl={ctl}
       active={!paused}
       reduced={reduced}
-      title="เช็กเครื่องก่อนเล่น"
+      title="เช็กไมค์"
       onBack={() => navigate("home")}
       modal={adult}
-      middle={
-        scene.id === "nomeasure" ? (
-          <p className="check-days">
-            {days > 0 ? (
-              <span className="check-days__chip">
-                <span className="check-days__tick" aria-hidden="true">
-                  <Icon name="check" size={16} />
-                </span>
-                ฝึก {days}/7 วัน
-              </span>
-            ) : null}
-          </p>
-        ) : (
-          <CheckSteps marks={scene.steps} />
-        )
-      }
+      say={scene.say}
       right={
-        <button ref={adultBtn} type="button" className="world-btn scene-b__adult" onClick={openAdult} aria-label="สำหรับผู้ใหญ่ (พักการเช็ก)">
-          <Icon name="user" size={22} />
+        <button ref={adultBtn} type="button" className="scene-b__adult" onClick={openAdult} aria-label="ผู้ใหญ่ (พักการเช็ก)">
+          <span aria-hidden="true">
+            <Icon name="user" size={20} />
+          </span>
+          ผู้ใหญ่
         </button>
       }
-      bubble={
+      beside={picture ?? <BuddyBubble>{scene.id === "nomeasure" ? <ListenPreview /> : <p>{scene.say ?? scene.word}</p>}</BuddyBubble>}
+      pad={
         <>
-          {scene.id === "nomeasure" ? (
-            <ListenPreview />
-          ) : (
-            <span className={`scene-b__pic scene-b__pic--${scene.id}`} aria-hidden="true">
-              <CheckPicture id={scene.id} />
-            </span>
-          )}
-          <span className={`scene-b__word${scene.id === "hum" || scene.id === "papa" ? "" : " scene-b__word--md"}`} lang="th">
-            {scene.word}
-          </span>
-        </>
-      }
-      dock={
-        <>
-          <BuddySays text={scene.say} />
+          <div className="scene-pad__top">
+            <p className="scene-pad__label">{scene.label}</p>
+            <p className={`scene-pad__word${scene.id === "hum" || scene.id === "papa" || scene.id === "silence" ? "" : " scene-pad__word--m"}`} lang="th">
+              {scene.word}
+            </p>
+            {scene.id === "ok" || scene.id === "waiting" ? null : <p className="scene-pad__say">{scene.say}</p>}
+          </div>
           {scene.id === "ok" ? (
-            <button key="go" type="button" className="btn btn--primary btn--lg scene-b__go" onClick={() => navigate("lesson")} autoFocus>
+            <button key="go" type="button" className="pad__go" onClick={() => navigate("lesson")} autoFocus>
               <Icon name="play" size={24} /> ไปเล่นกัน
             </button>
           ) : scene.id === "nomeasure" ? (
-            <button key="listen" type="button" className="btn btn--primary btn--lg scene-b__go" onClick={() => navigate("listen")} autoFocus>
+            <button key="listen" type="button" className="pad__go" onClick={() => navigate("listen")} autoFocus>
               <Icon name="play" size={24} /> ไปเล่นเกมฟัง
             </button>
-          ) : (
-            <>
-              <CheckCircle scene={scene} share={share} />
-              <span className="check-dots" aria-hidden="true">
-                {scene.count !== null ? [1, 2, 3].map((i) => <i key={i} className={i <= (scene.count ?? 0) ? undefined : "is-off"} />) : null}
-              </span>
-              <p className="scene-b__label">{scene.label}</p>
-            </>
-          )}
-          <p className="scene-b__note">
-            <Icon name={scene.id === "hum" || scene.id === "papa" ? "clock" : scene.id === "ok" ? "check" : "info"} size={14} />
-            <span>{scene.note}</span>
-          </p>
+          ) : null}
+          {scene.id === "papa" ? <LipsPair /> : null}
+          {scene.id !== "nomeasure" ? (
+            <CheckSteps marks={scene.steps} />
+          ) : days > 0 ? (
+            <p className="check-days">
+              <Icon name="check" size={18} /> ฝึก {days}/7 วัน
+            </p>
+          ) : null}
+          <p className="scene-pad__note">{scene.note}</p>
         </>
       }
       sheet={

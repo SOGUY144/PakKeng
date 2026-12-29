@@ -2,46 +2,9 @@ import { useEffect, useRef, type ReactNode } from "react";
 import type { CheckAdvice, CheckScene, StepMark } from "../signal/check/checkScene";
 import { DEMO_CHECKS, type DemoCheck } from "../signal/check/demoChecks";
 import { BaffleDiagram } from "./Art";
+import { PadRings } from "./BuddyScene";
 import { FriendPicture, SourceSwitch } from "./CallParts";
 import { Icon } from "./Icon";
-
-const INK = "#6b3446";
-
-/** The picture in the bubble: what to do, for a child who does not read yet (drawn as in mockup B). */
-export function CheckPicture({ id }: { id: CheckScene["id"] }) {
-  switch (id) {
-    case "silence":
-      return (
-        <svg viewBox="0 0 100 100" aria-hidden="true">
-          <path d="M26 58c7-8 15-9 24-5 9-4 17-3 24 5-6 10-14 15-24 15S32 68 26 58z" fill="#f3a9bd" stroke={INK} strokeWidth="4" strokeLinejoin="round" />
-          <rect x="43" y="18" width="14" height="56" rx="7" fill="#f6f0d2" stroke="#b9ab78" strokeWidth="4" />
-        </svg>
-      );
-    case "hum":
-      return (
-        <svg viewBox="0 0 100 100" aria-hidden="true">
-          <path d="M50 22c-4 11-9 19-14 27-3 5 1 10 6 10h16c5 0 9-5 6-10-5-8-10-16-14-27z" fill="#ffd9c4" stroke={INK} strokeWidth="4" strokeLinejoin="round" />
-          <path d="M30 26a26 26 0 0 0 0 30M20 20a38 38 0 0 0 0 42M70 26a26 26 0 0 1 0 30M80 20a38 38 0 0 1 0 42" fill="none" stroke="var(--air-nose-line)" strokeWidth="5" strokeLinecap="round" />
-          <path d="M36 80q14 5 28 0" fill="none" stroke={INK} strokeWidth="6" strokeLinecap="round" />
-        </svg>
-      );
-    case "papa":
-      return (
-        <svg viewBox="0 0 100 100" aria-hidden="true">
-          <ellipse cx="34" cy="50" rx="16" ry="18" fill="#5b2438" />
-          <ellipse cx="34" cy="60" rx="9" ry="5" fill="#ff9fb4" />
-          <path d="M54 42c12-4 20 3 30-1M54 58c12 4 20-2 30 2" fill="none" stroke="var(--air-mouth-line)" strokeWidth="6" strokeLinecap="round" />
-          <circle cx="88" cy="50" r="8" fill="var(--air-mouth)" stroke="var(--air-mouth-line)" strokeWidth="3" />
-        </svg>
-      );
-    case "noisy":
-      return <Icon name="ear" size={64} />;
-    case "ok":
-      return <Icon name="check" size={64} />;
-    default:
-      return <Icon name="clock" size={60} />;
-  }
-}
 
 /** Three of the listening game's pictures (the same ones the game shows). */
 export function ListenPreview() {
@@ -63,8 +26,7 @@ export function ListenPreview() {
 const STEP: { icon: string; label: string }[] = [
   { icon: "ear", label: "เงียบ" },
   { icon: "nose", label: "ฮัม มมม" },
-  { icon: "mouth", label: "พูด ปาปา" },
-  { icon: "play", label: "ไปเรียน" },
+  { icon: "mouth", label: "พูด ปา ปา" },
 ];
 const MARK: Record<StepMark, string> = { done: "เสร็จแล้ว", now: "กำลังทำ", todo: "ยังไม่ถึง" };
 
@@ -73,26 +35,16 @@ export function CheckSteps({ marks }: { marks: CheckScene["steps"] }) {
     <ol className="check-steps" aria-label="ขั้นก่อนเล่น">
       {STEP.map((s, i) => (
         <li key={s.icon} className={`is-${marks[i]}`} aria-current={marks[i] === "now" ? "step" : undefined}>
-          <span className="check-steps__dot" role="img" aria-label={`${s.label} · ${MARK[marks[i]]}`}>
-            <Icon name={marks[i] === "done" ? "check" : s.icon} size={20} />
+          <span className="check-steps__dot" aria-hidden="true">
+            <Icon name={marks[i] === "done" ? "check" : s.icon} size={22} />
+          </span>
+          <span>
+            {s.label}
+            <span className="sr-only"> {MARK[marks[i]]}</span>
           </span>
         </li>
       ))}
     </ol>
-  );
-}
-
-/** The big circle: a 3-2-1 countdown, or the step's icon with the time left around it. */
-export function CheckCircle({ scene, share }: { scene: CheckScene; share: number | null }) {
-  const icon = scene.id === "noisy" ? "refresh" : scene.id === "waiting" ? "clock" : scene.tone === "listen" ? (scene.id === "hum" ? "nose" : "mouth") : "ear";
-  return (
-    <div className={`check-circle check-circle--${scene.tone}`} role="timer" aria-label={scene.count !== null ? `เหลือ ${scene.count} วินาที` : scene.label}>
-      <svg className="check-circle__ring" viewBox="0 0 100 100" aria-hidden="true">
-        <circle className="check-circle__track" cx="50" cy="50" r="46" />
-        {share !== null ? <circle className="check-circle__left" cx="50" cy="50" r="46" strokeDasharray={`${Math.max(0, share) * 289} 289`} /> : null}
-      </svg>
-      {scene.count !== null ? <span className="check-circle__num">{scene.count}</span> : <Icon name={icon} size={50} />}
-    </div>
   );
 }
 
@@ -104,7 +56,7 @@ function Sheet({ title, modal, children, onClose }: { title: string; modal?: boo
   }, []);
   return (
     <section
-      className="check-sheet"
+      className="pad check-sheet"
       role="dialog"
       aria-modal={modal}
       aria-labelledby="check-sheet-title"
@@ -112,9 +64,9 @@ function Sheet({ title, modal, children, onClose }: { title: string; modal?: boo
         if (e.key === "Escape") onClose?.();
       }}
     >
-      <span className="check-sheet__grab" aria-hidden="true" />
+      <PadRings />
       <p className="check-sheet__tag">
-        <Icon name="user" size={14} /> สำหรับผู้ใหญ่
+        <Icon name="user" size={18} /> สำหรับผู้ใหญ่
       </p>
       <h2 id="check-sheet-title" ref={ref} tabIndex={-1}>
         {title}
@@ -156,8 +108,8 @@ export function AdviceSheet({ advice, onRetry, onListen }: { advice: CheckAdvice
       <p className="check-sheet__why">{advice.reason}</p>
       {c ? (
         <div className="check-compare" role="img" aria-label={`มมม ควรออกจมูกมาก ได้ออกจมูก ${c.hum}% · ปาปา ควรออกปากมาก ได้ออกจมูก ${c.papa}%`}>
-          <CompareRow word="มมม" nasal={c.hum} goal={c.humGoal} note="ควรออกจมูกมาก" />
-          <CompareRow word="ปาปา" nasal={c.papa} goal={c.papaGoal} note="ควรออกปากมาก" />
+          <CompareRow word="มมม" nasal={c.hum} goal={c.humGoal} note={`ควรออกจมูกมาก · ได้ออกจมูก ${c.hum}%`} />
+          <CompareRow word="ปาปา" nasal={c.papa} goal={c.papaGoal} note={`ควรออกปากมาก · ได้ออกจมูก ${c.papa}%`} />
           <div className="check-compare__legend">
             <span>
               <i className="is-oral" /> ออกปาก
@@ -225,7 +177,7 @@ export function AdultSheet({ mock, demo, onDemo, onClose }: { mock: boolean; dem
         <summary>เปลี่ยนแหล่งสัญญาณ</summary>
         <SourceSwitch />
       </details>
-      <button type="button" className="btn btn--primary btn--block" onClick={onClose}>
+      <button type="button" className="pad__go" onClick={onClose}>
         <Icon name="play" size={20} /> เช็กต่อ
       </button>
       <p className="check-sheet__foot">การเช็กนี้ดูว่าเครื่องแยกเสียงจมูกกับเสียงปากได้หรือยัง ไม่ใช่การตรวจหรือให้คะแนนน้อง</p>

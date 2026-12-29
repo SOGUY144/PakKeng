@@ -19,7 +19,7 @@
 | หน้า | ไฟล์ | ภาพหน้าจอ (`design/shots/`) |
 |---|---|---|
 | A · ครูพาพูด (หน้าเรียน) 6 สถานะ: พูดให้ดู / ตาน้อง / กำลังฟัง / สำเร็จ / ลองอีกครั้ง / ผู้ใหญ่ให้คะแนน | `mockups/A-lesson.html` | `A-lesson-board.png` · `A-lesson-{demo,turn,listen,success,retry,parent}-{phone,desktop}.png` · `A-lesson-{demo,listen,retry}-ipad.png` |
-| B · ก่อนเล่น: เงียบ 3 วินาที → ฮัม “มมม” → พูด “ปาปา” → พร้อม + ทางแยก (ห้องดัง / ค่าไม่แยก / เกมไม่วัดค่า) | `mockups/B-before-play.html` | `B-before-play-board.png` · `B-before-play-{silence,hum,papa,ok,noisy,unclear,nomeasure}-phone.png` · `B-before-play-{silence,papa,unclear,nomeasure}-desktop.png` |
+| B · ก่อนเล่น: เงียบ 3 วินาที → ฮัม “มมม” → พูด “ปาปา” → พร้อม + ทางแยก (ห้องดัง / ค่าไม่แยก / เกมไม่วัดค่า) · ขั้นตอนยังใช้ตามนี้ แต่หน้าตาเปลี่ยนเป็นชุดเดียวกับหน้าแรกแล้ว (29 ธ.ค. 2569) | `mockups/B-before-play.html` | `B-before-play-board.png` · `B-before-play-{silence,hum,papa,ok,noisy,unclear,nomeasure}-phone.png` · `B-before-play-{silence,papa,unclear,nomeasure}-desktop.png` |
 | C · สถานะเครื่อง: หลุด / กำลังต่อใหม่ / ต่อแล้ว / ต่อไม่ได้ + จับคู่ QR: สแกน → เจอเครื่อง → ต่อแล้ว | `mockups/C-device.html` | `C-device-board.png` · `C-device-{lost,reconnecting,back,failed,pair-scan,pair-found,pair-done}-phone.png` · `C-device-{lost,reconnecting,failed,pair-scan,pair-found,pair-done}-desktop.png` |
 | D · ก่อน/หลัง 5 จุดจากรีวิว (แถวเกมอื่น, การ์ดม่วง, แท็บ dashboard, ชื่อเกม, ข้อความกำกับ) | `mockups/D-fixes.html` | `D-fixes-board.png` |
 | D1 · หน้าแรกฉบับแก้ (จุดนับครั้งที่พูด + แถวเกมอื่น + ข้อความกำกับ) | `mockups/D1-home.html` | `D1-home-phone.png` · `D1-home-1210.png` · `D1-home-1280.png` · `D1-home-desktop.png` |

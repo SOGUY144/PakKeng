@@ -1,170 +1,260 @@
-/* Screen B (#/calibrate) and the listening game (#/listen): the scene of design/mockups/B-before-play.html.
-   Blue and orange appear only for mouth and nose values (pictures of the two sounds, the compare bars). */
+/* The check before play (#/calibrate) and the listening game (#/listen), in the look of Home: dotted sky, the notepad with
+   rings (.pad in kidhead.css) and Home's island with the bunny on it. Blue and orange appear only for mouth and nose. */
 
 .scene-b {
-  position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   width: 100%;
-  height: 100dvh;
-  min-height: 600px;
-  overflow: hidden;
-  background:
-    radial-gradient(120% 60% at 50% 0%, var(--sky-top) 0%, transparent 70%),
-    linear-gradient(180deg, #efe9ff 0%, var(--sky-bottom) 100%);
+  min-height: 100dvh;
+  overflow: clip;
+  background: #c5e9f4 radial-gradient(#fff 1.6px, transparent 1.8px) 0 0 / 26px 26px;
+  color: var(--ink);
 }
 
+.scene-b :is(button, summary):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* ---------- top ---------- */
 .scene-b__bar {
   z-index: 3;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   padding: 14px 16px 6px;
 }
 
-.scene-b__adult {
-  color: var(--ink-3);
+.scene-b__bar h1 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 600;
+  line-height: 1.35;
 }
 
-.scene-b__main {
-  position: relative;
+.scene-b__back,
+.scene-b__adult {
+  flex: none;
+  border: 0;
+  background: #fff;
+  box-shadow: 0 3px 0 rgba(60, 70, 90, 0.14);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.scene-b__back:hover,
+.scene-b__adult:hover {
+  background: #eef7fa;
+}
+
+.scene-b__back {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.scene-b__adult {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 4px 18px 4px 7px;
+  border-radius: 26px;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.scene-b__adult > span {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #d3edf5;
+  color: #17404f;
+}
+
+/* ---------- the island: everything on it is placed in shares of its picture (1472 × 1184) ---------- */
+.scene-b__main {
+  display: grid;
+  grid-template-rows: minmax(300px, 1fr) auto;
   min-width: 0;
-  min-height: 0;
 }
 
 .scene-b__stage {
   position: relative;
   min-width: 0;
-  min-height: 0;
-  overflow: hidden;
+  container-type: size;
+}
+
+.scene-b__isle {
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: min(126cqw, 124cqh, 780px);
+  aspect-ratio: 1472 / 1184;
+  transform: translateX(-50%);
+  container-type: inline-size;
+}
+
+.scene-b__ground {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 /* the bunny and its rug come from the 3D scene (or its 2D picture); this box only places them */
 .scene-b__buddy {
   position: absolute;
-  inset: 0 28px 0 -28px;
+  left: 4%;
+  top: -8%;
+  width: 62%;
+  height: 84%;
 }
 
-/* the 2D picture has no camera: it is sized here */
-.scene-b__buddy > .buddy2d {
-  inset: auto 0 0;
-  height: 70%;
-}
-
-.scene-b__cloud {
+.scene-b__beside {
   position: absolute;
-  width: 120px;
-  height: 44px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.75);
+  z-index: 2;
+  /* the island is wider than a phone: stay inside the screen */
+  right: 12.5%;
+  top: 5%;
 }
 
-.scene-b__cloud::before,
-.scene-b__cloud::after {
-  content: "";
+/* ---------- the round picture ---------- */
+.air-circle {
+  position: relative;
+  width: 43.5cqw;
+  aspect-ratio: 1;
+}
+
+.air-circle__disc {
   position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 7.5%;
   border-radius: 50%;
-  background: inherit;
+  background: #fff;
+  box-shadow: 0 5px 0 rgba(60, 70, 90, 0.14);
 }
 
-.scene-b__cloud::before {
-  width: 54px;
-  height: 54px;
-  left: 18px;
-  top: -26px;
+.air-circle__disc img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
 }
 
-.scene-b__cloud::after {
-  width: 40px;
-  height: 40px;
-  left: 58px;
-  top: -16px;
-}
-
-.scene-b__cloud--a {
-  left: -30px;
-  top: 70px;
-  transform: scale(0.8);
-}
-
-.scene-b__cloud--b {
-  right: -40px;
-  bottom: 150px;
-  transform: scale(0.65);
-  opacity: 0.8;
-}
-
-/* ---------- speech bubble ---------- */
-.scene-b__bubble {
+.air-circle__tail {
   position: absolute;
-  top: 14px;
-  right: 14px;
-  z-index: 3;
+  left: -7%;
+  bottom: 13%;
+  width: 24%;
+  height: 19%;
+  background: #fff;
+  clip-path: polygon(0 100%, 58% 0, 100% 62%);
+}
+
+.air-circle__ring {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.air-circle__ring circle {
+  fill: none;
+  stroke-width: 3.6;
+}
+
+.air-circle__track {
+  stroke: #e3eef2;
+}
+
+.air-circle__left {
+  stroke: #57b3cd;
+}
+
+.air-circle--listen .air-circle__track {
+  stroke: #fff0b8;
+}
+
+.air-circle--listen .air-circle__left {
+  stroke: #e0a800;
+}
+
+.air-circle__count {
+  position: absolute;
+  top: 1%;
+  right: -2%;
+  display: grid;
+  place-items: center;
+  width: 25%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 3px 0 rgba(60, 70, 90, 0.14);
+  font-family: var(--font-display);
+  font-size: 6.8cqw;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.air-circle__hint {
+  position: absolute;
+  bottom: -5%;
+  left: 50%;
+  padding: 4px 14px;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 3px 0 rgba(60, 70, 90, 0.14);
+  font-family: var(--font-display);
+  font-size: clamp(15px, 2.3cqw, 21px);
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+/* ---------- a speech bubble instead of the picture ---------- */
+.scene-b__bubble {
+  position: relative;
   display: grid;
   justify-items: center;
   gap: 6px;
-  width: 204px;
-  padding: 16px 14px 14px;
-  border-radius: 30px;
-  background: var(--surface);
-  box-shadow:
-    var(--shadow-2),
-    inset 0 -4px 0 rgba(34, 31, 59, 0.06);
+  width: 37cqw;
+  padding: 14px 12px;
+  border-radius: 26px;
+  background: #fff;
+  box-shadow: 0 3px 0 rgba(60, 70, 90, 0.14);
+  font-family: var(--font-display);
+  font-size: clamp(16px, 2.9cqw, 24px);
+  font-weight: 600;
+  line-height: 1.45;
   text-align: center;
+  text-wrap: balance;
 }
 
 .scene-b__bubble::after {
   content: "";
   position: absolute;
-  left: 24px;
-  bottom: -24px;
-  width: 42px;
-  height: 28px;
-  background: var(--surface);
-  clip-path: polygon(30% 0, 100% 0, 0 100%);
+  left: 28px;
+  bottom: -18px;
+  width: 32px;
+  height: 20px;
+  background: #fff;
+  clip-path: polygon(20% 0, 100% 0, 0 100%);
 }
 
-.scene-b__pic {
-  display: grid;
-  place-items: center;
-  width: 104px;
-  height: 104px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 35%, #fff 0%, var(--primary-soft) 70%);
-  color: var(--primary-text);
-}
-
-.scene-b__pic > svg[viewBox="0 0 100 100"] {
-  width: 84%;
-  height: 84%;
-}
-
-.scene-b__pic--hum {
-  background: radial-gradient(circle at 50% 35%, #fff 0%, var(--nasal-soft) 70%);
-}
-
-.scene-b__pic--papa {
-  background: radial-gradient(circle at 50% 35%, #fff 0%, var(--oral-soft) 70%);
-}
-
-.scene-b__pic--ok {
-  background: radial-gradient(circle at 50% 35%, #fff 0%, var(--candy-mint-soft) 70%);
-  color: var(--ok);
-}
-
-.scene-b__word {
-  font-family: var(--font-display);
-  font-size: 56px;
-  font-weight: 600;
-  line-height: 1.15;
-  color: var(--ink);
-}
-
-.scene-b__word--md {
-  font-size: 32px;
-  line-height: 1.3;
+.scene-b__bubble p {
+  margin: 0;
 }
 
 .scene-b__preview {
@@ -179,286 +269,167 @@
   place-items: center;
   aspect-ratio: 1;
   border-radius: 16px;
-  background: var(--candy-mint-soft);
+  background: #e4f5fa;
   overflow: hidden;
-}
-
-.scene-b__preview > span:nth-child(2) {
-  background: var(--candy-lemon-soft);
-}
-
-.scene-b__preview > span:nth-child(3) {
-  background: var(--candy-lilac-soft);
 }
 
 .scene-b__preview img {
   width: 88%;
 }
 
-/* ---------- the dock ---------- */
-.scene-b__dock {
-  position: relative;
-  z-index: 4;
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 10px;
-  min-width: 0;
-  min-height: 296px;
-  padding: 14px 18px 22px;
-  border-radius: 32px 32px 0 0;
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 -12px 30px -20px rgba(76, 58, 153, 0.45);
-}
-
-.scene-b__say {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 1.5em;
-  margin: 0;
-  color: var(--ink-3);
-  font-size: var(--fs-small);
-  line-height: 1.4;
+/* ---------- the notepad (one column here; .scene-b outranks Home's own .pad layouts) ---------- */
+.scene-b .scene-pad {
+  grid-template: none / minmax(0, 1fr);
+  align-content: start;
+  gap: 14px;
+  margin: 12px 16px 18px;
+  padding: 28px 20px 14px;
   text-align: center;
 }
 
-.scene-b__say svg,
-.scene-b__note svg {
-  flex: none;
-}
-
-.scene-b__say b {
-  color: var(--ink-2);
-  font-weight: 600;
-}
-
-.scene-b__label {
+.scene-pad p {
   margin: 0;
+}
+
+.scene-pad__label {
   font-family: var(--font-display);
-  font-size: 1.3rem;
+  font-size: 1.15rem;
   font-weight: 600;
-  line-height: 1.3;
-  text-align: center;
-  color: var(--ink);
+  line-height: 1.4;
 }
 
-/* the icon sits in the text, so it stays beside the first word when the note takes two lines */
-.scene-b__note {
-  margin: 0;
-  color: var(--ink-3);
+.scene-pad__word {
+  font-family: var(--font-display);
+  font-size: 80px;
+  font-weight: 700;
+  line-height: 1.42;
+  white-space: nowrap;
+}
+
+.scene-pad__word--m {
+  font-size: 52px;
+}
+
+.scene-pad__say {
+  font-size: 1.05rem;
+  font-weight: 500;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.scene-pad__note {
+  padding-top: 10px;
+  border-top: 2px dashed #cfd9de;
+  color: var(--ink-2);
   font-size: var(--fs-xs);
-  line-height: 1.45;
-  text-align: center;
+  line-height: 1.5;
   text-wrap: balance;
 }
 
-.scene-b__note svg {
-  display: inline-block;
-  margin-right: 6px;
-  vertical-align: -2px;
+.scene-pad .pad__go,
+.check-sheet .pad__go {
+  border: 0;
+  cursor: pointer;
 }
 
-.scene-b__go {
-  min-width: 240px;
-  min-height: 64px;
-  margin: 22px 0 14px;
-  font-size: 1.3rem;
+.lips-pair {
+  display: none;
 }
 
-/* ---------- step dots, practice days ---------- */
+.lips-pair > span {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.lips-pair img {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 5px #cfe3ea;
+}
+
+.lips-pair > svg {
+  margin-bottom: 30px;
+  color: var(--ink-2);
+}
+
 .check-steps {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .check-steps li {
-  display: flex;
-  align-items: center;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  color: var(--ink-2);
+  font-size: 0.95rem;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
-.check-steps li + li::before {
-  content: "";
-  width: 14px;
-  height: 4px;
-  margin: 0 4px;
-  border-radius: 4px;
-  background: var(--line-strong);
+.check-steps li.is-now {
+  color: var(--ink);
+  font-weight: 700;
 }
 
-.check-steps li.is-done + li::before {
-  background: var(--primary);
+.check-steps li.is-done {
+  color: var(--ink);
 }
 
 .check-steps__dot {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 42px;
+  height: 42px;
+  border: 2px dashed #8fa0ab;
   border-radius: 50%;
-  background: var(--surface);
-  color: var(--ink-3);
-  box-shadow: var(--shadow-1);
+  background: #fff;
 }
 
-.check-steps .is-now .check-steps__dot {
-  background: var(--primary);
-  color: #fff;
-  box-shadow: 0 4px 0 var(--primary-deep);
+.is-now > .check-steps__dot {
+  border: 3px solid #b07a00;
+  background: #fff3c4;
 }
 
-.check-steps .is-done .check-steps__dot {
-  background: var(--primary-soft);
-  color: var(--primary-text);
+.is-done > .check-steps__dot {
+  border: 0;
+  background: #bfe8cf;
+  color: #0f5c42;
 }
 
 .check-days {
-  flex: 1;
-  display: flex;
-  justify-content: center;
-  margin: 0;
-}
-
-.check-days__chip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 4px 14px 4px 10px;
-  border-radius: 999px;
-  background: var(--candy-mint-soft);
-  color: var(--candy-mint-ink);
+  justify-content: center;
+  gap: 6px;
+  color: #0f5c42;
   font-family: var(--font-display);
+  font-size: 1.05rem;
   font-weight: 600;
 }
 
-.check-days__tick {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--ok);
-  color: #fff;
-}
-
-/* ---------- the big circle ---------- */
-.check-circle {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 112px;
-  height: 112px;
-  margin: 14px 0 8px;
-  border-radius: 50%;
-}
-
-.check-circle--calm {
-  background: var(--surface);
-  color: var(--primary-text);
-  box-shadow:
-    inset 0 0 0 3px var(--primary-soft),
-    var(--shadow-clay);
-}
-
-.check-circle--listen {
-  background: var(--primary);
-  color: #fff;
-  box-shadow:
-    0 6px 0 var(--primary-deep),
-    0 16px 26px -12px rgba(76, 45, 191, 0.7);
-}
-
-.check-circle__ring {
-  position: absolute;
-  inset: -14px;
-  width: calc(100% + 28px);
-  height: calc(100% + 28px);
-  transform: rotate(-90deg);
-}
-
-.check-circle__ring circle {
-  fill: none;
-  stroke-width: 6;
-}
-
-.check-circle__track {
-  stroke: rgba(108, 75, 244, 0.16);
-}
-
-.check-circle__left {
-  stroke: var(--primary);
-  stroke-linecap: round;
-}
-
-.check-circle__num {
-  font-family: var(--font-display);
-  font-size: 60px;
-  font-weight: 600;
-  line-height: 1;
-}
-
-.check-dots {
-  display: flex;
-  gap: 10px;
-}
-
-.check-dots:empty {
-  display: none;
-}
-
-.check-dots i {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--primary);
-}
-
-.check-dots i.is-off {
-  background: var(--surface-sunken);
-}
-
-/* ---------- the adult's sheet ---------- */
-.scene-b__scrim {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  background: rgba(34, 31, 59, 0.28);
-}
-
-.check-sheet {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 6;
-  display: grid;
-  gap: 12px;
-  max-height: 100%;
-  padding: 18px 18px 22px;
-  border-radius: 26px 26px 0 0;
-  background: var(--surface);
+/* ---------- the adult's sheet: the same paper, in the notepad's place ---------- */
+.scene-b .check-sheet {
+  grid-template: none / minmax(0, 1fr);
+  align-content: start;
+  gap: 14px;
+  margin: 12px 16px 18px;
+  padding: 28px 20px 18px;
   font-family: var(--font-sans);
-  box-shadow: 0 -18px 40px -16px rgba(34, 31, 59, 0.35);
-  overflow-y: auto;
 }
 
 .check-sheet > * {
   min-width: 0;
-}
-
-.check-sheet__grab {
-  justify-self: center;
-  width: 44px;
-  height: 5px;
-  border-radius: 5px;
-  background: var(--line-strong);
 }
 
 .check-sheet__tag {
@@ -474,9 +445,10 @@
 .check-sheet h2 {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 1.05rem;
+  font-size: 1.3rem;
   font-weight: 700;
-  line-height: 1.45;
+  line-height: 1.4;
+  text-wrap: balance;
 }
 
 .check-sheet h2:focus {
@@ -495,6 +467,7 @@
   color: var(--ink-3);
   font-size: var(--fs-xs);
   line-height: 1.5;
+  text-wrap: pretty;
 }
 
 .check-sheet__tips {
@@ -520,7 +493,7 @@
   gap: 6px;
   padding: 12px 14px;
   border-radius: 14px;
-  background: var(--adult-zone);
+  background: #eef7fa;
 }
 
 .check-demo__label {
@@ -534,22 +507,22 @@
   gap: 8px;
   padding: 12px 14px;
   border-radius: 14px;
-  background: var(--adult-zone);
+  background: #eef7fa;
   font-size: 0.85rem;
 }
 
 .check-compare__row {
   display: grid;
-  grid-template-columns: 54px minmax(0, 1fr) 76px;
+  grid-template-columns: 54px minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
+  gap: 2px 10px;
 }
 
 .check-compare__bar {
   position: relative;
   height: 14px;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--oral-tint) 0 var(--oral), var(--nasal-tint) var(--oral) 100%);
+  background: linear-gradient(90deg, #2563eb 0 var(--oral), #e8692a var(--oral) 100%);
 }
 
 .check-compare__bar::after {
@@ -564,6 +537,7 @@
 }
 
 .check-compare__row small {
+  grid-column: 2;
   color: var(--ink-3);
   font-size: 0.75rem;
   line-height: 1.3;
@@ -587,11 +561,11 @@
 }
 
 .check-compare__legend .is-oral {
-  background: var(--oral-tint);
+  background: #2563eb;
 }
 
 .check-compare__legend .is-nasal {
-  background: var(--nasal-tint);
+  background: #e8692a;
 }
 
 .check-compare__legend .is-goal {
@@ -607,8 +581,8 @@
   width: 100%;
   min-height: 76px;
   padding: 8px 14px 8px 8px;
-  border: 1.5px solid var(--line-strong);
-  border-radius: 18px;
+  border: 2px solid #cfe3ea;
+  border-radius: 20px;
   background: var(--surface);
   color: var(--ink);
   font-family: var(--font-sans);
@@ -617,12 +591,25 @@
 }
 
 .check-option:hover {
-  background: var(--surface-muted);
+  background: #eef7fa;
 }
 
 .check-option--main {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px var(--primary-soft);
+  border-color: transparent;
+  background: #ffd23f;
+  box-shadow: 0 5px 0 #d9a400;
+}
+
+.check-option--main:hover {
+  background: #ffda5e;
+}
+
+.check-option--main small {
+  color: var(--ink-2);
+}
+
+.check-option--main .check-option__pic {
+  background: #fff;
 }
 
 .check-option__pic {
@@ -631,8 +618,8 @@
   width: 64px;
   height: 64px;
   border-radius: 14px;
-  background: var(--surface-muted);
-  color: var(--ink-2);
+  background: #e4f5fa;
+  color: var(--ink);
 }
 
 .check-option b {
@@ -642,26 +629,68 @@
 }
 
 .check-option small {
+  text-wrap: balance;
   display: block;
   color: var(--ink-3);
   font-size: var(--fs-xs);
   line-height: 1.4;
 }
 
-/* ---------- listening game ---------- */
-.listen-dots {
-  flex: 1;
+.scene-b .seg {
+  border-radius: 20px;
+  background: #d9edf4;
 }
 
+.scene-b .seg__btn[aria-pressed="true"] {
+  background: #ffe79a;
+  color: var(--ink);
+}
+
+/* ---------- listening game ---------- */
 .listen-hear {
+  display: grid;
+  place-items: center;
+  width: 60%;
+  max-width: 150px;
+  aspect-ratio: 1;
   padding: 0;
   border: 0;
+  border-radius: 50%;
+  background: #ffd23f;
+  box-shadow: 0 5px 0 #d9a400;
+  color: var(--ink);
   cursor: pointer;
 }
 
+.listen-hear > svg {
+  width: 52%;
+  height: 52%;
+}
+
 .listen-hear:disabled {
-  color: var(--ok);
+  background: #bfe8cf;
+  box-shadow: none;
+  color: #0f5c42;
   cursor: default;
+}
+
+.listen-word {
+  font-size: 1.35em;
+}
+
+.scene-b .lesson-dot {
+  border: 2px dashed #8fa0ab;
+}
+
+.scene-b .lesson-dot.is-on {
+  border: 0;
+  background: #37b07f;
+}
+
+.scene-b .lesson-dot.is-next {
+  border: 3px solid #b07a00;
+  background: #fff3c4;
+  animation: none;
 }
 
 .listen-cards {
@@ -694,7 +723,7 @@
 }
 
 .listen-card:nth-child(3) {
-  background: var(--candy-lilac-soft);
+  background: #ffe3ea;
 }
 
 .listen-card img {
@@ -708,7 +737,7 @@
 }
 
 .listen-card.is-help {
-  border-color: var(--primary);
+  border-color: #b07a00;
   border-style: dashed;
 }
 
@@ -728,173 +757,137 @@
   border-width: 4px;
 }
 
-/* ---------- tablet, upright ---------- */
-@media (min-width: 700px) and (orientation: portrait) {
-  .scene-b__bubble {
-    top: 30px;
-    right: 34px;
-    width: 320px;
-    padding: 24px 22px 20px;
-    border-radius: 40px;
+/* pause and "well done" cards, in this page's yellow */
+.scene-b .lesson-overlay {
+  background: rgba(23, 64, 79, 0.35);
+}
+
+.scene-b .lesson-overlay .btn--primary {
+  background: #ffd23f;
+  box-shadow: 0 5px 0 #d9a400;
+  color: var(--ink);
+}
+
+/* on a phone the adult's own sheet has the page to itself; the advice keeps the bunny above it */
+@media not all and (min-width: 900px) and (orientation: landscape) {
+  .is-modal .scene-b__stage {
+    display: none;
   }
-  .scene-b__word {
-    font-size: 84px;
-  }
-  .scene-b__word--md {
-    font-size: 48px;
-  }
-  .scene-b__pic {
-    width: 150px;
-    height: 150px;
-  }
-  .check-circle {
-    width: 136px;
-    height: 136px;
-  }
-  .scene-b__dock {
-    min-height: 326px;
-  }
-  .listen-cards {
-    max-width: 560px;
-    gap: 18px;
-  }
-  .check-sheet {
-    left: 50%;
-    right: auto;
-    width: 560px;
-    transform: translateX(-50%);
+  .is-modal .scene-b__main {
+    grid-template-rows: auto;
+    align-content: start;
   }
 }
 
-/* ---------- computer / wide ---------- */
-@media (min-width: 900px) and (orientation: landscape) {
-  .scene-b {
-    padding: 0 32px 28px;
-  }
+/* ---------- tablet, upright ---------- */
+@media (min-width: 700px) {
   .scene-b__bar {
-    padding: 20px 0 16px;
+    padding: 22px 28px 6px;
+  }
+  .scene-b .scene-pad,
+  .scene-b .check-sheet {
+    width: min(100% - 32px, 600px);
+    margin: 12px auto 32px;
+    padding: 34px 32px 20px;
+  }
+  .scene-pad__word {
+    font-size: 100px;
+  }
+  .scene-pad__word--m {
+    font-size: 64px;
+  }
+}
+
+@media (min-width: 700px) and (min-height: 1000px) {
+  .scene-b:not(.is-wide) .scene-pad {
+    align-content: space-between;
+    min-height: 510px;
+  }
+  .lips-pair {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+  }
+}
+
+/* ---------- computer / wide: the notepad on the left, the whole island beside it, as on Home ---------- */
+@media (min-width: 900px) and (orientation: landscape) {
+  .scene-b__bar {
+    padding: 24px clamp(20px, 3vw, 44px) 0;
+  }
+  .scene-b__bar h1 {
+    font-size: 1.75rem;
   }
   .scene-b__main {
-    border-radius: 36px;
-    overflow: hidden;
-    background:
-      radial-gradient(90% 70% at 30% 10%, rgba(255, 255, 255, 0.7) 0%, transparent 60%),
-      linear-gradient(180deg, #ece5ff 0%, var(--sky-bottom) 100%);
-    box-shadow: var(--shadow-2);
-  }
-  .scene-b__buddy {
-    inset: 0 28% 0 0;
-  }
-  .scene-b__buddy > .buddy2d {
-    height: 88%;
-  }
-  .scene-b__bubble {
-    top: 30px;
-    right: auto;
-    left: 47%;
-    width: 340px;
-    padding: 26px 24px 22px;
-    border-radius: 40px;
-  }
-  .scene-b__bubble::after {
-    left: -38px;
-    bottom: 130px;
-    width: 58px;
-    height: 54px;
-    clip-path: polygon(100% 0, 100% 70%, 0 100%);
-  }
-  .scene-b__word {
-    font-size: 84px;
-  }
-  .scene-b__word--md {
-    font-size: 48px;
-  }
-  .scene-b__pic {
-    width: 150px;
-    height: 150px;
-  }
-  .scene-b__dock {
-    grid-template-columns: 56% auto minmax(0, 1fr);
-    gap: 4px 0;
+    grid-template: minmax(560px, 1fr) / clamp(330px, 27vw, 420px) minmax(0, 1fr);
     align-items: center;
-    align-content: center;
-    min-height: 226px;
-    padding: 14px 0 18px;
-    border-radius: 0;
-    background: rgba(255, 255, 255, 0.78);
+    padding: 0 clamp(20px, 3vw, 44px) 28px;
   }
-  .scene-b__dock > .scene-b__say,
-  .scene-b__dock > .listen-cards,
-  .scene-b__dock > .listen-cards ~ .scene-b__note {
-    grid-column: 1 / -1;
+  .is-wide .scene-b__main {
+    grid-template-columns: clamp(400px, 38vw, 540px) minmax(0, 1fr);
   }
-  .scene-b__go {
-    margin: 12px 0;
+  .scene-b .scene-pad,
+  .scene-b .check-sheet {
+    grid-area: 1 / 1;
+    width: 100%;
+    margin: 12px 0 0;
   }
-  /* as in the mockup: what to do now is under the bunny, the words for it on the right */
-  .check-circle,
-  .scene-b__dock > .scene-b__go {
-    grid-column: 1;
-    grid-row: 2 / span 2;
-    margin: 12px 0;
+  .scene-b .scene-pad {
+    padding: 30px 22px 18px;
+    gap: clamp(12px, 2.4dvh, 24px);
   }
-  .check-dots,
-  .check-dots:empty {
-    grid-column: 2;
-    grid-row: 2 / span 2;
-    display: flex;
-    margin-right: 40px;
+  /* the same height at every step, so the paper does not jump */
+  .scene-b:not(.is-wide) .scene-pad {
+    grid-auto-rows: auto;
+    align-content: space-between;
+    min-height: min(100dvh - 190px, 650px);
   }
-  .check-dots:empty {
-    margin-right: 0;
+  .scene-b__stage {
+    grid-area: 1 / 2;
+    align-self: stretch;
+    margin-right: calc(-1 * clamp(0px, 2vw, 30px));
   }
-  .scene-b__dock > .scene-b__label {
-    grid-column: 3;
-    grid-row: 2;
-    align-self: end;
-    justify-self: start;
+  .scene-b__isle {
+    top: 50%;
+    bottom: auto;
+    width: min(100cqw, 124cqh, 1160px);
+    transform: translate(-50%, -50%);
   }
-  .scene-b__label ~ .scene-b__note {
-    grid-column: 3;
-    grid-row: 3;
-    align-self: start;
-    justify-self: start;
-    text-align: left;
+  .scene-b__beside {
+    right: 6%;
   }
-  .scene-b__go ~ .scene-b__note {
-    grid-column: 2 / -1;
-    grid-row: 2 / span 2;
-    justify-self: start;
-    text-align: left;
+  .scene-pad__label {
+    font-size: 1.4rem;
   }
-  .listen-cards {
-    grid-template-columns: repeat(3, 132px);
+  .scene-pad__word {
+    font-size: clamp(88px, 8vw, 116px);
+  }
+  .scene-pad__word--m {
+    font-size: clamp(50px, 4.6vw, 66px);
+  }
+  .scene-pad__say {
+    font-size: 1.3rem;
+  }
+  .check-steps {
+    grid-template-columns: auto;
     justify-content: center;
-    max-width: none;
-    gap: 24px;
+    gap: clamp(8px, 1.6dvh, 16px);
   }
-  .check-sheet {
-    top: 24px;
-    bottom: 24px;
-    left: auto;
-    right: 24px;
-    width: 440px;
-    max-height: none;
-    align-content: start;
-    border-radius: 28px;
+  .check-steps li {
+    grid-template-columns: auto auto;
+    justify-content: start;
+    align-items: center;
+    gap: 12px;
+    font-size: 1.125rem;
   }
-  .check-sheet__grab {
-    display: none;
-  }
-  /* room for the sheet on the right */
-  .has-sheet .scene-b__buddy {
-    right: 46%;
-  }
-  .has-sheet .scene-b__bubble {
-    left: 38%;
-    width: 270px;
-  }
-  .has-sheet .scene-b__word--md {
-    font-size: 40px;
+}
+
+@media (min-width: 900px) and (min-height: 760px) and (orientation: landscape) {
+  .lips-pair {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
   }
 }
