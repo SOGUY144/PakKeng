@@ -92,7 +92,9 @@ export function KidHead({ here, onCollect, collectRef }: { here: "home" | "islan
 
       {/* everything for the adult in one place (decision 14): the teacher's page, with the signal source under it */}
       <a className={`home-adult home-adult--${conn}`} href={hrefFor("dashboard")}>
-        <Icon name="user" size={18} />
+        <span className="home-adult__icon" aria-hidden="true">
+          <Icon name="user" size={24} />
+        </span>
         <span className="home-adult__text">
           สำหรับครู <small>{deviceText}</small>
         </span>

@@ -71,37 +71,48 @@
   color: #0f5c42;
 }
 
+/* a white button like the menu beside it, so an adult finds the way in at a glance */
 .home-adult {
   grid-area: adult;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 2px 4px 2px 12px;
-  border-radius: var(--r-md);
-  color: var(--ink-2);
-  font-size: var(--fs-small);
+  gap: 9px;
+  min-height: 56px;
+  padding: 5px 18px 5px 7px;
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: 0 3px 0 rgba(60, 70, 90, 0.14);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
   font-weight: 600;
   line-height: 1.35;
   text-decoration: none;
+  white-space: nowrap;
   pointer-events: auto;
 }
 
 .home-adult:hover {
-  background: var(--surface);
-  color: var(--ink);
+  background: #eef7fa;
 }
 
-.home-adult:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
+.home-adult__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #d3edf5;
+  color: #17404f;
 }
 
 .home-adult small {
   display: block;
   color: var(--ink-2);
-  font-size: var(--fs-xs);
-  font-weight: 400;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 
 .home-adult--connecting small {
@@ -348,6 +359,19 @@
 @media (max-width: 429.98px) {
   .home-nav {
     padding: 5px;
+  }
+  .home-adult {
+    gap: 7px;
+    min-height: 50px;
+    padding: 4px 13px 4px 5px;
+    font-size: 1rem;
+  }
+  .home-adult__icon {
+    width: 36px;
+    height: 36px;
+  }
+  .home-adult small {
+    font-size: 0.8125rem;
   }
   .home-nav__item {
     gap: 4px;
