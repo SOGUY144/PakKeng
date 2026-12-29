@@ -1,6 +1,5 @@
 import { POSITIONING, RESEARCH_NOTE, VALIDATION_NOTE } from "../data/copy";
 import { Icon } from "./Icon";
-import { hrefFor } from "../lib/router";
 
 export function Disclaimer({ compact = false }: { compact?: boolean }) {
   return (
@@ -30,21 +29,6 @@ export function AdultNotice({ className }: { className: string }) {
         หลักการทำงานของเครื่อง
       </a>
     </p>
-  );
-}
-
-/** Demo-only view switch. It is not authentication or access control. */
-export function ViewSwitch({ current }: { current: "kid" | "teacher" }) {
-  return (
-    <nav className="viewswitch" aria-label="สลับมุมมองเดโม">
-      <span className="viewswitch__label">ต้นแบบเดโม · มุมมอง</span>
-      <a className="viewswitch__link" href={hrefFor("home")} aria-current={current === "kid" ? "page" : undefined}>
-        ฝั่งเด็ก
-      </a>
-      <a className="viewswitch__link" href={hrefFor("dashboard")} aria-current={current === "teacher" ? "page" : undefined}>
-        นักแก้ไขการพูด
-      </a>
-    </nav>
   );
 }
 

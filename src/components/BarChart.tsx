@@ -17,11 +17,12 @@ interface Props {
   max: number;
   unit: string;
   color: "oral" | "nasal";
-  refLine?: { value: number; label: string };
+  /** The dashed line; without a label the page itself says what it is. */
+  refLine?: { value: number; label?: string };
   height?: number;
   ariaLabel: string;
-  /** Direct labels: only the current bar (default), first + current ("ends"), or every bar. */
-  valueLabels?: "current" | "ends" | "all";
+  /** Direct labels: only the current bar (default), first + current ("ends"), every bar, or every bar at its foot ("inside", clear of the dashed line). */
+  valueLabels?: "current" | "ends" | "all" | "inside";
   formatValue?: (v: number) => string;
 }
 
@@ -68,7 +69,7 @@ export function BarChart({ bars, max, unit, color, refLine, height = 180, ariaLa
 
   return (
     <div className="chart" ref={ref}>
-      {refLine ? (
+      {refLine?.label ? (
         <p className="chart__refkey">
           <span className="chart__dash" aria-hidden="true" />
           เส้นประ = {refLine.label}
@@ -99,7 +100,7 @@ export function BarChart({ bars, max, unit, color, refLine, height = 180, ariaLa
             const cx = PAD.left + band * i + band / 2;
             const showLabel =
               b.value !== null &&
-              (valueLabels === "all" || b.tone === "current" || (valueLabels === "ends" && i === firstWithValue));
+              (valueLabels === "all" || valueLabels === "inside" || b.tone === "current" || (valueLabels === "ends" && i === firstWithValue));
             return (
               <g
                 key={b.key}
@@ -137,7 +138,7 @@ export function BarChart({ bars, max, unit, color, refLine, height = 180, ariaLa
                   </text>
                 )}
                 {showLabel ? (
-                  <text x={cx} y={y(b.value as number) - 7} textAnchor="middle" className="chart__value">
+                  <text x={cx} y={valueLabels === "inside" ? PAD.top + innerH - 9 : y(b.value as number) - 7} textAnchor="middle" className="chart__value">
                     {fmt(b.value as number)}
                   </text>
                 ) : null}

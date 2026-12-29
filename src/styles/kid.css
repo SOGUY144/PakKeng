@@ -58,39 +58,6 @@
   color: var(--nasal-text);
 }
 
-/* ---------- View switch (demo only) ---------- */
-.viewswitch {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  font-size: var(--fs-xs);
-  color: var(--ink-3);
-}
-
-.viewswitch__label {
-  margin-right: 2px;
-}
-
-.viewswitch__link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: var(--r-pill);
-  border: var(--bw) solid var(--line-strong);
-  background: var(--surface);
-  color: var(--ink-2);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.viewswitch__link[aria-current="page"] {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--primary-ink);
-}
-
 /* ---------- Home ---------- (header, device chip and cards live in home.css) */
 .mission {
   display: grid;

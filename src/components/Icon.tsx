@@ -115,6 +115,9 @@ const PATHS: Record<string, ReactElement> = {
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
+  minus: <path d="M5 12h14" />,
+  pen: <path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19l-4 1zM14.5 6.5l3 3" />,
+  bell: <path d="M6 16.5V11a6 6 0 0112 0v5.5l1.5 1.5h-15zM10 20.5a2.2 2.2 0 004 0" />,
   ear: (
     <>
       <path d="M7.5 9.5a4.5 4.5 0 019 0c0 2.6-1.8 3.6-2.6 5-.8 1.5-.6 4-3 4a2.4 2.4 0 01-2.4-2.4" />
