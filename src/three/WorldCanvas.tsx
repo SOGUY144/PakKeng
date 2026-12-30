@@ -1,8 +1,9 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { lowerAutoTier, publishGfxStats, reportGfxFailure, type Tier } from "./gfx";
 import { KitProvider } from "./KitProvider";
 import type { WorldSpec } from "./spec";
+import { ViewFrame } from "./FrameView";
 import { CelebrateWorld } from "./worlds/Showcase";
 import { BakeryWorld } from "./worlds/BakeryWorld";
 import { BalloonWorld } from "./worlds/BalloonWorld";
@@ -10,6 +11,7 @@ import { FrogWorld } from "./worlds/FrogWorld";
 import { GateWorld } from "./worlds/GateWorld";
 import { IslandWorld } from "./worlds/IslandWorld";
 import { KickWorld } from "./worlds/KickWorld";
+import { PickWorld } from "./worlds/PickWorld";
 import { PlaneWorld } from "./worlds/PlaneWorld";
 import { RunnerWorld } from "./worlds/RunnerWorld";
 import { TowerWorld } from "./worlds/TowerWorld";
@@ -50,6 +52,23 @@ function PerfProbe({ tier }: { tier: Tier }) {
   return null;
 }
 
+/**
+ * While a round is paused the scene draws no frames, but a resize (a phone turned on its side) clears the canvas:
+ * draw it once again, one very short step on, so the picture stays without the game moving.
+ */
+function RedrawWhenStill({ active }: { active: boolean }) {
+  const advance = useThree((s) => s.advance);
+  const clock = useThree((s) => s.clock);
+  const width = useThree((s) => s.size.width);
+  const height = useThree((s) => s.size.height);
+  useEffect(() => {
+    if (active || width === 0 || height === 0) return;
+    const id = requestAnimationFrame(() => advance(clock.elapsedTime + 0.001));
+    return () => cancelAnimationFrame(id);
+  }, [active, advance, clock, width, height]);
+  return null;
+}
+
 function World(spec: WorldSpec) {
   switch (spec.kind) {
     case "runner":
@@ -70,6 +89,8 @@ function World(spec: WorldSpec) {
       return <PlaneWorld {...spec} />;
     case "bakery":
       return <BakeryWorld {...spec} />;
+    case "pick":
+      return <PickWorld {...spec} />;
     case "island":
       return <IslandWorld {...spec} />;
     case "celebrate":
@@ -110,7 +131,10 @@ export default function WorldCanvas(spec: WorldSpec) {
     >
       <KitProvider tier={tier}>
         <PerfProbe tier={tier} />
-        <World {...spec} />
+        <ViewFrame>
+          <World {...spec} />
+        </ViewFrame>
+        <RedrawWhenStill active={active} />
       </KitProvider>
     </Canvas>
   );

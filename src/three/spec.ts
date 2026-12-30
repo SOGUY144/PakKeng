@@ -149,4 +149,20 @@ export interface CelebrateSpec extends WorldCommon {
   species?: string;
 }
 
-export type WorldSpec = RunnerSpec | GateSpec | BalloonSpec | FrogSpec | KickSpec | TowerSpec | TrainSpec | PlaneSpec | BakerySpec | IslandSpec | CelebrateSpec;
+/** The page before a game: the things to choose from stand in the game's own world. */
+export interface PickSpec extends WorldCommon {
+  kind: "pick";
+  game: "bakery" | "plane" | "balloon" | "runner" | "train" | "frog" | "gate" | "kick";
+  /** Ids of the choices in page order, comma separated. */
+  options: string;
+  species?: string;
+  outfit?: string;
+  /** Door game: doors opened before, comma separated. */
+  opened?: string;
+  /** Plane game: the plan has nasal words, so the adventure has hail. */
+  hail?: boolean;
+  /** The page's list of buttons ([data-pick=id]); the scene puts each one over its thing and sends a "placed" event. */
+  listRef: RefObject<HTMLElement | null>;
+}
+
+export type WorldSpec = PickSpec | RunnerSpec | GateSpec | BalloonSpec | FrogSpec | KickSpec | TowerSpec | TrainSpec | PlaneSpec | BakerySpec | IslandSpec | CelebrateSpec;

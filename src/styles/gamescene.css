@@ -1,0 +1,1171 @@
+/* The pages of the nine games (GameScene, PickScene) in the look of Home: the scene fills the page, the notepad lies over it.
+   --frame-* (plain px, read by src/three/viewFrame.ts) is the part the notepad and the top bar cover: the camera and the 2D
+   scene keep to the rest. Yellow means one thing here: speak now. */
+
+.scene-b.gs {
+  display: block;
+  position: relative;
+  height: 100dvh;
+  min-height: 0;
+  overflow: clip;
+  background: #c5e9f4;
+  --frame-left: 6px;
+  --frame-right: 6px;
+  --frame-top: 78px;
+  --frame-bottom: 420px;
+}
+
+.gs .gs__stage {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+}
+
+.gs__safe {
+  position: absolute;
+  inset: var(--frame-top) var(--frame-right) var(--frame-bottom) var(--frame-left);
+  pointer-events: none;
+}
+
+.gs__safe > * {
+  pointer-events: auto;
+}
+
+.gs__safe--flat {
+  overflow: hidden;
+  border-radius: 26px;
+}
+
+.gs__edge {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  border: 7px solid #ffd23f;
+  border-radius: 26px;
+  box-shadow: 0 0 0 40px #ffd23f;
+  pointer-events: none;
+}
+
+.gs__edge--hear {
+  border-width: 12px;
+}
+
+/* ---------- top ---------- */
+.gs__bar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px 0;
+  pointer-events: none;
+}
+
+.gs__bar > button {
+  pointer-events: auto;
+}
+
+.gs__bar h1 {
+  min-width: 0;
+  margin: 0 auto 0 0;
+  padding: 0 18px;
+  overflow: hidden;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 3px 0 rgba(60, 70, 90, 0.14);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 46px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gs .scene-b__back,
+.gs .scene-b__adult {
+  height: 48px;
+  min-height: 48px;
+}
+
+.gs .scene-b__back {
+  width: 48px;
+}
+
+/* ---------- the notepad ---------- */
+.scene-b .gs__pad {
+  position: absolute;
+  inset: auto 16px 16px;
+  z-index: 3;
+  display: block;
+  margin: 0;
+  padding: 0;
+}
+
+.gs__body {
+  display: grid;
+  grid-template: "strip strip" auto "air word" auto "air chip" auto "say say" auto "buttons buttons" auto "count count" auto "note note" auto / auto minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  gap: 8px 14px;
+  min-height: 386px;
+  max-height: calc(100dvh - 100px);
+  padding: 24px 16px 12px;
+  overflow-y: auto;
+  text-align: center;
+}
+
+.gs__body p,
+.gs__body h2 {
+  margin: 0;
+}
+
+.gs__strip {
+  grid-area: strip;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 6px 14px 6px 8px;
+  border-radius: 24px;
+  background: #d3edf6;
+  text-align: left;
+}
+
+.gs__strip strong,
+.gs__strip small {
+  display: block;
+  line-height: 1.3;
+}
+
+.gs__strip strong {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.gs__strip small {
+  font-size: 0.95rem;
+}
+
+.gs__strip-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.gs__strip--turn,
+.gs__strip--hear {
+  background: #ffd23f;
+}
+
+.gs__strip--hear .gs__strip-icon {
+  background: var(--ink);
+  color: #ffd23f;
+}
+
+.gs__strip--watch,
+.gs__strip--wait {
+  background: #e9edf0;
+}
+
+.gs__strip--good {
+  background: #cdeed8;
+}
+
+.gs__strip--good .gs__strip-icon,
+.gs__stars {
+  color: #d99a00;
+}
+
+.gs .air-circle {
+  grid-area: air;
+  justify-self: center;
+  width: 128px;
+}
+
+.gs .air-circle__tail {
+  display: none;
+}
+
+.gs .air-circle__left {
+  stroke: #7cc3d8;
+}
+
+.gs .air-circle--listen .air-circle__left {
+  stroke: #e0a800;
+}
+
+.gs__chip {
+  grid-area: chip;
+  align-self: start;
+  justify-self: center;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.gs__word {
+  grid-area: word;
+  align-self: end;
+  font-family: var(--font-display);
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.gs__word--m {
+  font-size: 40px;
+}
+
+.gs__word--long {
+  font-size: 30px;
+  text-wrap: balance;
+}
+
+.gs__say {
+  grid-area: say;
+  font-size: 1.05rem;
+  font-weight: 500;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+.gs__buttons {
+  grid-area: buttons;
+}
+
+.gs .pad__go {
+  min-height: 56px;
+  border: 0;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.gs .pad__go:disabled {
+  background: #f4f6f7;
+  box-shadow: none;
+  color: #6b7280;
+  cursor: default;
+}
+
+.gs__count {
+  grid-area: count;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.gs__count ol {
+  display: flex;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gs__dot {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px dashed #8fa0ab;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.gs__dot.is-done {
+  border: 0;
+  background: #37b07f;
+  color: #fff;
+}
+
+.gs__dot.is-now {
+  border: 3px solid #b07a00;
+  background: #fff3c4;
+}
+
+.gs__dot.is-skip {
+  border-style: solid;
+  background: #eef2f4;
+}
+
+.gs__note {
+  grid-area: note;
+  color: var(--ink-2);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+/* ---------- the round is over ---------- */
+.gs__pad--done .gs__body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+}
+
+.gs__pad--done h2 {
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.gs__prize :is(img, svg) {
+  display: block;
+  width: auto;
+  height: 104px;
+}
+
+.gs__stars {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+.gs__buttons--done {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+
+.gs__plain,
+.gs__sheet-row > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 6px 14px;
+  border: 2px solid #cfe3ea;
+  border-radius: 20px;
+  background: #eaf7fb;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gs__plain:hover,
+.gs__sheet-row > button:hover {
+  background: #d8eff7;
+}
+
+/* ---------- the adult's sheet ---------- */
+.gs__sheet {
+  position: absolute;
+  inset: 12px 10px 0;
+  z-index: 5;
+  padding: 14px 0 20px;
+  overflow-y: auto;
+}
+
+.scene-b.gs .check-sheet {
+  width: 100%;
+  margin: 0;
+}
+
+.gs__sheet-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.gs__sheet-row > button {
+  flex: 1 1 auto;
+  font-size: 1rem;
+}
+
+/* the device: open from the start, straight under the round's buttons */
+.device-card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 2px solid #cfe3ea;
+  border-radius: 22px;
+  background: #fff;
+}
+
+.device-card h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.device-card h4 {
+  margin: 4px 0 -4px;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.device-card__pick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.device-card__pick > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 8px 14px;
+  border: 2px solid #cfe3ea;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.device-card__pick > button > svg {
+  flex: none;
+}
+
+.device-card__pick strong,
+.device-card__pick small {
+  display: block;
+  line-height: 1.35;
+}
+
+.device-card__pick strong {
+  font-size: 1.05rem;
+}
+
+.device-card__pick small {
+  color: var(--ink-2);
+  font-size: 0.85rem;
+}
+
+.device-card__pick > button[aria-pressed="true"] {
+  border-color: #b07a00;
+  background: #fff3c4;
+}
+
+.device-card__pick > button:disabled,
+.device-card__address button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.device-card__address {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.device-card__address label {
+  flex: 1;
+  min-width: 0;
+}
+
+.device-card__address label > span {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.device-card__address .input {
+  width: 100%;
+  height: 52px;
+  border-color: #cfe3ea;
+}
+
+.device-card__address button {
+  flex: none;
+  height: 52px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 18px;
+  background: #1f6f8b;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.device-card__note {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.88rem;
+}
+
+.gs__sheet-title {
+  margin: 4px 0 8px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* ---------- pause ---------- */
+.gs .overlay {
+  background: rgba(23, 64, 79, 0.35);
+}
+
+.gs .overlay .btn--primary {
+  background: #ffd23f;
+  box-shadow: 0 5px 0 #d9a400;
+  color: var(--ink);
+}
+
+.gs .overlay .btn--secondary {
+  border-color: #cfe3ea;
+  background: #eaf7fb;
+  color: var(--ink);
+}
+
+.gs .overlay .btn--ghost {
+  color: var(--ink);
+}
+
+.gs .demo-voice {
+  position: absolute;
+  right: 14px;
+  bottom: calc(var(--frame-bottom) + 14px);
+  z-index: 3;
+  margin: 0;
+}
+
+.gs__stagenote {
+  position: absolute;
+  top: 72px;
+  left: 50%;
+  z-index: 3;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  transform: translateX(-50%);
+}
+
+.gs__stagenote .kid-note {
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.94);
+}
+
+/* ---------- picking ---------- */
+.gs--pick .gs__stage.stage {
+  background: linear-gradient(#aeddf0, #e4f3e6 40%);
+}
+.gs--pick-bakery .gs__stage.stage {
+  background: #ffeef1;
+}
+.gs--pick-plane .gs__stage.stage {
+  background: linear-gradient(#a9dcf0, #d8f0f6 62%, #f4fafa);
+}
+.gs--pick-balloon .gs__stage.stage {
+  background: linear-gradient(#aeddf0, #dff1ee 72%);
+}
+.gs--pick-gate .gs__stage.stage {
+  background: linear-gradient(#aeddf0, #e2f2ea 21%);
+}
+.gs--pick-frog .gs__stage.stage {
+  background: #d9efe4;
+}
+.gs--pick-train .gs__stage.stage {
+  background: #a3d47f;
+}
+
+.gs--pick.scene-b.gs {
+  --frame-bottom: 226px;
+}
+
+.scene-b .gs__ask {
+  position: absolute;
+  inset: auto 16px 16px;
+  z-index: 3;
+  display: grid;
+  grid-template: none / minmax(0, 1fr);
+  align-content: center;
+  gap: 6px;
+  min-height: 178px;
+  margin: 0;
+  padding: 24px 20px 12px;
+}
+
+.gs__ask p {
+  margin: 0;
+}
+
+.gs__ask h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.gs__ask-how {
+  font-size: 1.05rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.gs__ask-note {
+  padding-top: 6px;
+  border-top: 2px dashed #d5dde2;
+  color: var(--ink-2);
+  font-size: 0.82rem;
+}
+
+.gs__choices {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gs__choice {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0;
+  border: 0;
+  border-radius: 30px;
+  background: none;
+  color: var(--ink);
+  font-family: var(--font-display);
+  cursor: pointer;
+}
+
+.gs__choice-label {
+  display: block;
+  padding: 6px 16px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 4px 0 rgba(60, 70, 90, 0.18);
+  font-size: 1.12rem;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  transition: scale var(--dur-2);
+}
+
+.is-placed .gs__choice-label {
+  position: absolute;
+  translate: -50% -50%;
+}
+
+.gs__choice-label small {
+  display: block;
+  color: var(--ink-2);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.gs__choice:hover .gs__choice-label {
+  background: #fff8dc;
+}
+
+.gs__choice.is-picked .gs__choice-label {
+  background: #ffd23f;
+  scale: 1.08;
+}
+
+.gs__choices.has-pick .gs__choice:not(.is-picked) {
+  opacity: 0.45;
+}
+
+.is-reduced .gs__choice-label {
+  transition: none;
+}
+
+.gs__choice-art {
+  display: none;
+}
+
+/* no 3D (or not ready yet): the same buttons with their still pictures */
+.gs__choices:not(.is-placed) {
+  inset: var(--frame-top) 14px var(--frame-bottom);
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.gs__choices:not(.is-placed) .gs__choice {
+  position: relative;
+  gap: 4px;
+  min-width: 140px;
+}
+
+.gs__choices:not(.is-placed) .gs__choice-art {
+  display: grid;
+  place-items: center;
+}
+
+.gs__choice-art :is(img, svg) {
+  display: block;
+  max-width: 34vw;
+  width: auto;
+  height: clamp(76px, 14dvh, 150px);
+}
+
+/* a quick 3D start does not flash the still pictures first */
+.gs__choices.is-loading {
+  animation: gs-late 0.5s 0.9s both;
+}
+
+@keyframes gs-late {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- small phones ---------- */
+@media (max-width: 699px) {
+  .gs .scene-b__adult {
+    width: 48px;
+    padding: 5px;
+  }
+  .gs .scene-b__adult b {
+    display: none;
+  }
+}
+
+@media (max-width: 699px) and (max-height: 760px) {
+  .scene-b.gs {
+    --frame-top: 68px;
+    --frame-bottom: 350px;
+  }
+  .gs--pick.scene-b.gs {
+    --frame-bottom: 196px;
+  }
+  .gs__body {
+    gap: 5px 12px;
+    min-height: 322px;
+    padding: 20px 14px 8px;
+  }
+  .gs__strip {
+    min-height: 50px;
+  }
+  .gs__strip-icon {
+    width: 38px;
+    height: 38px;
+  }
+  .gs__strip strong {
+    font-size: 1.2rem;
+  }
+  .gs .air-circle {
+    width: 96px;
+  }
+  .gs__word {
+    font-size: 44px;
+  }
+  .gs__word--m {
+    font-size: 34px;
+  }
+  .gs__word--long {
+    font-size: 26px;
+  }
+  .gs .pad__go,
+  .gs .lesson-pad__row > button {
+    min-height: 50px;
+  }
+  .gs__prize :is(img, svg) {
+    height: 72px;
+  }
+  .gs .demo-voice {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .gs .demo-voice small {
+    display: none;
+  }
+  .scene-b .gs__ask {
+    min-height: 164px;
+  }
+}
+
+/* ---------- tablet, upright ---------- */
+@media (min-width: 700px) {
+  .scene-b.gs {
+    --frame-top: 96px;
+    --frame-bottom: 486px;
+  }
+  .gs--pick.scene-b.gs {
+    --frame-bottom: 250px;
+  }
+  .gs__bar {
+    padding: 26px 28px 0;
+  }
+  .gs__bar h1 {
+    font-size: 1.375rem;
+    line-height: 52px;
+  }
+  .gs .scene-b__back,
+  .gs .scene-b__adult {
+    height: 52px;
+    min-height: 52px;
+  }
+  .gs .scene-b__back {
+    width: 52px;
+  }
+  .scene-b .gs__pad,
+  .scene-b .gs__ask {
+    right: auto;
+    bottom: 28px;
+    left: 50%;
+    width: min(100% - 56px, 620px);
+    transform: translateX(-50%);
+  }
+  .gs__body {
+    min-height: 440px;
+    padding: 30px 28px 16px;
+  }
+  .gs .air-circle {
+    width: 170px;
+  }
+  .gs__word {
+    font-size: 84px;
+  }
+  .gs__word--m {
+    font-size: 60px;
+  }
+  .gs__word--long {
+    font-size: 40px;
+  }
+  .gs__chip,
+  .gs__say {
+    font-size: 1.2rem;
+  }
+  .gs__sheet {
+    inset: 96px auto 0 50%;
+    width: min(100% - 56px, 620px);
+    transform: translateX(-50%);
+  }
+  .gs__edge {
+    border-width: 10px;
+  }
+  .gs__edge--hear {
+    border-width: 18px;
+  }
+  .gs__choice-label {
+    padding: 8px 24px;
+    border-radius: 26px;
+    font-size: 1.5rem;
+  }
+  .gs__choice-label small {
+    font-size: 0.97rem;
+  }
+  .gs__choice-art :is(img, svg) {
+    height: 180px;
+  }
+}
+
+/* ---------- computer / wide: the notepad on the left ---------- */
+@media (min-width: 900px) and (orientation: landscape), (min-width: 640px) and (orientation: landscape) and (max-height: 560px) {
+  .scene-b.gs,
+  .gs--pick.scene-b.gs {
+    --frame-left: 424px;
+    --frame-top: 96px;
+    --frame-right: 26px;
+    --frame-bottom: 24px;
+  }
+  .gs__bar {
+    padding: 26px 40px 0;
+  }
+  .scene-b .gs__pad {
+    top: 96px;
+    right: auto;
+    bottom: auto;
+    left: 40px;
+    width: 356px;
+    transform: none;
+  }
+  .gs__body {
+    grid-template: "strip" auto "air" auto "chip" auto "word" auto "say" auto "buttons" auto "count" auto "note" auto / minmax(0, 1fr);
+    align-content: space-between;
+    gap: clamp(4px, 1dvh, 10px);
+    height: min(100dvh - 124px, 740px);
+    min-height: 0;
+    max-height: none;
+    padding: 28px 24px 14px;
+  }
+  .gs__strip {
+    min-height: clamp(56px, 8dvh, 72px);
+  }
+  .gs__strip-icon {
+    width: clamp(42px, 5.8dvh, 52px);
+    height: clamp(42px, 5.8dvh, 52px);
+  }
+  .gs__strip strong {
+    font-size: clamp(1.3rem, 2.8dvh, 1.56rem);
+  }
+  .gs .air-circle {
+    width: clamp(76px, 100dvh - 640px, 218px);
+  }
+  .gs__word {
+    align-self: center;
+    font-size: clamp(44px, 8.6dvh, 78px);
+    line-height: 1.25;
+  }
+  .gs__word--m {
+    font-size: clamp(40px, 7.4dvh, 64px);
+  }
+  .gs__word--long {
+    font-size: clamp(28px, 4.6dvh, 40px);
+  }
+  .gs__chip {
+    align-self: center;
+  }
+  .gs__chip,
+  .gs__say {
+    font-size: 1.1rem;
+  }
+  .gs .pad__go,
+  .gs .lesson-pad__row > button {
+    min-height: clamp(50px, 6.6dvh, 60px);
+  }
+  .scene-b .gs__ask {
+    top: 50%;
+    right: auto;
+    bottom: auto;
+    left: 40px;
+    width: 340px;
+    min-height: min(392px, 100dvh - 130px);
+    padding: 40px 28px 22px;
+    align-content: space-between;
+    transform: translateY(-50%);
+  }
+  .gs__ask h2 {
+    font-size: 2.5rem;
+  }
+  .gs__ask-how {
+    font-size: 1.19rem;
+  }
+  .gs__sheet {
+    inset: 84px auto 0 40px;
+    width: 500px;
+    transform: none;
+  }
+  .gs .demo-voice {
+    right: 28px;
+    bottom: 26px;
+  }
+  .gs__stagenote {
+    top: calc(var(--frame-top) + 4px);
+    left: var(--frame-left);
+    max-width: 420px;
+    transform: none;
+  }
+  .gs__choices:not(.is-placed) {
+    left: var(--frame-left);
+    gap: 28px;
+  }
+  .gs__choice-art :is(img, svg) {
+    max-width: 22vw;
+  }
+}
+
+/* a low window: the picture beside the word, as on a phone, instead of a tiny one above it */
+@media (min-width: 900px) and (orientation: landscape) and (max-height: 800px) {
+  .gs__body {
+    grid-template: "strip strip" auto "air word" auto "air chip" auto "say say" auto "buttons buttons" auto "count count" auto "note note" auto / auto minmax(0, 1fr);
+    gap: 6px 12px;
+    height: min(100dvh - 124px, 560px);
+  }
+  .gs .air-circle {
+    width: 148px;
+  }
+  .gs__word {
+    align-self: end;
+  }
+  .gs__word--m {
+    font-size: 40px;
+  }
+  .gs__word--long {
+    font-size: 30px;
+  }
+  .gs__chip {
+    align-self: start;
+  }
+}
+
+/* a phone on its side: a narrower notepad that scrolls */
+@media (min-width: 640px) and (orientation: landscape) and (max-height: 560px) {
+  .scene-b.gs,
+  .gs--pick.scene-b.gs {
+    --frame-left: 330px;
+    --frame-top: 64px;
+    --frame-right: 10px;
+    --frame-bottom: 10px;
+  }
+  .gs__bar {
+    padding: 10px 16px 0;
+  }
+  .scene-b .gs__pad,
+  .scene-b .gs__ask {
+    left: 16px;
+    width: 300px;
+  }
+  .scene-b .gs__pad {
+    top: 76px;
+  }
+  .gs__body {
+    grid-template: "strip strip" auto "air word" auto "air chip" auto "say say" auto "buttons buttons" auto "count count" auto "note note" auto / auto minmax(0, 1fr);
+    gap: 4px 12px;
+    height: calc(100dvh - 90px);
+    padding: 22px 16px 8px;
+  }
+  .gs .air-circle {
+    width: 84px;
+  }
+  .gs__word {
+    align-self: end;
+  }
+  .gs__word--m,
+  .gs__word--long {
+    font-size: 28px;
+  }
+  .gs__chip {
+    align-self: start;
+  }
+  .gs__count {
+    margin-top: 0;
+  }
+  .gs__note {
+    flex: none;
+    overflow: hidden;
+    font-size: 0.7rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .scene-b .gs__ask {
+    top: 76px;
+    min-height: 0;
+    padding: 24px 18px 10px;
+    transform: none;
+  }
+  .gs__ask h2 {
+    font-size: 1.5rem;
+  }
+  .gs__sheet {
+    inset: 64px auto 0 16px;
+    width: min(500px, 100% - 32px);
+  }
+  .gs__choice-art :is(img, svg) {
+    height: 90px;
+  }
+}
+
+/* ---- the bakery's own things on the scene ---- */
+.gs .shop-tray {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  bottom: 0;
+  padding: 8px 12px 8px 20px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 4px 0 #e6b9c4;
+  white-space: nowrap;
+}
+
+.gs .shop-tray__label {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.gs .shop-tray__item {
+  flex: none;
+  width: 54px;
+  height: 54px;
+  background: #f1f7f9;
+}
+
+.gs .shop-tray__item.is-chosen {
+  border-color: #b07a00;
+  background: #fff3c4;
+  transform: none;
+}
+
+.gs-hold {
+  display: contents;
+}
+
+/* the demo button keeps clear of the topping tray */
+@media (min-width: 640px) {
+  .gs .stage--bakery ~ .demo-voice {
+    bottom: calc(var(--frame-bottom) + 86px);
+  }
+}
+
+/* small windows: a slim tray, and the demo button without its caption above it */
+@media (max-width: 639px), (orientation: landscape) and (max-height: 560px) {
+  .gs .shop-tray {
+    gap: 6px;
+    padding: 5px 8px;
+  }
+  .gs .shop-tray__label {
+    display: none;
+  }
+  .gs .shop-tray__item {
+    width: 46px;
+    height: 46px;
+  }
+  .gs .shop-tray__item svg {
+    width: 30px;
+    height: 30px;
+  }
+  .gs .stage--bakery ~ .demo-voice {
+    bottom: calc(var(--frame-bottom) + 70px);
+  }
+  .gs .demo-voice {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .gs .demo-voice small {
+    display: none;
+  }
+}
+/* "who next?" on the pond, in the paper of the notepad */
+.gs-hold ~ .overlay {
+  background: rgba(23, 61, 74, 0.34);
+}
+
+.gs-hold ~ .overlay .pick-sheet {
+  border-radius: 26px;
+  background: #fffefa;
+  box-shadow: 0 6px 0 #9cc9da;
+}
+
+/* without 3D on a phone: the pictures start under the note that says so */
+@media (max-width: 899px) and (orientation: portrait) {
+  .gs__safe--flat {
+    top: calc(var(--frame-top) + 60px);
+  }
+  .gs__choices:not(.is-placed, .is-loading) {
+    top: 124px;
+    gap: 6px 14px;
+  }
+}
+
+/* the short messages: green here as on the island, not purple */
+:root:has(.gs) .toast {
+  background: #0f6b4c;
+}

@@ -85,7 +85,7 @@ const OUTCOME_LABEL = {
   unusable: "สัญญาณใช้ไม่ได้ ไม่นับ",
 } as const;
 
-function Fact({ name, children }: { name: string; children: ReactNode }) {
+export function Fact({ name, children }: { name: string; children: ReactNode }) {
   return (
     <div>
       <dt>{name}</dt>
@@ -94,7 +94,7 @@ function Fact({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
-function DemoPresets() {
+export function DemoPresets() {
   const params = useMockParams();
   return (
     <div className="check-demo">

@@ -10,6 +10,7 @@ import { C } from "../palette";
 import { BlobShadow, Burst, Field, Lights, type BurstFire, type Placement } from "../parts";
 import * as S from "../shapes";
 import type { FrogSpec } from "../spec";
+import { useFrameAspect } from "../viewFrame";
 
 const PAD_X = [0, -0.85, 0.75, -0.7, 0.85, -0.8, 0.7, -0.2];
 const STEP_Z = 1.55;
@@ -76,6 +77,7 @@ export function FrogWorld({ gameRef, frameRef, reduced, tier, friends: friendLis
   const L = useMemo(() => layout(n), [n]);
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const size = useThree((s) => s.size);
+  const aspect = useFrameAspect();
   const geo = useMemo(
     () => ({
       pad: kit.geo("lily-pad", () => S.lilyPad(0.55)),
@@ -84,7 +86,7 @@ export function FrogWorld({ gameRef, frameRef, reduced, tier, friends: friendLis
       rock: kit.geo("rock", S.rock),
       tree: kit.geo("tree", S.tree),
       flower: kit.geo("flower-pink", () => S.flower(C.pink)),
-      water: kit.geo("pond", () => new THREE.PlaneGeometry(14, 30)),
+      water: kit.geo("pond", () => new THREE.PlaneGeometry(40, 34)),
       bank: kit.geo("frog-bank", () => new THREE.SphereGeometry(1, 28, 12)),
       islet: kit.geo("friend-islet", () => new THREE.SphereGeometry(1, 20, 10)),
       ripple: kit.geo("ripple", () => new THREE.RingGeometry(0.82, 1, 40)),
@@ -342,7 +344,6 @@ export function FrogWorld({ gameRef, frameRef, reduced, tier, friends: friendLis
     // camera: frames the frog's pad and the friend ahead; moves only while the frog is settled (no swinging mid-hop)
     const settled = !w.move;
     const focus = done ? padPos(n + 1, n) : padPos(Math.min(w.pad, n), n);
-    const aspect = size.width / Math.max(1, size.height);
     // close enough that the friend being called reads clearly on a phone; wide screens see more of the pond around it
     const dist = Math.max(5.6, 3.4 / aspect + 2.5);
     // looks a bit down from above, centred nearer the friend than the frog, so the frog does not crowd the friend

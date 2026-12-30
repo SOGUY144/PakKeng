@@ -13,6 +13,13 @@ const PATHS: Record<string, ReactElement> = {
   close: <path d="M6 6l12 12M18 6L6 18" />,
   wind: <path d="M3.5 9h11a2.75 2.75 0 10-2.6-3.6M3.5 13h15a2.5 2.5 0 11-2.4 3.2M3.5 17h7.5a2 2 0 11-1.9 2.6" />,
   sliders: <path d="M4 7.5h9M17 7.5h3M4 16.5h3M11 16.5h9M15 5v5M9 14v5" />,
+  eye: (
+    <>
+      <path d="M2.8 12s3.4-6 9.2-6 9.2 6 9.2 6-3.4 6-9.2 6-9.2-6-9.2-6z" />
+      <circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none" />
+    </>
+  ),
+  bars: <path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   star: (
     <path

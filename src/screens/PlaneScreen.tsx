@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { GrumpyCloud, PlaneArt, StarShape } from "../components/Art";
-import { PauseOverlay } from "../components/GameParts";
-import { Icon, type IconName } from "../components/Icon";
-import { StageNote } from "../components/StageNote";
-import { CareDrawer, DemoTag, useCareDrawer } from "../components/WorldParts";
+import { GrumpyCloud, PlaneArt } from "../components/Art";
+import { GameScene, type PadButton } from "../components/GameScene";
+import { PickScene } from "../components/PickScene";
 import { promptFor } from "../data/plan";
 import { finishRound } from "../data/rounds";
 import { outfitOf, rewardsOf } from "../data/rewards";
@@ -17,11 +15,12 @@ import { showToast } from "../lib/toast";
 import type { CallIssue, CallItem } from "../logic/call";
 import { planeCue } from "../logic/hapticCues";
 import { MAX_TRIES, PLANE_ENCOUNTERS, PlaneFlight, type EncounterKind, type FlightLevel } from "../logic/plane";
-import { useConnection } from "../signal/mock";
+import { signalKind } from "../signal/mock";
 import { stageMode, useGfx } from "../three/gfx";
 import { World3D } from "../three/World3D";
 import { callStatusLine, type Line } from "./callStatus";
-import { playCue, tapCue } from "./hapticCue";
+import { playCue } from "./hapticCue";
+import { callMoment, lastTry } from "./gameView";
 import { useGameRuntime } from "./useGameRuntime";
 import { useSourceGuard } from "./useSourceGuard";
 import { useRewardDB } from "./useRewardDB";
@@ -35,8 +34,8 @@ const PLANE_ISSUE: Record<CallIssue, string> = {
 };
 
 const LEVELS: { id: FlightLevel; name: string; note: string }[] = [
-  { id: "easy", name: "บินสบาย", note: "พูดแล้วเป่าฟองโดนเมฆทุกครั้ง" },
-  { id: "adventure", name: "บินผจญภัย", note: "เป่าฟองใส่เมฆ ตีลังกาหลบลูกเห็บ" },
+  { id: "easy", name: "บินสบาย", note: "เป่าฟองใส่เมฆ" },
+  { id: "adventure", name: "บินผจญภัย", note: "เมฆกับลูกเห็บ" },
 ];
 
 /** A hailstone (adventure, on a nasal word: the plane rolls past it). */
@@ -53,63 +52,26 @@ function Hail({ size = 92 }: { size?: number }) {
   );
 }
 
-/** "วันนี้จะบินแบบไหน" — the easy flight never judges the voice; the adventure uses the teacher's targets. */
+/** The easy flight never judges the voice; the adventure uses the teacher's targets. */
 function LevelPicker({ onPick }: { onPick: (id: FlightLevel) => void }) {
-  const plan = useActiveChild().plan;
+  const child = useActiveChild();
+  const db = useRewardDB();
+  const species = rewardsOf(db, child.id).species;
   // hail comes only when the teacher turned on nasal-word practice and chose nasal words
-  const hail = plan.gateEnabled && plan.nasalWords.length > 0;
-  const [picked, setPicked] = useState<FlightLevel | null>(null);
-  const pickRef = useRef(onPick);
-  useEffect(() => {
-    pickRef.current = onPick;
-  });
-  useEffect(() => {
-    if (picked === null) return;
-    const id = setTimeout(() => pickRef.current(picked), motionReduced() ? 160 : 420);
-    return () => clearTimeout(id);
-  }, [picked]);
+  const hail = child.plan.gateEnabled && child.plan.nasalWords.length > 0;
   return (
-    <div className="kid-screen kid-screen--pick">
-      <div className="pick">
-        <header className="pick__bar">
-          <button type="button" className="world-btn" onClick={() => navigate("home")} aria-label="กลับหน้าหลัก">
-            <Icon name="back" size={22} />
-          </button>
-          <DemoTag />
-        </header>
-        <h1 className="pick__title">วันนี้จะบินแบบไหน?</h1>
-        <ul className={`pick__list plane-pick${picked ? " has-pick" : ""}`}>
-          {LEVELS.map((l) => (
-            <li key={l.id}>
-              <button
-                type="button"
-                className={`pick-pad pick-pad--plane plane-pick__pad plane-pick__pad--${l.id}${picked === l.id ? " is-picked" : ""}`}
-                onClick={() => {
-                  if (picked === null) tapCue();
-                  setPicked((p) => p ?? l.id);
-                }}
-                aria-pressed={picked === l.id}
-                aria-describedby={`plane-pick-${l.id}`}
-              >
-                <span className="pick-pad__pic plane-pick__pic">
-                  <span className="plane-pick__plane">
-                    <PlaneArt size={150} />
-                  </span>
-                  <span className="plane-pick__foe">{l.id === "adventure" && hail ? <Hail size={52} /> : <GrumpyCloud size={70} />}</span>
-                </span>
-                <span className="pick-pad__name" lang="th">
-                  {l.name}
-                </span>
-              </button>
-              <p id={`plane-pick-${l.id}`} className="plane-pick__note">
-                {l.id === "adventure" && !hail ? "เป่าฟองใส่เมฆตามเป้าที่ครูตั้ง" : l.note}
-              </p>
-            </li>
-          ))}
-        </ul>
-        <p className="pick__note">พูดตามนะ แล้วเมฆจะยิ้ม บินครบห้าก้อนแล้วลงจอดที่เกาะ</p>
-      </div>
-    </div>
+    <PickScene
+      title="บินพาเมฆยิ้ม"
+      ask="วันนี้บินแบบไหน"
+      how="พูดตามนะ แล้วเมฆจะยิ้ม บินครบห้าก้อนแล้วลงจอด"
+      choices={LEVELS.map((l) => {
+        const sub = l.id === "adventure" && !hail ? "เมฆตามเป้าที่ครูตั้ง" : l.note;
+        return { id: l.id, name: l.name, sub, aria: `${l.name} ${sub}`, art: <PlaneArt size={120} /> };
+      })}
+      onPick={onPick}
+      threshold={child.plan.oralThreshold}
+      world={{ game: "plane", hail, species, outfit: outfitOf(db, child, signalKind()) }}
+    />
   );
 }
 
@@ -164,8 +126,6 @@ function FlightRound({ level, onPlayAgain }: { level: FlightLevel; onPlayAgain: 
   const plan = child.plan;
   const reduced = useReducedMotion();
   const mode = stageMode(useGfx());
-  const conn = useConnection();
-  const care = useCareDrawer();
   const startedAt = useRef(new Date().toISOString());
   const [adultModel, setAdultModel] = useState(false);
   const [, setVoices] = useState(0);
@@ -238,7 +198,7 @@ function FlightRound({ level, onPlayAgain }: { level: FlightLevel; onPlayAgain: 
   if (game.done) line = { tone: "done", icon: "star", text: game.stars > 0 ? `บินผ่าน ${game.stars} ก้อน!` : "ลงจอดแล้ว" };
   else if (game.phase === "shot") line = { tone: "heard", icon: "next", text: foe === "hail" ? "ตีลังกา!" : "เป่าฟองแล้ว!", sub: "ระหว่างนี้เกมยังไม่ฟัง" };
   else if (game.phase === "near")
-    line = { tone: "speak", icon: "refresh", text: "เกือบแล้ว!", sub: game.tries >= MAX_TRIES ? "เมฆยิ้มแล้วลอยไปเอง" : foe === "hail" ? "ลองพูดคำนาสิกอีกครั้ง ให้เสียงก้องจมูก" : "ลองพูดอีกครั้ง ให้ลมออกทางปาก" };
+    line = { tone: "speak", icon: "refresh", text: "เกือบแล้ว!", sub: game.tries >= MAX_TRIES ? "เมฆยิ้มแล้วลอยไปเอง" : foe === "hail" ? "เดี๋ยวพูดอีกครั้ง ให้เสียงก้องจมูก" : "เดี๋ยวพูดอีกครั้ง ให้ลมออกทางปาก" };
   else if (game.phase === "cheer") line = { tone: "done", icon: "star", text: foe === "hail" ? "หลบพ้นแล้ว!" : "เมฆกลายเป็นรุ้ง!", sub: "แตะ “ไปต่อ” ได้เลย" };
   else if (game.charging) line = { tone: "speak", icon: "next", text: foe === "hail" ? "เตรียมตีลังกา!" : "ฟองกำลังโต!", sub: "พูดจนจบคำ" };
   else if (line.text === "พูดได้เลย") line = { ...line, sub: foe === "hail" ? "พูดแล้วเครื่องบินตีลังกาหลบ" : "พูดแล้วเครื่องบินเป่าฟองใส่เมฆ" };
@@ -328,186 +288,82 @@ function FlightRound({ level, onPlayAgain }: { level: FlightLevel; onPlayAgain: 
     save(true, "result");
   };
 
-  const blocked = rt.paused !== null || rt.ended;
   const is3d = mode.kind === "3d";
-
-  let primary: { label: string; icon: IconName; onClick: () => void; disabled?: boolean };
-  if (adultModelling) primary = { label: "ผู้ใหญ่พูดแล้ว ถึงตาหนู", icon: "ear", onClick: adultDone };
-  else if (game.phase === "cheer") primary = { label: "ไปต่อ", icon: "next", onClick: next };
-  else if (game.busy) primary = { label: game.phase === "near" ? "เกือบแล้ว…" : "กำลังบิน…", icon: "next", onClick: () => {}, disabled: true };
-  else if (playing) primary = { label: "กำลังเล่นเสียง…", icon: "speaker", onClick: () => {}, disabled: true };
-  else primary = { label: stat.listens > 0 ? "ฟังอีกครั้ง" : "ฟังคำ", icon: "speaker", onClick: listen };
+  const primary: PadButton | null = adultModelling
+    ? { label: "ผู้ใหญ่พูดแล้ว ถึงตาหนู", icon: "ear", onClick: adultDone }
+    : game.phase === "cheer"
+      ? { label: "ไปต่อ", icon: "next", onClick: next }
+      : null;
   const busy = game.done || game.busy;
+  const hail = foe === "hail";
+  const target = { kind: hail ? ("nasal" as const) : ("oral" as const), threshold: hail ? plan.gateThreshold : plan.oralThreshold };
+  const tries = [...game.oralAttempts, ...game.nasalAttempts];
+  const moment = callMoment({ s, status: frame.status, valid: frame.valid, line, word: stat.word, kind, adultModelling, busy: game.busy && game.phase !== "cheer", good: game.done || game.phase === "cheer", air: hail ? "nose" : undefined });
 
   return (
-    <div className="kid-screen kid-screen--world">
-      <div className="world-main" inert={blocked ? true : undefined}>
-        <div className="world-frame">
-          <div
-            className={`stage stage--world stage--plane${is3d ? " stage--3d" : ""}${game.phase === "approach" && !game.done ? " is-slowmo" : ""}${frozen ? " is-frozen" : ""}`}
-          >
-            {is3d ? (
-              <World3D
-                kind="plane"
-                tier={mode.tier}
-                active={rt.paused === null}
-                reduced={reduced}
-                gameRef={rt.gameRef}
-                frameRef={rt.frameRef}
-                outfit={look.outfit}
-                species={look.species}
-              />
-            ) : (
-              <Sky2D flight={game} />
-            )}
-            {game.phase === "approach" && !game.done ? (
-              <div className={`sky-word sky-word--${foe}`} aria-hidden="true">
-                <span lang="th">{stat.word}</span>
-              </div>
-            ) : null}
-            <header className="world-bar">
-              <button type="button" className="world-btn" onClick={() => rt.pause("user")} aria-label="พักเกม">
-                <Icon name="pause" size={22} />
-              </button>
-              <ol className="plane-score" aria-label={`ผ่านเมฆ ${game.stars} จาก ${game.encounters} ก้อน`}>
-                {game.results.map((r, i) => {
-                  const state = r === "hit" || r === "dodge" ? "is-done" : r ? "is-pass" : i === game.encounter && !game.done ? "is-current" : "is-next";
-                  return (
-                    <li key={i} className={`plane-score__dot plane-score__dot--${game.kinds[i]} ${state}`}>
-                      <span className="sr-only">
-                        ก้อนที่ {i + 1} {r === "hit" ? "เป่าหายแล้ว" : r === "dodge" ? "หลบพ้นแล้ว" : r === "drift" ? "ลอยไปเอง" : r === "skip" ? "ข้าม" : "ยังไม่ถึง"}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ol>
-              <span className="world-stars" aria-label={`ดาวรอบนี้ ${game.stars} ดวง`}>
-                <StarShape size={20} />
-                <span aria-hidden="true">{game.stars}</span>
-              </span>
-            </header>
-          </div>
-
-          <section className="world-dock" aria-label="คำของก้อนนี้">
-            <button type="button" className="dock-pic dock-pic--foe" onClick={listen} disabled={busy || playing} aria-label={`ฟังคำ “${stat.word}”`}>
-              {foe === "hail" ? <Hail size={58} /> : <GrumpyCloud size={64} />}
-              <span className="dock-pic__speaker" aria-hidden="true">
-                <Icon name="speaker" size={16} />
-              </span>
-            </button>
-            <div className="dock-text">
-              <p className="dock-goal">{game.done ? "ลงจอดแล้ว" : `${foe === "hail" ? "ลูกเห็บ" : "เมฆ"}ก้อนที่ ${number} จาก ${game.encounters}`}</p>
-              <p className="dock-word" lang="th">
-                {stat.word}
-              </p>
-              <p className={`dock-state dock-state--${line.tone}`} role="status">
-                <span className={`dock-state__icon${s.inAttempt ? " is-live" : ""}`} aria-hidden="true">
-                  <Icon name={line.icon} size={18} />
-                </span>
-                <span>
-                  <strong>{line.text}</strong>
-                  {line.sub ? <small>{line.sub}</small> : null}
-                </span>
-              </p>
-            </div>
-            <div className="dock-actions">
-              <button type="button" className="btn btn--primary btn--lg dock-main" onClick={primary.onClick} disabled={primary.disabled || game.done}>
-                <Icon name={primary.icon} size={22} />
-                {primary.label}
-              </button>
-              <div className="dock-quiet">
-                <button type="button" className="quiet-btn" onClick={retry} disabled={busy}>
-                  <Icon name="refresh" size={18} /> ลองใหม่
-                </button>
-                <button type="button" className="quiet-btn" onClick={skip} disabled={busy}>
-                  <Icon name="skip" size={18} /> ข้ามก้อนนี้
-                </button>
-                <DemoTag onOpen={care.open} />
-              </div>
-            </div>
-          </section>
-        </div>
-        <StageNote mode={mode} />
-      </div>
-
-      <aside className="world-side" aria-label="เมฆในเที่ยวบินนี้และผู้ดูแล" inert={blocked ? true : undefined}>
-        <section className="side-card world-side__info" aria-labelledby="plane-title">
-          <h2 id="plane-title" className="side-card__title">
-            {LEVELS.find((l) => l.id === level)?.name}
-          </h2>
-          <ol className="side-list">
-            {game.results.map((r, i) => {
-              const now = r === null && i === game.encounter && !game.done;
-              const w = s.words[i];
-              const state =
-                r === "hit" ? "เป่าหายแล้ว" : r === "dodge" ? "หลบพ้นแล้ว" : r === "drift" ? "ลอยไปเอง" : r === "skip" ? "ข้ามไป" : now ? (game.busy ? "กำลังบิน" : `พูด “${w?.word ?? ""}”`) : "รอก่อน";
-              return (
-                <li key={i}>
-                  <div className={`side-item${now ? " is-current" : ""}${r === "hit" || r === "dodge" ? " is-done" : ""}`}>
-                    <span className={`side-item__pic plane-side plane-side--${game.kinds[i]}`} aria-hidden="true">
-                      {game.kinds[i] === "hail" ? <Hail size={30} /> : <GrumpyCloud size={36} mood={r === "hit" ? "happy" : "grumpy"} />}
-                    </span>
-                    <span className="side-item__name" lang="th">
-                      {game.kinds[i] === "hail" ? "ลูกเห็บ" : "เมฆ"}ก้อนที่ {i + 1}
-                    </span>
-                    <span className="side-item__state">{state}</span>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-        <CareDrawer
-          careRef={care.ref}
-          frame={frame}
-          conn={conn}
-          issue={s.issue}
-          demo={{
-            target: { kind: foe === "hail" ? "nasal" : "oral", threshold: foe === "hail" ? plan.gateThreshold : plan.oralThreshold },
-            hint: "กดค้าง “กดค้างเพื่อพูด” แล้วปล่อย = ลองพูดหนึ่งครั้ง เครื่องบินเป่าฟองหนึ่งลูก",
-          }}
-        >
-          <p className="call-note">
-            {level === "easy"
-              ? "บินสบาย: ทุกครั้งที่ตรวจพบการลองพูดที่สัญญาณใช้ได้ ฟองโดนเมฆ เกมไม่ตัดสินเสียง"
-              : `บินผจญภัย: เมฆ (คำด้านปาก) โดนเมื่อออกปากอย่างน้อย ${plan.oralThreshold}% · ลูกเห็บ (คำนาสิก) หลบพ้นเมื่อออกจมูกอย่างน้อย ${plan.gateThreshold}% · ต่ำกว่าเป้า = ฟองลอยเฉียด ลองได้อีก ครบ ${MAX_TRIES} ครั้งเมฆลอยไปเอง ไม่หักอะไร`}
-          </p>
-          <p className="call-note">
-            เครื่องไม่รู้ว่าออกเสียงพยัญชนะถูกหรือไม่ (เช่น แยก “ปา” กับการปิดเส้นเสียงแทนไม่ได้) เด็กที่ยังออกเสียงทดแทนควรใช้บินสบาย ·
-            แรงฟองไม่ขึ้นกับความดัง · แหล่งสัญญาณ: {source === "device" ? "อุปกรณ์จริง" : "โหมดสาธิต (สัญญาณจำลอง)"}
-          </p>
-        </CareDrawer>
-      </aside>
-
-      {rt.paused !== null ? (
-        <PauseOverlay reason={rt.paused} onResume={rt.resume} onRestart={restart} onFinish={finishEarly} onHome={() => navigate("home")} />
-      ) : null}
-      {rt.ended && rt.paused === null ? <FlightDone stars={game.stars} total={game.encounters} onResult={() => save(false, "result")} onAgain={() => save(false, "again")} /> : null}
-    </div>
-  );
-}
-
-function FlightDone({ stars, total, onResult, onAgain }: { stars: number; total: number; onResult: () => void; onAgain: () => void }) {
-  const ref = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    ref.current?.focus();
-  }, []);
-  return (
-    <div className="overlay overlay--soft" role="dialog" aria-modal="true" aria-labelledby="plane-done-title">
-      <div className="overlay__card overlay__card--done">
-        <span className="plane-done__pic">
-          <PlaneArt size={150} />
-        </span>
-        <h2 id="plane-done-title">{stars > 0 ? `บินผ่านเมฆ ${stars} ก้อน!` : "ลงจอดแล้ว"}</h2>
-        <p className="overlay__text">{stars >= total ? "ท้องฟ้าใสทั้งเส้นทาง ลงจอดที่เกาะแล้ว" : "ลงจอดที่เกาะแล้ว รอบหน้ามาบินกันอีกนะ"}</p>
-        <button ref={ref} type="button" className="btn btn--primary btn--lg btn--block" onClick={onResult}>
-          ดูสรุปรอบ <Icon name="next" size={20} />
-        </button>
-        <button type="button" className="quiet-btn" onClick={onAgain}>
-          <Icon name="refresh" size={18} /> บินอีกรอบ
-        </button>
-      </div>
-    </div>
+    <GameScene
+      title={LEVELS.find((l) => l.id === level)?.name ?? "บินพาเมฆยิ้ม"}
+      stageClass="stage--plane"
+      mode={mode}
+      reduced={reduced}
+      frozen={frozen}
+      scene={
+        is3d ? (
+          <World3D
+            kind="plane"
+            tier={mode.tier}
+            active={rt.paused === null}
+            reduced={reduced}
+            gameRef={rt.gameRef}
+            frameRef={rt.frameRef}
+            outfit={look.outfit}
+            species={look.species}
+          />
+        ) : null
+      }
+      over={is3d ? null : <Sky2D flight={game} />}
+      moment={moment}
+      count={`${hail ? "ลูกเห็บ" : "เมฆ"}ก้อนที่ ${number}`}
+      countLabel={`ผ่านเมฆ ${game.stars} จาก ${game.encounters} ก้อน`}
+      steps={game.results.map((r, i) => ({
+        state: r === "hit" || r === "dodge" ? "done" : r ? "skip" : i === game.encounter && !game.done ? "now" : "next",
+        label: `ก้อนที่ ${i + 1} ${r === "hit" ? "ยิ้มแล้ว" : r === "dodge" ? "หลบพ้นแล้ว" : r === "drift" ? "ลอยไปเอง" : r === "skip" ? "ข้าม" : "ยังไม่ถึง"}`,
+      }))}
+      listen={{ label: stat.listens > 0 ? "ฟังอีกครั้ง" : "ฟังคำ", icon: "speaker", onClick: listen, disabled: busy || playing }}
+      main={primary}
+      skip={{ label: "ข้าม", icon: "skip", onClick: skip, disabled: busy }}
+      rt={rt}
+      onRetry={busy ? null : retry}
+      onRestart={restart}
+      onFinish={finishEarly}
+      onHome={() => navigate("home")}
+      source={source}
+      adult={{
+        target,
+        issue: s.issue,
+        last: lastTry(hail ? game.nasalAttempts : game.oralAttempts, target),
+        facts: [
+          ["ลองพูดที่สัญญาณใช้ได้", `${tries.length} ครั้ง`],
+          ["ถึงเป้าตามแผน", `${tries.filter((a) => a.passed).length} ครั้ง`],
+        ],
+        notes: <p className="check-sheet__why">
+          {level === "easy"
+            ? "บินสบาย: ทุกครั้งที่ตรวจพบการลองพูดที่สัญญาณใช้ได้ ฟองโดนเมฆ เกมไม่ตัดสินเสียง "
+            : `บินผจญภัย: เมฆ (คำด้านปาก) โดนเมื่อออกปากอย่างน้อย ${plan.oralThreshold}% ลูกเห็บ (คำนาสิก) หลบพ้นเมื่อออกจมูกอย่างน้อย ${plan.gateThreshold}% ต่ำกว่าเป้า = ฟองลอยเฉียด ลองได้อีก ครบ ${MAX_TRIES} ครั้งเมฆลอยไปเอง ไม่หักอะไร `}
+          เครื่องไม่รู้ว่าออกเสียงพยัญชนะถูกหรือไม่ (เช่น แยก “ปา” กับการปิดเส้นเสียงแทนไม่ได้) เด็กที่ยังออกเสียงทดแทนควรใช้บินสบาย แรงฟองไม่ขึ้นกับความดัง
+        </p>,
+      }}
+      done={{
+        pic: <PlaneArt size={150} />,
+        title: game.stars > 0 ? `บินผ่านเมฆ ${game.stars} ก้อน!` : "ลงจอดแล้ว",
+        text: game.stars >= game.encounters ? "ท้องฟ้าใสทั้งเส้นทาง ลงจอดที่เกาะแล้ว" : "ลงจอดที่เกาะแล้ว รอบหน้ามาบินกันอีกนะ",
+        stars: game.stars,
+        actions: [
+          { label: "ดูสรุปรอบ", icon: "next", onClick: () => save(false, "result") },
+          { label: "บินอีกรอบ", icon: "refresh", onClick: () => save(false, "again") },
+        ],
+      }}
+    />
   );
 }
 

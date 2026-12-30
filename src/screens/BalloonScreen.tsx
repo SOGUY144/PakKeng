@@ -1,19 +1,16 @@
 import "../styles/balloon.css";
 import { useEffect, useRef, useState, type CSSProperties, useMemo } from "react";
-import { Bunny, StarShape } from "../components/Art";
-import { PauseOverlay } from "../components/GameParts";
-import { Icon, type IconName } from "../components/Icon";
-import { Meter } from "../components/Meter";
-import { StageNote } from "../components/StageNote";
+import { Bunny } from "../components/Art";
+import type { IconName } from "../components/Icon";
+import { GameScene, type PadButton } from "../components/GameScene";
 import { RenderImg } from "../components/RenderImg";
 import { TripBalloon, TripLandmark, TripPicture, TripPin } from "../components/TripArt";
-import { CareDrawer, DemoTag, useCareDrawer } from "../components/WorldParts";
+import { PickScene } from "../components/PickScene";
 import { fmtSec1 } from "../data/format";
 import { promptFor } from "../data/plan";
 import { outfitOf, rewardsOf } from "../data/rewards";
 import { finishRound } from "../data/rounds";
-import type { AvatarSpecies } from "../data/schema";
-import { useActiveChild, useDB } from "../data/store";
+import { useActiveChild } from "../data/store";
 import { TRIPS, tripById, type Trip, type TripId } from "../data/trips";
 import { useReducedMotion } from "../lib/hooks";
 import { navigate } from "../lib/router";
@@ -21,13 +18,13 @@ import { playSuccessChime, stopSfx } from "../lib/sfx";
 import { exampleKind, playExample, stopExample, subscribeVoices, type ExampleKind } from "../lib/speech";
 import { showToast } from "../lib/toast";
 import { BALLOONS_PER_ROUND, BalloonGame, type BalloonIssue } from "../logic/balloon";
-import { useConnection, signalKind } from "../signal/mock";
+import { signalKind } from "../signal/mock";
 import type { SignalFrame } from "../signal/SignalProcessor";
-import { signalProblem, type MeterStatus } from "../signal/status";
 import { stageMode, useGfx } from "../three/gfx";
 import { World3D } from "../three/World3D";
 import { balloonCue } from "../logic/hapticCues";
-import { playCue, tapCue } from "./hapticCue";
+import { playCue } from "./hapticCue";
+import { airOf, hasTrouble, lastTry, type GameMoment } from "./gameView";
 import { useGameRuntime } from "./useGameRuntime";
 import { useSourceGuard } from "./useSourceGuard";
 import { useRewardDB } from "./useRewardDB";
@@ -68,71 +65,28 @@ function statusLine(g: BalloonGame, frame: SignalFrame, adultModel: boolean, kin
   if (s.phase === "settle") return { tone: "speak", icon: "ear", text: "ถึงตาหนูแล้ว" };
   if (!s.armed && frame.speaking) return { tone: "speak", icon: "ear", text: "หยุดแป๊บหนึ่ง แล้วค่อยเริ่มพูด" };
   if (s.issue) return ISSUE_LINE[s.issue];
-  if (s.inZone) return { tone: "heard", icon: "check", text: "บอลลูนลอยขึ้นแล้ว", sub: "พูดต่อสบาย ๆ หยุดหายใจได้ บอลลูนไม่ตก" };
+  if (s.inZone) return { tone: "heard", icon: "check", text: "บอลลูนลอยขึ้นแล้ว", sub: "พูดต่อสบาย ๆ หยุดหายใจได้" };
   if (s.speaking) return { tone: "speak", icon: "ear", text: "กำลังฟัง…", sub: "ให้เสียงออกทางปาก บอลลูนจะลอยขึ้น" };
-  if (s.holdMs > 0) return { tone: "speak", icon: "ear", text: "บอลลูนรออยู่ ไม่ตก", sub: "หายใจแล้วพูดต่อได้เลย" };
+  if (s.holdMs > 0) return { tone: "speak", icon: "ear", text: "พูดต่อได้เลย", sub: "บอลลูนรออยู่ ไม่ตก หายใจก่อนก็ได้" };
   if (s.listens > 0 || kind === "none") return { tone: "speak", icon: "ear", text: "พูดได้เลย", sub: "บอลลูนจะลอยขึ้นตามเสียงพูด" };
   return { tone: "listen", icon: "speaker", text: "ฟังคำก่อนนะ" };
 }
 
-/** The adult's reading under the meter: what the game is counting right now, and why not when it is not. */
-function meterStatus(g: BalloonGame, frame: SignalFrame): MeterStatus {
-  const s = g.state;
-  const problem = signalProblem(frame);
-  if (problem) return problem;
-  if (s.done) return { kind: "done", text: "จบรอบแล้ว · เกมหยุดนับแล้ว" };
-  if (s.phase === "playing" || s.phase === "settle") return { kind: "idle", text: "เสียงตัวอย่าง · ไม่นับเสียงช่วงนี้และอีก 0.45 วินาทีหลังจากนั้น" };
-  if (g.resting) return { kind: "idle", text: "พักระหว่างลูก · ไม่นับเสียงจนกว่าจะกด “ส่งลูกถัดไป”" };
-  if (!s.armed) return { kind: "idle", text: "รอช่วงเงียบก่อนเริ่มนับ (หลังเสียงตัวอย่าง)" };
-  if (s.issue === "loud") return { kind: "warn", text: "สัญญาณล้น · ไม่นับช่วงนี้ เวลาที่สะสมไว้ไม่หาย" };
-  if (s.issue === "quiet") return { kind: "warn", text: "เสียงเบาเกินกว่าจะใช้ค่า · ไม่นับช่วงนี้ เวลาที่สะสมไว้ไม่หาย" };
-  if (s.inZone) return { kind: "pass", text: "อยู่ในโซน: กำลังสะสมเวลา" };
-  if (s.speaking) return { kind: "try", text: `มีเสียง · ออกปากยังต่ำกว่าเกณฑ์ ${g.cfg.oralThreshold}%` };
-  return { kind: "idle", text: s.holdMs > 0 ? "ไม่มีเสียง · หยุดนับไว้ ไม่เริ่มใหม่" : "รอเสียงพูด" };
-}
-
-/** "วันนี้จะส่งบอลลูนไปที่ไหน?" — the pick changes the destination, its pin and the balloons' colours (not the plan). */
+/** The pick changes the destination, its pin and the balloons' colours, never the plan. */
 function TripPicker({ onPick }: { onPick: (id: TripId) => void }) {
   const child = useActiveChild();
-  const db = useDB();
+  const db = useRewardDB();
   const species = rewardsOf(db, child.id).species;
   return (
-    <div className="kid-screen kid-screen--pick kid-screen--balloon">
-      <div className="pick pick--sky">
-        <header className="pick__bar">
-          <button type="button" className="world-btn" onClick={() => navigate("home")} aria-label="กลับหน้าหลัก">
-            <Icon name="back" size={22} />
-          </button>
-          <DemoTag />
-        </header>
-        <h1 className="pick__title">วันนี้จะส่งบอลลูนไปที่ไหน?</h1>
-        <ul className="pick__list">
-          {TRIPS.map((t) => (
-            <li key={t.id}>
-              <button
-                type="button"
-                className="pick-trip"
-                style={tripVars(t)}
-                onClick={() => {
-                  tapCue();
-                  onPick(t.id);
-                }}
-                aria-label={`ส่งบอลลูนไป${t.name}`}
-              >
-                <span className="pick-trip__pic">
-                  {/* the destination as it is in the 3D scene (still from the same models); the 2D picture if it cannot load */}
-                  <RenderImg name={`trip-${t.id}-${species}`} fallback={<TripPicture trip={t} />} />
-                </span>
-                <span className="pick-trip__name" lang="th">
-                  {t.name}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <p className="pick__note">แตะที่ที่อยากไป แล้วใช้เสียงพาบอลลูนลอยไปส่ง</p>
-      </div>
-    </div>
+    <PickScene
+      title="พาบอลลูนไปส่ง"
+      ask="วันนี้ส่งบอลลูนไปไหน"
+      how="แตะที่ที่อยากไป ใช้เสียงพาบอลลูนลอย"
+      choices={TRIPS.map((t) => ({ id: t.id, name: t.name, aria: `ส่งบอลลูนไป${t.name}`, art: <RenderImg name={`trip-${t.id}-${species}`} fallback={<TripPicture trip={t} />} /> }))}
+      onPick={onPick}
+      threshold={child.plan.oralThreshold}
+      world={{ game: "balloon", species, outfit: outfitOf(db, child, signalKind()) }}
+    />
   );
 }
 
@@ -147,7 +101,7 @@ function Balloon2D({ g, trip }: { g: BalloonGame; trip: Trip }) {
   const tied = resting ? delivered - 1 : delivered;
   const onPad = !s.done && s.results.length < n;
   return (
-    <div className="stage2d sky2d">
+    <div className="stage2d sky2d" data-trip={trip.id}>
       <div className="sky2d__cloud sky2d__cloud--a" aria-hidden="true" />
       <div className="sky2d__cloud sky2d__cloud--b" aria-hidden="true" />
       <div className="sky2d__ground" aria-hidden="true" />
@@ -194,8 +148,6 @@ function TripRound({ trip, onPickAgain }: { trip: Trip; onPickAgain: () => void 
   const plan = child.plan;
   const reduced = useReducedMotion();
   const mode = stageMode(useGfx());
-  const conn = useConnection();
-  const care = useCareDrawer();
   const startedAt = useRef(new Date().toISOString());
   const tagRef = useRef<HTMLSpanElement>(null);
   const [adultModel, setAdultModel] = useState(false);
@@ -349,213 +301,107 @@ function TripRound({ trip, onPickAgain }: { trip: Trip; onPickAgain: () => void 
   const look = useMemo(() => ({ outfit: outfitOf(db, child, source), species: rewardsOf(db, child.id).species }), [db, child, source]);
 
   const is3d = mode.kind === "3d";
-  const blocked = rt.paused !== null || rt.ended;
-
-  let primary: { label: string; icon: IconName; onClick: () => void; disabled?: boolean; after?: boolean };
-  if (adultModelling) primary = { label: "ผู้ใหญ่พูดแล้ว ถึงตาหนู", icon: "ear", onClick: adultDone };
-  else if (resting) primary = { label: "ส่งลูกถัดไป", icon: "next", onClick: sendNext, after: true };
-  else if (playing) primary = { label: "กำลังเล่นเสียง…", icon: "speaker", onClick: () => {}, disabled: true };
-  else primary = { label: s.listens > 0 ? "ฟังอีกครั้ง" : "ฟังคำ", icon: "speaker", onClick: listen };
-  const listenIsSecondary = resting || adultModelling;
+  const primary: PadButton | null = adultModelling
+    ? { label: "ผู้ใหญ่พูดแล้ว ถึงตาหนู", icon: "ear", onClick: adultDone }
+    : resting
+      ? { label: "ส่งลูกถัดไป", icon: "next", onClick: sendNext }
+      : null;
+  const target = { kind: "oral" as const, threshold: thr };
+  const trouble = hasTrouble(frame.status);
+  const moment: GameMoment = {
+    line,
+    word,
+    air: airOf(word),
+    playing: !playing ? null : adultModelling ? "adult" : "example",
+    settling: s.phase === "settle",
+    hearing: (s.speaking || s.inZone) && frame.valid,
+    good: s.done || (resting && !trouble && !playing),
+    trouble,
+    holdOn: !s.armed && frame.speaking,
+    askListen: kind !== "none" && s.listens === 0 && !s.issue && !s.speaking && !s.inZone && s.holdMs === 0,
+  };
 
   return (
-    <div className="kid-screen kid-screen--world kid-screen--balloon" data-trip={trip.id} style={tripVars(trip)}>
-      <div className="world-main" inert={blocked ? true : undefined}>
-        <div className="world-frame">
-          <div className={`stage stage--world stage--balloon stage--trip${is3d ? " stage--3d" : ""}${frozen ? " is-frozen" : ""}`}>
-            {is3d ? (
-              <>
-                <World3D
-                  kind="balloon"
-                  destination={trip.id}
-                  outfit={look.outfit}
-                  species={look.species}
-                  tier={mode.tier}
-                  active={rt.paused === null}
-                  reduced={reduced}
-                  gameRef={rt.gameRef}
-                  frameRef={rt.frameRef}
-                  threshold={thr}
-                  labelRef={tagRef}
-                />
-                <span ref={tagRef} className="balloon-dest" aria-hidden="true">
-                  {trip.name}
-                </span>
-              </>
-            ) : (
-              <Balloon2D g={game} trip={trip} />
-            )}
-            <header className="world-bar">
-              <button type="button" className="world-btn" onClick={() => rt.pause("user")} aria-label="พักเกม">
-                <Icon name="pause" size={22} />
-              </button>
-              <ol className="sky-trail" aria-label={`ส่งถึง${trip.name}แล้ว ${s.completed} จาก ${N} ลูก`}>
-                {Array.from({ length: N }, (_, i) => {
-                  const r = s.results[i];
-                  const current = !s.done && i === s.results.length;
-                  const cls = r === "delivered" ? " is-done" : r === "skipped" ? " is-skipped" : current ? " is-current" : " is-next";
-                  return (
-                    <li key={i} className={`sky-trail__balloon${cls}`} aria-current={current ? "step" : undefined}>
-                      <TripBalloon trip={trip} />
-                      {r === "delivered" ? (
-                        <span className="sky-trail__check" aria-hidden="true">
-                          <Icon name="check" size={12} />
-                        </span>
-                      ) : null}
-                      <span className="sr-only">
-                        ลูกที่ {i + 1} {r === "delivered" ? "ส่งถึงแล้ว" : r === "skipped" ? "ข้ามไว้" : current ? (resting ? "พร้อมส่ง" : "กำลังส่ง") : "ยังไม่ถึง"}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ol>
-              <span className="world-stars" aria-label={`ดาวรอบนี้ ${s.stars} ดวง`}>
-                <StarShape size={20} />
-                <span aria-hidden="true">{s.stars}</span>
-              </span>
-            </header>
-          </div>
-
-          <section className="world-dock world-dock--sky" aria-label="บอลลูนที่จะส่ง">
-            <button type="button" className="dock-glyph dock-glyph--balloon" onClick={listen} disabled={playing || s.done} aria-label={`ฟังคำ “${word}”`}>
-              <TripBalloon trip={trip} />
-              <span className="dock-pic__speaker" aria-hidden="true">
-                <Icon name="speaker" size={16} />
-              </span>
-            </button>
-            <div className="dock-text">
-              <p className="dock-word" lang="th">
-                {word}
-              </p>
-              <p className={`dock-state dock-state--${line.tone}`} role="status">
-                <span className={`dock-state__icon${s.speaking ? " is-live" : ""}`} aria-hidden="true">
-                  <Icon name={line.icon} size={18} />
-                </span>
-                <span>
-                  <strong>{line.text}</strong>
-                  {line.sub ? <small>{line.sub}</small> : null}
-                </span>
-              </p>
-            </div>
-            <div className="dock-actions">
-              <button type="button" className="btn btn--primary btn--lg dock-main" onClick={primary.onClick} disabled={primary.disabled || s.done}>
-                {primary.after ? null : <Icon name={primary.icon} size={22} />}
-                {primary.label}
-                {primary.after ? <Icon name={primary.icon} size={22} /> : null}
-              </button>
-              <div className="dock-quiet">
-                {listenIsSecondary ? (
-                  <button type="button" className="quiet-btn" onClick={listen} disabled={playing || s.done}>
-                    <Icon name="speaker" size={18} /> {s.listens > 0 ? "ฟังซ้ำ" : "ฟังคำ"}
-                  </button>
-                ) : null}
-                {resting ? null : (
-                  <button type="button" className="quiet-btn" onClick={skip} disabled={s.done}>
-                    <Icon name="skip" size={18} /> ข้ามลูกนี้
-                  </button>
-                )}
-                <DemoTag onOpen={care.open} />
-              </div>
-            </div>
-          </section>
-        </div>
-        <StageNote mode={mode} />
-      </div>
-
-      <aside className="world-side" aria-label="บอลลูนและผู้ดูแล" inert={blocked ? true : undefined}>
-        <section className="side-card world-side__info" aria-labelledby="trip-title">
-          <h2 id="trip-title" className="side-card__title">
-            ส่งบอลลูนไป{trip.name}
-          </h2>
-          <div className="trip-side__pic">
-            <TripPicture trip={trip} balloons={s.completed} label={`บอลลูนที่ส่งถึง${trip.name}แล้ว ${s.completed} ลูก`} />
-          </div>
-          <ol className="side-list">
-            {Array.from({ length: N }, (_, i) => {
-              const r = s.results[i];
-              const current = !s.done && i === s.results.length;
-              const state = r === "delivered" ? "ส่งถึงแล้ว" : r === "skipped" ? "ข้ามไว้" : current ? (resting ? "พร้อมส่ง" : "กำลังลอย") : "รอส่ง";
-              return (
-                <li key={i}>
-                  <div className={`side-item${current ? " is-current" : ""}${r === "delivered" ? " is-done" : ""}`}>
-                    <span className="side-item__pic" aria-hidden="true">
-                      <TripBalloon trip={trip} />
-                    </span>
-                    <span className="side-item__name" lang="th">
-                      {promptFor(wordAt(i), level)}
-                    </span>
-                    <span className="side-item__state">
-                      ลูกที่ {i + 1} · {state}
-                    </span>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-        <CareDrawer
-          careRef={care.ref}
-          frame={frame}
-          conn={conn}
-          issue={s.issue}
-          demo={{
-            target: { kind: "oral", threshold: thr },
-            hint: "กดค้าง “กดค้างเพื่อพูด” = พูดค้างไว้ ค่าออกปากตามแถบเลื่อน · ผ่านเกณฑ์แล้วบอลลูนลอยขึ้น ครบเวลาในแผนแล้วพัก · หลังเสียงตัวอย่างต้องปล่อยแล้วกดใหม่ · เสียงล้น เบา ไมค์ช่องหาย หรืออุปกรณ์หลุด อยู่ใน “ตัวเลือกทดสอบเพิ่ม”",
-          }}
-        >
-          <Meter primary="oral" frame={frame} threshold={thr} thresholdLabel={`เกณฑ์ ${thr}%`} status={meterStatus(game, frame)} />
-          <p className="call-note">
-            ลูกนี้สะสมในโซน {fmtSec1(s.holdMs)} / {holdSec} วินาที · รวมทั้งรอบ {fmtSec1(s.totalInZoneMs)} วินาที · ส่งถึงแล้ว {s.completed} จาก {N} ลูก
-          </p>
-          <p className="call-note">
-            บอลลูนลอยขึ้นเมื่อมีเสียงที่ใช้ได้และออกปาก ≥ {thr}% (เกณฑ์ในแผน) ทุกค่าที่ผ่านเกณฑ์ลอยเท่ากัน เวลาเป็นแบบสะสม หยุดหายใจหรือหลุดโซนแล้วไม่เริ่มใหม่ ·
-            ครบ {holdSec} วินาทีแล้วพัก ไม่นับเสียงระหว่างพัก ระหว่างเสียงตัวอย่าง และ 0.45 วินาทีหลังจากนั้น · เสียงล้นหรือเบาเกินไปไม่นับและไม่หัก
-          </p>
-          <p className="call-note">
-            เสียงตัวอย่าง:{" "}
-            {kind === "recording"
-              ? "ไฟล์เสียงที่อัดไว้"
-              : kind === "tts"
-                ? "เสียงสังเคราะห์ภาษาไทยของเครื่อง (ชั่วคราว ควรแทนด้วยเสียงที่นักแก้ไขการพูดอัด)"
-                : "เครื่องนี้ไม่มีเสียงภาษาไทย ให้ผู้ใหญ่พูดตัวอย่างแทน"}
-          </p>
-        </CareDrawer>
-      </aside>
-
-      {rt.paused !== null ? (
-        <PauseOverlay reason={rt.paused} onResume={rt.resume} onRestart={restart} onFinish={finishEarly} onHome={() => navigate("home")} />
-      ) : null}
-      {rt.ended && rt.paused === null ? (
-        <TripDone trip={trip} species={look.species} delivered={s.completed} total={N} onResult={() => save(false, "result")} onAgain={() => save(false, "again")} />
-      ) : null}
-    </div>
-  );
-}
-
-/** End of the round: the balloons delivered at the destination, then see the summary or pick a new place. */
-function TripDone({ trip, species, delivered, total, onResult, onAgain }: { trip: Trip; species: AvatarSpecies; delivered: number; total: number; onResult: () => void; onAgain: () => void }) {
-  const ref = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    ref.current?.focus();
-  }, []);
-  return (
-    <div className="overlay overlay--soft" role="dialog" aria-modal="true" aria-labelledby="done-title">
-      <div className="overlay__card overlay__card--done">
-        <h2 id="done-title">{delivered === 0 ? "จบรอบแล้ว" : delivered === total ? "ส่งครบแล้ว!" : `ส่งถึง${trip.name}แล้ว!`}</h2>
-        {delivered > 0 ? (
-          <div className="trip-done__pic">
-            <RenderImg name={`trip-${trip.id}-${species}`} fallback={<TripPicture trip={trip} balloons={delivered} />} />
-          </div>
-        ) : null}
-        <p className="overlay__text">{delivered > 0 ? `บอลลูนถึง${trip.name} ${delivered} จาก ${total} ลูก` : "ไว้รอบหน้ามาพาบอลลูนไปส่งกันใหม่นะ"}</p>
-        <button ref={ref} type="button" className="btn btn--primary btn--lg btn--block" onClick={onAgain}>
-          <Icon name="refresh" size={20} /> เลือกที่ส่งใหม่
-        </button>
-        <button type="button" className="btn btn--secondary btn--block" onClick={onResult}>
-          ดูสรุปรอบ
-        </button>
-      </div>
-    </div>
+    <GameScene
+      title={`ส่งบอลลูนไป${trip.name}`}
+      stageClass="stage--balloon stage--trip"
+      style={tripVars(trip)}
+      mode={mode}
+      reduced={reduced}
+      frozen={frozen}
+      scene={
+        is3d ? (
+          <>
+            <World3D
+              kind="balloon"
+              destination={trip.id}
+              outfit={look.outfit}
+              species={look.species}
+              tier={mode.tier}
+              active={rt.paused === null}
+              reduced={reduced}
+              gameRef={rt.gameRef}
+              frameRef={rt.frameRef}
+              threshold={thr}
+              labelRef={tagRef}
+            />
+            <span ref={tagRef} className="balloon-dest" aria-hidden="true">
+              {trip.name}
+            </span>
+          </>
+        ) : null
+      }
+      over={is3d ? null : <Balloon2D g={game} trip={trip} />}
+      moment={moment}
+      count={`ลูกที่ ${at + 1}`}
+      countLabel={`ส่งถึง${trip.name}แล้ว ${s.completed} จาก ${N} ลูก`}
+      steps={Array.from({ length: N }, (_, i) => {
+        const r = s.results[i];
+        return {
+          state: r === "delivered" ? "done" : r === "skipped" ? "skip" : !s.done && i === s.results.length ? "now" : "next",
+          label: `ลูกที่ ${i + 1} ${r === "delivered" ? "ส่งถึงแล้ว" : r === "skipped" ? "ข้ามไว้" : "ยังไม่ถึง"}`,
+        };
+      })}
+      listen={{ label: s.listens > 0 ? "ฟังอีกครั้ง" : "ฟังคำ", icon: "speaker", onClick: listen, disabled: playing || s.done }}
+      main={primary}
+      skip={{ label: "ข้าม", icon: "skip", onClick: skip, disabled: s.done }}
+      rt={rt}
+      onRetry={null}
+      onRestart={restart}
+      onFinish={finishEarly}
+      onHome={() => navigate("home")}
+      source={source}
+      adult={{
+        target,
+        issue: s.issue,
+        last: lastTry(s.attempts, target),
+        facts: [
+          ["ลูกนี้ออกปากถึงเกณฑ์แล้ว", `${fmtSec1(s.holdMs)} / ${holdSec} วินาที`],
+          ["รวมทั้งรอบ", `${fmtSec1(s.totalInZoneMs)} วินาที`],
+        ],
+        notes: (
+          <>
+            <p className="check-sheet__why">
+              บอลลูนลอยขึ้นเมื่อมีเสียงที่ใช้ได้และออกปากอย่างน้อย {thr}% (เกณฑ์ในแผน) ทุกค่าที่ผ่านเกณฑ์ลอยเท่ากัน เวลาเป็นแบบสะสม หยุดหายใจแล้วไม่เริ่มใหม่ ครบ {holdSec} วินาทีแล้วพัก ไม่นับเสียงระหว่างพัก ระหว่างเสียงตัวอย่าง และ 0.45 วินาทีหลังจากนั้น เสียงล้นหรือเบาเกินไปไม่นับและไม่หัก
+            </p>
+          <p className="check-sheet__why">
+              เสียงตัวอย่าง:{" "}
+              {kind === "recording" ? "ไฟล์เสียงที่อัดไว้" : kind === "tts" ? "เสียงสังเคราะห์ภาษาไทยของเครื่อง (ชั่วคราว ควรแทนด้วยเสียงที่นักแก้ไขการพูดอัด)" : "เครื่องนี้ไม่มีเสียงภาษาไทย ให้ผู้ใหญ่พูดตัวอย่างแทน"}
+            </p>
+          </>
+        ),
+      }}
+      done={{
+        pic: s.completed > 0 ? <RenderImg name={`trip-${trip.id}-${look.species}`} fallback={<TripPicture trip={trip} balloons={s.completed} />} /> : null,
+        title: s.completed === 0 ? "จบรอบแล้ว" : s.completed === N ? "ส่งครบแล้ว!" : `ส่งถึง${trip.name}แล้ว!`,
+        text: s.completed > 0 ? `บอลลูนถึง${trip.name} ${s.completed} จาก ${N} ลูก` : "ไว้รอบหน้ามาพาบอลลูนไปส่งกันใหม่นะ",
+        stars: s.stars,
+        actions: [
+          { label: "เลือกที่ส่งใหม่", icon: "refresh", onClick: () => save(false, "again") },
+          { label: "ดูสรุปรอบ", icon: "next", onClick: () => save(false, "result") },
+        ],
+      }}
+    />
   );
 }
 

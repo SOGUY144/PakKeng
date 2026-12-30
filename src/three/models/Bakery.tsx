@@ -29,18 +29,18 @@ function counterGeo(): THREE.BufferGeometry {
   const z = 0.1;
   const front = z + 0.75 + 0.01;
   const parts: Part[] = [
-    { geo: box(7.4, h, 1.5), color: "#fff1f3", at: [0, mid, z] },
-    { geo: box(7.6, 0.1, 1.64), color: TRIM, at: [0, COUNTER_TOP - 0.03, z] },
-    { geo: box(7.4, 0.06, 0.02), color: "#fbe1e8", at: [0, COUNTER_TOP - 0.3, front] },
+    { geo: box(12, h, 1.5), color: "#fff1f3", at: [0, mid, z] },
+    { geo: box(12.2, 0.1, 1.64), color: TRIM, at: [0, COUNTER_TOP - 0.03, z] },
+    { geo: box(12, 0.06, 0.02), color: "#fbe1e8", at: [0, COUNTER_TOP - 0.3, front] },
   ];
   // soft vertical panels on the front
-  for (let i = -6; i <= 6; i++) parts.push({ geo: box(0.05, h - 0.4, 0.02), color: "#fbe1e8", at: [i * 0.55, mid - 0.15, front] });
+  for (let i = -10; i <= 10; i++) parts.push({ geo: box(0.05, h - 0.4, 0.02), color: "#fbe1e8", at: [i * 0.55, mid - 0.15, front] });
   return colored(parts);
 }
 
 function awningGeo(): THREE.BufferGeometry {
   const parts: Part[] = [];
-  for (let i = -7; i <= 7; i++) {
+  for (let i = -11; i <= 11; i++) {
     const c = i % 2 === 0 ? TRIM : C.white;
     parts.push({ geo: box(0.6, 0.7, 0.06), color: c, at: [i * 0.6, 0.35, 0] });
     // scalloped edge: a half-round at the bottom of each stripe

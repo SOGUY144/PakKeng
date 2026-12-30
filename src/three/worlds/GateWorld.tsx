@@ -15,6 +15,7 @@ import { C } from "../palette";
 import { BlobShadow, Burst, Field, Lights, type BurstFire, type Placement } from "../parts";
 import * as S from "../shapes";
 import type { GateSpec } from "../spec";
+import { useFrameAspect } from "../viewFrame";
 
 type V3 = [number, number, number];
 
@@ -422,6 +423,7 @@ export function Beyond({ door, reduced }: { door: Door | undefined; reduced: boo
  */
 export function GateWorld({ gameRef, frameRef, outfit, species, reduced, tier, door: doorId }: GateSpec) {
   const kit = useKit();
+  const aspect = useFrameAspect();
   const door = doorById(doorId);
   const look = useMemo(() => lookOf(door), [door]);
   const L = useMemo(() => layout(), []);
@@ -522,7 +524,7 @@ export function GateWorld({ gameRef, frameRef, outfit, species, reduced, tier, d
       cam.updateProjectionMatrix();
     }
     const push = easeInOutSine(clamp01((w.openT - PUSH_DELAY_S) / PUSH_S));
-    placeCamera(cam, state.size.width / Math.max(1, state.size.height), reduced ? push * 0.6 : push);
+    placeCamera(cam, aspect, reduced ? push * 0.6 : push);
 
     // orange "voice" motes travel from the bunny to the emblem only while the game counts in-zone speech
     const m = motes.current;

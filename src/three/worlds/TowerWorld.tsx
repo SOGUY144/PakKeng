@@ -14,6 +14,7 @@ import { C } from "../palette";
 import { BlobShadow, Burst, Lights, type BurstFire, type Placement } from "../parts";
 import * as S from "../shapes";
 import type { TowerSpec } from "../spec";
+import { useFrameAspect } from "../viewFrame";
 
 /* ---------- Layout (world units; the same clouds as the 2D side stack: floorSpot) ---------- */
 const PLATFORM_R = 0.78;
@@ -77,6 +78,7 @@ function decor(path: TowerPathId, low: boolean) {
  */
 export function TowerWorld({ gameRef, path: pathId, outfit, species, buddy, reduced, tier }: TowerSpec) {
   const kit = useKit();
+  const aspect = useFrameAspect();
   const path: TowerPathId = pathId === "star" ? "star" : "rainbow";
   const low = tier === "low";
   const spots = useMemo(() => Array.from({ length: TOWER_FLOORS + 1 }, (_, f) => floorSpot(path, f)), [path]);
@@ -281,7 +283,6 @@ export function TowerWorld({ gameRef, path: pathId, outfit, species, buddy, redu
 
     // ---- camera: no turning, no zoom; it glides up with the climb (reduced motion: one still view of the whole tower) ----
     const cam = state.camera as THREE.PerspectiveCamera;
-    const aspect = state.size.width / Math.max(1, state.size.height);
     const t = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     let ty: number;
     let h: number;

@@ -6,6 +6,7 @@ import { CALM } from "./anim";
 import { useKit } from "./kitContext";
 import { C } from "./palette";
 import { sparkle } from "./shapes";
+import { useFrameAspect } from "./viewFrame";
 
 type V3 = [number, number, number];
 
@@ -63,11 +64,9 @@ export function Lights({
  */
 export function FitCamera({ target, dir, width, height, fov = 34 }: { target: V3; dir: V3; width: number; height: number; fov?: number }) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
-  const w = useThree((s) => s.size.width);
-  const h = useThree((s) => s.size.height);
+  const aspect = useFrameAspect();
   const key = `${target.join()}|${dir.join()}|${width}|${height}|${fov}`;
   useLayoutEffect(() => {
-    const aspect = w / Math.max(1, h);
     const t = Math.tan(THREE.MathUtils.degToRad(fov / 2));
     const d = Math.max(height / (2 * t), width / (2 * t * aspect));
     const v = new THREE.Vector3(...dir).normalize().multiplyScalar(d);
@@ -75,7 +74,7 @@ export function FitCamera({ target, dir, width, height, fov = 34 }: { target: V3
     camera.position.set(target[0] + v.x, target[1] + v.y, target[2] + v.z);
     camera.lookAt(target[0], target[1], target[2]);
     camera.updateProjectionMatrix();
-  }, [camera, w, h, key]);
+  }, [camera, aspect, key]);
   return null;
 }
 

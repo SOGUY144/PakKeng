@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Bunny, StarShape } from "../components/Art";
+import { Bunny } from "../components/Art";
 import { FriendPicture } from "../components/CallParts";
-import { PauseOverlay } from "../components/GameParts";
-import { Icon, type IconName } from "../components/Icon";
+import { GameScene, type PadButton } from "../components/GameScene";
+import { PickScene } from "../components/PickScene";
 import { RenderImg } from "../components/RenderImg";
-import { StageNote } from "../components/StageNote";
-import { CareDrawer, DemoTag, useCareDrawer } from "../components/WorldParts";
 import { promptFor } from "../data/plan";
 import { ledgerOf, outfitOf, rewardsOf } from "../data/rewards";
 import { kickDoneLine } from "../data/resultCards";
@@ -20,12 +18,13 @@ import { playKickThump, playSuccessChime, stopSfx } from "../lib/sfx";
 import { showToast } from "../lib/toast";
 import type { CallIssue, CallItem } from "../logic/call";
 import { KICK_SHOTS, KickMatch, type ShotStyle } from "../logic/kick";
-import { useConnection } from "../signal/mock";
+import { signalKind } from "../signal/mock";
 import { stageMode, useGfx } from "../three/gfx";
 import { World3D } from "../three/World3D";
 import { callStatusLine, type Line } from "./callStatus";
 import { kickCue } from "../logic/hapticCues";
-import { playCue, tapCue } from "./hapticCue";
+import { playCue } from "./hapticCue";
+import { callMoment, lastTry } from "./gameView";
 import { useGameRuntime } from "./useGameRuntime";
 import { useSourceGuard } from "./useSourceGuard";
 import { useRewardDB } from "./useRewardDB";
@@ -59,55 +58,20 @@ function TrophyArt({ size = 96 }: { size?: number }) {
   );
 }
 
-/** "วันนี้จะยิงประตูกับทีมไหน" — the team sets the goalie, colours and crowd. Every team plays the same way. */
+/** The team sets the goalie, colours and crowd. Every team plays the same way. */
 function TeamPicker({ onPick }: { onPick: (id: TeamId) => void }) {
-  const [picked, setPicked] = useState<TeamId | null>(null);
-  const pickRef = useRef(onPick);
-  useEffect(() => {
-    pickRef.current = onPick;
-  });
-  useEffect(() => {
-    if (picked === null) return;
-    const id = setTimeout(() => pickRef.current(picked), motionReduced() ? 160 : 420);
-    return () => clearTimeout(id);
-  }, [picked]);
+  const child = useActiveChild();
+  const db = useRewardDB();
   return (
-    <div className="kid-screen kid-screen--pick">
-      <div className="pick">
-        <header className="pick__bar">
-          <button type="button" className="world-btn" onClick={() => navigate("home")} aria-label="กลับหน้าหลัก">
-            <Icon name="back" size={22} />
-          </button>
-          <DemoTag />
-        </header>
-        <h1 className="pick__title">วันนี้จะยิงประตูกับทีมไหน?</h1>
-        <ul className={`pick__list${picked ? " has-pick" : ""}`}>
-          {TEAMS.map((t) => (
-            <li key={t.id}>
-              <button
-                type="button"
-                className={`pick-pad pick-pad--team${picked === t.id ? " is-picked" : ""}`}
-                style={{ ["--team" as string]: t.color, ["--team-deep" as string]: t.deep }}
-                onClick={() => {
-                  if (picked === null) tapCue();
-                  setPicked((p) => p ?? t.id);
-                }}
-                aria-label={`ยิงประตูกับ${t.name}`}
-                aria-pressed={picked === t.id}
-              >
-                <span className="pick-pad__pic">
-                  <FriendPicture id={t.goalie} word={t.name} />
-                </span>
-                <span className="pick-pad__name" lang="th">
-                  {t.name}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <p className="pick__note">พูดคำแล้วนักเตะจะเตะลูก ลองพูดครบห้าลูกได้ถ้วย</p>
-      </div>
-    </div>
+    <PickScene
+      title="ยิงจุดโทษ"
+      ask="วันนี้เตะกับทีมไหน"
+      how="แตะเพื่อนที่อยากเตะด้วย พูดคำแล้วนักเตะจะเตะลูก"
+      choices={TEAMS.map((t) => ({ id: t.id, name: t.name, aria: `ยิงประตูกับ${t.name}`, art: <FriendPicture id={t.goalie} word={t.name} /> }))}
+      onPick={onPick}
+      threshold={child.plan.oralThreshold}
+      world={{ game: "kick", species: rewardsOf(db, child.id).species, outfit: outfitOf(db, child, signalKind()) }}
+    />
   );
 }
 
@@ -150,8 +114,6 @@ function KickRound({ team, onPlayAgain }: { team: Team; onPlayAgain: () => void 
   const plan = child.plan;
   const reduced = useReducedMotion();
   const mode = stageMode(useGfx());
-  const conn = useConnection();
-  const care = useCareDrawer();
   const startedAt = useRef(new Date().toISOString());
   const [adultModel, setAdultModel] = useState(false);
   const [, setVoices] = useState(0);
@@ -300,186 +262,81 @@ function KickRound({ team, onPlayAgain }: { team: Team; onPlayAgain: () => void 
     save(true, "result");
   };
 
-  const is3d = mode.kind === "3d";
-  const blocked = rt.paused !== null || rt.ended;
-
-  let primary: { label: string; icon: IconName; onClick: () => void; disabled?: boolean };
-  if (adultModelling) primary = { label: "ผู้ใหญ่พูดแล้ว ถึงตาหนู", icon: "ear", onClick: adultDone };
-  else if (game.phase === "cheer") primary = { label: "ลูกต่อไป", icon: "next", onClick: nextBall };
-  else if (game.phase === "flight") primary = { label: "ลูกกำลังลอย…", icon: "next", onClick: () => {}, disabled: true };
-  else if (playing) primary = { label: "กำลังเล่นเสียง…", icon: "speaker", onClick: () => {}, disabled: true };
-  else primary = { label: stat.listens > 0 ? "ฟังอีกครั้ง" : "ฟังคำ", icon: "speaker", onClick: listen };
+  const primary: PadButton | null = adultModelling
+    ? { label: "ผู้ใหญ่พูดแล้ว ถึงตาหนู", icon: "ear", onClick: adultDone }
+    : game.phase === "cheer"
+      ? { label: "ลูกต่อไป", icon: "next", onClick: nextBall }
+      : null;
   const busy = game.done || game.busy;
-  const usable = game.attempts.length;
+  const target = { kind: "oral" as const, threshold: plan.oralThreshold };
+  const moment = callMoment({ s, status: frame.status, valid: frame.valid, line, word: stat.word, kind, adultModelling, busy: game.phase === "flight", good: game.done || game.phase === "cheer" });
 
   return (
-    <div className="kid-screen kid-screen--world">
-      <div className="world-main" inert={blocked ? true : undefined}>
-        <div className="world-frame">
-          <div
-            className={`stage stage--world stage--kick${is3d ? " stage--3d" : ""}${frozen ? " is-frozen" : ""}`}
-            style={{ ["--team" as string]: team.color, ["--team-deep" as string]: team.deep }}
-          >
-            {is3d ? (
-              <World3D
-                kind="kick"
-                team={team.id}
-                tier={mode.tier}
-                active={rt.paused === null}
-                reduced={reduced}
-                gameRef={rt.gameRef}
-                frameRef={rt.frameRef}
-                outfit={look.outfit}
-                species={look.species}
-                buddy={look.buddy}
-              />
-            ) : (
-              <Kick2D match={game} team={team} />
-            )}
-            <header className="world-bar">
-              <button type="button" className="world-btn" onClick={() => rt.pause("user")} aria-label="พักเกม">
-                <Icon name="pause" size={22} />
-              </button>
-              <ol className="kick-score" aria-label={`เข้าประตู ${game.goals} จาก ${KICK_SHOTS} ลูก`}>
-                {game.results.map((r, i) => {
-                  const state = r === "goal" ? "is-goal" : r === "skip" ? "is-skip" : i === game.shot && !game.done ? "is-current" : "is-next";
-                  return (
-                    <li key={i} className={`kick-score__ball ${state}`}>
-                      <span className="sr-only">
-                        ลูกที่ {i + 1} {r === "goal" ? "เข้าประตู" : r === "skip" ? "ข้าม" : "ยังไม่เตะ"}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ol>
-              <span className="world-stars" aria-label={`ดาวรอบนี้ ${game.goals} ดวง`}>
-                <StarShape size={20} />
-                <span aria-hidden="true">{game.goals}</span>
-              </span>
-            </header>
-          </div>
-
-          <section className="world-dock world-dock--pitch" aria-label="คำของลูกนี้">
-            <button type="button" className="dock-pic dock-pic--ball" onClick={listen} disabled={busy || playing} aria-label={`ฟังคำ “${stat.word}”`}>
-              <span className="dock-pic__soccer" aria-hidden="true" />
-              <span className="dock-pic__speaker" aria-hidden="true">
-                <Icon name="speaker" size={16} />
-              </span>
-            </button>
-            <div className="dock-text">
-              <p className="dock-goal">{game.done ? team.name : `ลูกที่ ${ball} จาก ${KICK_SHOTS}`}</p>
-              <p className="dock-word" lang="th">
-                {stat.word}
-              </p>
-              <p className={`dock-state dock-state--${line.tone}`} role="status">
-                <span className={`dock-state__icon${s.inAttempt ? " is-live" : ""}`} aria-hidden="true">
-                  <Icon name={line.icon} size={18} />
-                </span>
-                <span>
-                  <strong>{line.text}</strong>
-                  {line.sub ? <small>{line.sub}</small> : null}
-                </span>
-              </p>
-            </div>
-            <div className="dock-actions">
-              <button type="button" className="btn btn--primary btn--lg dock-main" onClick={primary.onClick} disabled={primary.disabled || game.done}>
-                <Icon name={primary.icon} size={22} />
-                {primary.label}
-              </button>
-              <div className="dock-quiet">
-                <button type="button" className="quiet-btn" onClick={retry} disabled={busy}>
-                  <Icon name="refresh" size={18} /> ลองใหม่
-                </button>
-                <button type="button" className="quiet-btn" onClick={skip} disabled={busy}>
-                  <Icon name="skip" size={18} /> ข้ามลูกนี้
-                </button>
-                <DemoTag onOpen={care.open} />
-              </div>
-            </div>
-          </section>
-        </div>
-        <StageNote mode={mode} />
-      </div>
-
-      <aside className="world-side" aria-label="ลูกในรอบนี้และผู้ดูแล" inert={blocked ? true : undefined}>
-        <section className="side-card world-side__info" aria-labelledby="kick-title">
-          <h2 id="kick-title" className="side-card__title">
-            เตะกับ{team.name}
-          </h2>
-          <ol className="side-list">
-            {game.results.map((r, i) => {
-              const now = r === null && i === game.shot && !game.done;
-              const w = s.words[i];
-              const state = r === "goal" ? "เข้าประตู" : r === "skip" ? "ข้ามไป" : now ? (game.busy ? "กำลังเตะ" : `พูด “${w?.word ?? ""}”`) : "รอก่อน";
-              return (
-                <li key={i}>
-                  <div className={`side-item${now ? " is-current" : ""}${r === "goal" ? " is-done" : ""}`}>
-                    <span className={`side-item__pic kick-side-ball${r === "goal" ? " is-goal" : ""}`} aria-hidden="true" />
-                    <span className="side-item__name" lang="th">
-                      ลูกที่ {i + 1}
-                    </span>
-                    <span className="side-item__state">{state}</span>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-        <CareDrawer
-          careRef={care.ref}
-          frame={frame}
-          conn={conn}
-          issue={s.issue}
-          demo={{
-            target: { kind: "oral", threshold: plan.oralThreshold },
-            hint: "กดค้าง “กดค้างเพื่อพูด” แล้วปล่อย = ลองพูดหนึ่งครั้ง นักเตะเตะหนึ่งลูก",
-          }}
-        >
-          <p className="call-note">
-            ลูกเข้าประตูทุกครั้งที่ตรวจพบการลองพูดที่สัญญาณใช้ได้ ข้ามลูกได้โดยไม่เสียอะไร ทิศและแรงเตะไม่ขึ้นกับความดังหรือค่าเสียงจมูก
-            เกณฑ์ออกปาก {plan.oralThreshold}% ของผู้เชี่ยวชาญใช้บันทึกในหน้าผู้ดูแลเท่านั้น ไม่ได้ใช้ตัดสินในฉาก
+    <GameScene
+      title={`เตะกับ${team.name}`}
+      stageClass="stage--kick"
+      stageStyle={{ ["--team" as string]: team.color, ["--team-deep" as string]: team.deep }}
+      mode={mode}
+      reduced={reduced}
+      frozen={frozen}
+      scene={
+        mode.kind === "3d" ? (
+          <World3D
+            kind="kick"
+            team={team.id}
+            tier={mode.tier}
+            active={rt.paused === null}
+            reduced={reduced}
+            gameRef={rt.gameRef}
+            frameRef={rt.frameRef}
+            outfit={look.outfit}
+            species={look.species}
+            buddy={look.buddy}
+          />
+        ) : null
+      }
+      over={mode.kind === "3d" ? null : <Kick2D match={game} team={team} />}
+      moment={moment}
+      count={`ลูกที่ ${ball}`}
+      countLabel={`เข้าประตู ${game.goals} จาก ${KICK_SHOTS} ลูก`}
+      steps={game.results.map((r, i) => ({
+        state: r === "goal" ? "done" : r === "skip" ? "skip" : i === game.shot && !game.done ? "now" : "next",
+        label: `ลูกที่ ${i + 1} ${r === "goal" ? "เข้าประตู" : r === "skip" ? "ข้าม" : "ยังไม่เตะ"}`,
+      }))}
+      listen={{ label: stat.listens > 0 ? "ฟังอีกครั้ง" : "ฟังคำ", icon: "speaker", onClick: listen, disabled: busy || playing }}
+      main={primary}
+      skip={{ label: "ข้าม", icon: "skip", onClick: skip, disabled: busy }}
+      rt={rt}
+      onRetry={busy ? null : retry}
+      onRestart={restart}
+      onFinish={finishEarly}
+      onHome={() => navigate("home")}
+      source={source}
+      adult={{
+        target,
+        issue: s.issue,
+        last: lastTry(game.attempts, target),
+        facts: [
+          ["ลองพูดที่สัญญาณใช้ได้", `${game.attempts.length} ครั้ง`],
+          ["ถึงเกณฑ์ออกปากตามแผน", `${game.attempts.filter((a) => a.passed).length} ครั้ง`],
+        ],
+        notes: (
+          <p className="check-sheet__why">
+            ลูกเข้าประตูทุกครั้งที่ตรวจพบการลองพูดที่สัญญาณใช้ได้ ข้ามลูกได้โดยไม่เสียอะไร ทิศและแรงเตะไม่ขึ้นกับความดังหรือค่าเสียงจมูก เกณฑ์ออกปาก {plan.oralThreshold}% ของผู้เชี่ยวชาญใช้บันทึกในหน้าผู้ดูแลเท่านั้น ไม่ได้ใช้ตัดสินในฉาก
           </p>
-          <p className="call-note">
-            ตรวจพบการลองพูด (สัญญาณใช้ได้) {usable} ครั้ง · ถึงเกณฑ์ออกปากตามแผน {game.attempts.filter((a) => a.passed).length} ครั้ง ·
-            แหล่งสัญญาณ: {source === "device" ? "อุปกรณ์จริง" : "โหมดสาธิต (สัญญาณจำลอง)"}
-          </p>
-        </CareDrawer>
-      </aside>
-
-      {rt.paused !== null ? (
-        <PauseOverlay reason={rt.paused} onResume={rt.resume} onRestart={restart} onFinish={finishEarly} onHome={() => navigate("home")} />
-      ) : null}
-      {rt.ended && rt.paused === null ? (
-        <KickDone team={team} goals={game.goals} shots={game.shots} onResult={() => save(false, "result")} onAgain={() => save(false, "again")} />
-      ) : null}
-    </div>
-  );
-}
-
-/** Five balls done: the trophy, then the summary or another team. */
-function KickDone({ team, goals, shots, onResult, onAgain }: { team: Team; goals: number; shots: number; onResult: () => void; onAgain: () => void }) {
-  const ref = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    ref.current?.focus();
-  }, []);
-  return (
-    <div className="overlay overlay--soft" role="dialog" aria-modal="true" aria-labelledby="kick-done-title">
-      <div className="overlay__card overlay__card--done">
-        {goals > 0 ? (
-          <span className="kick-done__pic">
-            <RenderImg name="trophy" fallback={<TrophyArt size={104} />} />
-          </span>
-        ) : null}
-        <h2 id="kick-done-title">{goals > 0 ? `ยิงเข้า ${goals} ลูก!` : "จบรอบแล้ว"}</h2>
-        <p className="overlay__text">{kickDoneLine(goals, shots, team.name)}</p>
-        <button ref={ref} type="button" className="btn btn--primary btn--lg btn--block" onClick={onResult}>
-          ดูสรุปรอบ <Icon name="next" size={20} />
-        </button>
-        <button type="button" className="quiet-btn" onClick={onAgain}>
-          <Icon name="refresh" size={18} /> เลือกทีมใหม่
-        </button>
-      </div>
-    </div>
+        ),
+      }}
+      done={{
+        pic: game.goals > 0 ? <RenderImg name="trophy" fallback={<TrophyArt size={104} />} /> : null,
+        title: game.goals > 0 ? `ยิงเข้า ${game.goals} ลูก!` : "จบรอบแล้ว",
+        text: kickDoneLine(game.goals, game.shots, team.name),
+        stars: game.goals,
+        actions: [
+          { label: "ดูสรุปรอบ", icon: "next", onClick: () => save(false, "result") },
+          { label: "เลือกทีมใหม่", icon: "refresh", onClick: () => save(false, "again") },
+        ],
+      }}
+    />
   );
 }
 

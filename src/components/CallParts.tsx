@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { RESONANCE_LABEL, type FriendId } from "../data/callWords";
 import { RESEARCH_NOTE } from "../data/copy";
 import { fmtPct } from "../data/format";
@@ -164,8 +164,8 @@ function storedUrl(): string {
   }
 }
 
-/** Demo mode ↔ real ESP32 over WebSocket. Games read whichever is active; their logic does not change. */
-export function SourceSwitch() {
+/** Which signal is on, the device's address (kept on this device), and how to connect. */
+function useDeviceLink() {
   const src = useSignalSource();
   const [url, setUrl] = useState(storedUrl);
   const demo = src.kind === "mock";
@@ -179,13 +179,22 @@ export function SourceSwitch() {
     }
     connectDevice(u);
   };
+  const canConnect = !blocked && /^wss?:\/\/\S+$/.test(url.trim());
+  return { demo, url, setUrl, blocked, canConnect, connect };
+}
+
+const BLOCKED_NOTE = "หน้านี้เปิดผ่าน https จึงต่อ ws:// ไม่ได้ ให้ใช้ wss:// หรือเปิดเว็บด้วย npm run dev ในวง Wi-Fi เดียวกับอุปกรณ์";
+
+/** Demo mode ↔ real ESP32 over WebSocket. Games read whichever is active; their logic does not change. */
+export function SourceSwitch() {
+  const { demo, url, setUrl, blocked, canConnect, connect } = useDeviceLink();
   return (
     <div className="source-switch">
       <div className="seg" role="group" aria-label="แหล่งสัญญาณ">
         <button type="button" className="seg__btn" aria-pressed={demo} onClick={switchToDemo}>
           โหมดสาธิต
         </button>
-        <button type="button" className="seg__btn" aria-pressed={!demo} onClick={connect} disabled={blocked || !/^wss?:\/\/\S+$/.test(url.trim())}>
+        <button type="button" className="seg__btn" aria-pressed={!demo} onClick={connect} disabled={!canConnect}>
           อุปกรณ์ ESP32
         </button>
       </div>
@@ -194,7 +203,7 @@ export function SourceSwitch() {
         <input className="input" value={url} onChange={(e) => setUrl(e.target.value)} inputMode="url" autoComplete="off" spellCheck={false} />
       </label>
       {blocked ? (
-        <p className="call-note">หน้านี้เปิดผ่าน https จึงต่อ ws:// ไม่ได้ ให้ใช้ wss:// หรือเปิดเว็บด้วย npm run dev ในวง Wi-Fi เดียวกับอุปกรณ์</p>
+        <p className="call-note">{BLOCKED_NOTE}</p>
       ) : (
         <p className="call-note">เฟิร์มแวร์อยู่ใน firmware/ (รูปแบบข้อมูล docs/DEVICE_PROTOCOL.md) · หลุดแล้วต่อใหม่เอง · ยังไม่ได้ทดสอบกับ ESP32 จริง</p>
       )}
@@ -202,5 +211,52 @@ export function SourceSwitch() {
         <strong>{RESEARCH_NOTE}</strong>
       </p>
     </div>
+  );
+}
+
+/** The device on a game's adult sheet, open from the start: which signal, the ESP32's address with its own button, and its state. */
+export function DeviceCard({ frame, conn, issue }: { frame: SignalFrame | null; conn: ConnectionState; issue: CallIssue | null }) {
+  const { demo, url, setUrl, blocked, canConnect, connect } = useDeviceLink();
+  const noteId = useId();
+  return (
+    <section className="device-card" aria-label="อุปกรณ์">
+      <h3>อุปกรณ์</h3>
+      <div className="device-card__pick" role="group" aria-label="แหล่งสัญญาณ">
+        <button type="button" aria-pressed={demo} onClick={switchToDemo}>
+          <Icon name="play" size={22} />
+          <span>
+            <strong>โหมดสาธิต</strong>
+            <small>ไม่ต้องมีอุปกรณ์</small>
+          </span>
+        </button>
+        <button type="button" aria-pressed={!demo} onClick={connect} disabled={!canConnect}>
+          <Icon name="plug" size={22} />
+          <span>
+            <strong>ESP32</strong>
+            <small>อุปกรณ์จริง</small>
+          </span>
+        </button>
+      </div>
+      <form
+        className="device-card__address"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (canConnect) connect();
+        }}
+      >
+        <label>
+          <span>ที่อยู่ของ ESP32 (WebSocket)</span>
+          <input className="input" value={url} onChange={(e) => setUrl(e.target.value)} inputMode="url" autoComplete="off" spellCheck={false} aria-describedby={noteId} />
+        </label>
+        <button type="submit" disabled={!canConnect}>
+          {demo ? "เชื่อมต่อ" : "ต่อใหม่"}
+        </button>
+      </form>
+      <p id={noteId} className="device-card__note">
+        {blocked ? BLOCKED_NOTE : "เปลี่ยนแล้วเกมจะเริ่มรอบใหม่ · ยังไม่ได้ทดสอบกับ ESP32 จริง"}
+      </p>
+      <h4>{demo ? "สัญญาณจำลอง (ยังไม่ได้ต่อ ESP32)" : "สถานะ ESP32"}</h4>
+      {frame ? <DeviceStatus frame={frame} conn={conn} issue={issue} /> : null}
+    </section>
   );
 }

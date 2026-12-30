@@ -1,13 +1,11 @@
 import "../styles/gate.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Bunny, CloudPal, StarShape } from "../components/Art";
+import { Bunny, CloudPal } from "../components/Art";
 import { DoorArt } from "../components/DoorArt";
-import { PauseOverlay } from "../components/GameParts";
+import type { IconName } from "../components/Icon";
+import { GameScene, type PadButton } from "../components/GameScene";
 import { RenderImg } from "../components/RenderImg";
-import { Icon, type IconName } from "../components/Icon";
-import { Meter } from "../components/Meter";
-import { StageNote } from "../components/StageNote";
-import { CareDrawer, DemoTag, useCareDrawer } from "../components/WorldParts";
+import { PickScene } from "../components/PickScene";
 import { outfitOf, rewardsOf } from "../data/rewards";
 import { DOORS, LOCK_BEADS, doorById, type Door, type DoorId } from "../data/doors";
 import { fmtPct } from "../data/format";
@@ -22,13 +20,13 @@ import { showToast } from "../lib/toast";
 import { totals } from "../logic/common";
 import { GATE_OPEN_MS, GATE_SKIP_AFTER, GateGame, type GateState } from "../logic/gate";
 import { ROUTE_LEGS } from "../logic/route";
-import { useConnection, signalKind } from "../signal/mock";
+import { signalKind } from "../signal/mock";
 import type { SignalFrame } from "../signal/SignalProcessor";
-import { signalProblem, type MeterStatus } from "../signal/status";
 import { stageMode, useGfx } from "../three/gfx";
 import { World3D } from "../three/World3D";
 import { gateCue } from "../logic/hapticCues";
-import { playCue, tapCue } from "./hapticCue";
+import { playCue } from "./hapticCue";
+import { hasTrouble, lastTry, type GameMoment } from "./gameView";
 import { useGameRuntime } from "./useGameRuntime";
 import { useSourceGuard } from "./useSourceGuard";
 import { useRewardDB } from "./useRewardDB";
@@ -62,18 +60,8 @@ function gateLine(s: GateState, frame: SignalFrame, adultModel: boolean, kind: E
       : { tone: "speak", icon: "ear", text: "กำลังฟัง…", sub: "ให้เสียงก้องที่จมูกอีกนิด" };
   }
   if (!s.armed && frame.speaking) return { tone: "speak", icon: "ear", text: "ถึงตาหนูแล้ว", sub: "หยุดแป๊บหนึ่ง แล้วพูดใหม่นะ" };
-  if (s.listens > 0 || kind === "none") return { tone: "speak", icon: "ear", text: "พูดได้เลย", sub: "พูดกี่ครั้งก็ได้ ลูกปัดจะค่อย ๆ ติด" };
+  if (s.listens > 0 || s.attempts.length > 0 || kind === "none") return { tone: "speak", icon: "ear", text: "พูดได้เลย", sub: "พูดกี่ครั้งก็ได้ ลูกปัดจะค่อย ๆ ติด" };
   return { tone: "listen", icon: "speaker", text: "ฟังคำก่อนนะ" };
-}
-
-/** The adult's meter line (inside the adult corner). */
-function meterStatus(s: GateState, frame: SignalFrame, thr: number): MeterStatus {
-  if (s.open) return { kind: "done", text: "ประตูเปิดแล้ว" };
-  if (s.phase !== "listen") return { kind: "idle", text: "กำลังเล่นเสียงตัวอย่าง · ไม่ฟังไมค์ ไม่นับ" };
-  const problem = signalProblem(frame);
-  if (problem) return problem;
-  if (!s.speaking) return { kind: "idle", text: `รอเสียงพูด · เกณฑ์ออกจมูก ≥ ${thr}%` };
-  return s.inZone ? { kind: "pass", text: "ถึงเกณฑ์: ประตูกำลังเปิด" } : { kind: "try", text: `ยังไม่ถึงเกณฑ์ ≥ ${thr}%` };
 }
 
 /** Leaving the door picker after a run: the run is kept, with the gate marked skipped (as "จบรอบและดูสรุป" on the gate did). */
@@ -93,82 +81,35 @@ function saveRunOnly(child: Child, pending: PendingRunner): void {
   navigate("result");
 }
 
-/**
- * "อยากเปิดประตูบานไหน" — the pick sets the door's look and what waits behind it (the word and the target stay the plan's).
- * Each door is a still rendered from the round's own 3D gate (its own crest: flower · star · shell), all at one scale.
- * Phones: the first door gets the wide card and the other two share the row under it; wider screens: three in a row.
- */
+/** The pick sets the door's look and what waits behind it (the word and the target stay the plan's). Doors opened on this visit stay lit. */
 function DoorPicker({ opened, fromRun, onPick, onBack }: { opened: DoorId[]; fromRun: boolean; onPick: (id: DoorId) => void; onBack: () => void }) {
+  const child = useActiveChild();
+  const db = useRewardDB();
   return (
-    <div className="kid-screen kid-screen--pick">
-      <div className="pick pick--gate">
-        <header className="pick__bar">
-          <button type="button" className="world-btn" onClick={onBack} aria-label={fromRun ? "ไปสรุปรอบวิ่ง" : "กลับหน้าหลัก"}>
-            <Icon name="back" size={22} />
-          </button>
-          <DemoTag />
-        </header>
-        <h1 className="pick__title">อยากเปิดประตูบานไหน?</h1>
-        <ul className="door-cards">
-          {DOORS.map((d) => {
-            const done = opened.includes(d.id);
-            return (
-              <li key={d.id}>
-                <button
-                  type="button"
-                  className={`door-card${done ? " is-done" : ""}`}
-                  style={{ ["--door" as string]: d.leaf, ["--door-soft" as string]: d.soft, ["--door-deep" as string]: d.leafDeep }}
-                  onClick={() => {
-                    tapCue();
-                    onPick(d.id);
-                  }}
-                  aria-label={done ? `เปิด${d.name}อีกครั้ง ข้างหลังคือ${d.behind.name}` : `เปิด${d.name}`}
-                >
-                  <span className="door-card__pic">
-                    <RenderImg
-                      key={done ? "open" : "shut"}
-                      name={done ? `door-${d.id}-open` : `door-${d.id}`}
-                      fallback={
-                        <span className="door-card__flat">
-                          <DoorArt door={d} open={done} />
-                          <span className="door-card__flat-note">ฉาก 3D ยังไม่พร้อม ใช้ภาพเบาแทนได้</span>
-                        </span>
-                      }
-                    />
-                  </span>
-                  <span className="door-card__name" lang="th" aria-hidden="true">
-                    {d.short}
-                  </span>
-                  {done ? (
-                    <span className="door-card__done" aria-hidden="true">
-                      <Icon name="check" size={14} />
-                      {d.behind.name}
-                    </span>
-                  ) : null}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        <p className="pick__note">{fromRun ? "วิ่งมาถึงประตูแล้ว แต่ละบานพาไปคนละที่" : "แต่ละบานพาไปคนละที่ แตะบานที่อยากเปิด"}</p>
-      </div>
-    </div>
+    <PickScene
+      title="เปิดประตู"
+      ask="อยากเปิดประตูบานไหน"
+      how={fromRun ? "วิ่งมาถึงประตูแล้ว แตะบานที่อยากเปิด" : "ข้างหลังมีที่ไม่เหมือนกัน แตะบานที่อยากเปิด"}
+      choices={DOORS.map((d) => {
+        const done = opened.includes(d.id);
+        return {
+          id: d.id,
+          name: d.short,
+          sub: done ? d.behind.name : undefined,
+          aria: done ? `เปิด${d.name}อีกครั้ง ข้างหลังคือ${d.behind.name}` : `เปิด${d.name}`,
+          art: <RenderImg key={done ? "open" : "shut"} name={done ? `door-${d.id}-open` : `door-${d.id}`} fallback={<DoorArt door={d} open={done} />} />,
+        };
+      })}
+      onPick={onPick}
+      onBack={fromRun ? onBack : undefined}
+      threshold={child.plan.oralThreshold}
+      world={{ game: "gate", species: rewardsOf(db, child.id).species, outfit: outfitOf(db, child, signalKind()), opened: opened.join(",") }}
+    />
   );
 }
 
-/** Progress pill on the scene: the same beads as around the lock (orange = time at the nasal target, never goes down). */
-function LockBeads({ progress, open }: { progress: number; open: boolean }) {
-  const lit = open ? LOCK_BEADS : Math.floor(progress * LOCK_BEADS + 1e-6);
-  const pct = open ? 100 : Math.round(progress * 100);
-  return (
-    <div className="gate-lock" role="progressbar" aria-label="ประตูเปิด" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-valuetext={`เปิดแล้ว ${pct}%`}>
-      <Icon name={open ? "star" : "lock"} size={16} />
-      {Array.from({ length: LOCK_BEADS }, (_, i) => (
-        <span key={i} className={`gate-lock__bead${i < lit ? " is-lit" : ""}`} />
-      ))}
-    </div>
-  );
-}
+/** The twelve beads around the lock, two to a dot on the notepad. */
+const DOTS = LOCK_BEADS / 2;
 
 /** 2D fallback: the same door, beads and bolt; it opens on the same event and shows what is behind. */
 function Gate2D({ s, door }: { s: GateState; door: Door }) {
@@ -187,39 +128,12 @@ function Gate2D({ s, door }: { s: GateState; door: Door }) {
   );
 }
 
-/** The door is open: what was behind it, then another door or the summary. */
-function DoorDone({ door, onAgain, onResult }: { door: Door; onAgain: () => void; onResult: () => void }) {
-  const ref = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    ref.current?.focus();
-  }, []);
-  return (
-    <div className="overlay overlay--soft gate-done" role="dialog" aria-modal="true" aria-labelledby="gate-done-title">
-      <div className="overlay__card overlay__card--done">
-        <div className="gate-done__pic" aria-hidden="true">
-          <RenderImg name={`door-${door.id}-open`} fallback={<DoorArt door={door} open />} />
-        </div>
-        <h2 id="gate-done-title">ประตูเปิดแล้ว!</h2>
-        <p className="overlay__text">เสียงของหนูพามาถึง{door.behind.name}</p>
-        <button ref={ref} type="button" className="btn btn--primary btn--lg btn--block" onClick={onAgain}>
-          <Icon name="refresh" size={20} /> เลือกประตูอีกบาน
-        </button>
-        <button type="button" className="btn btn--secondary btn--block" onClick={onResult}>
-          ดูสรุปรอบ
-        </button>
-      </div>
-    </div>
-  );
-}
-
 function DoorRound({ door, onOpened, onAgain }: { door: Door; onOpened: (id: DoorId) => void; onAgain: () => void }) {
   const child = useActiveChild();
   const db = useRewardDB();
   const plan = child.plan;
   const reduced = useReducedMotion();
   const mode = stageMode(useGfx());
-  const conn = useConnection();
-  const care = useCareDrawer();
   // a run handed over to the door: saved together with it as one round (read again for every new door)
   const pending = useMemo(() => getPendingRunner(child.id), [child.id]);
   const startedAt = useRef<string | null>(null);
@@ -372,186 +286,91 @@ function DoorRound({ door, onOpened, onAgain }: { door: Door; onOpened: (id: Doo
   useSourceGuard(restart);
 
   const is3d = mode.kind === "3d";
-  const blocked = rt.paused !== null || rt.ended;
-
-  let primary: { label: string; icon: IconName; onClick: () => void; disabled?: boolean };
-  if (s.open) primary = { label: "ประตูเปิดแล้ว!", icon: "star", onClick: () => setShowDone(true) };
-  else if (adultModelling) primary = { label: "ผู้ใหญ่พูดแล้ว ถึงตาหนู", icon: "ear", onClick: adultDone };
-  else if (playing) primary = { label: "กำลังเล่นเสียง…", icon: "speaker", onClick: () => {}, disabled: true };
-  else primary = { label: s.listens > 0 ? "ฟังอีกครั้ง" : "ฟังคำ", icon: "speaker", onClick: listen };
+  const primary: PadButton | null = s.open
+    ? { label: "ดูข้างหลังประตู", icon: "next", onClick: () => setShowDone(true) }
+    : adultModelling
+      ? { label: "ผู้ใหญ่พูดแล้ว ถึงตาหนู", icon: "ear", onClick: adultDone }
+      : null;
+  const target = { kind: "nasal" as const, threshold: thr };
+  const lit = s.open ? DOTS : Math.floor(s.progress * DOTS + 1e-6);
+  const moment: GameMoment = {
+    line,
+    word,
+    air: "nose",
+    playing: !playing ? null : adultModelling ? "adult" : "example",
+    settling: s.phase === "settle",
+    hearing: s.speaking && frame.valid,
+    good: s.open,
+    trouble: hasTrouble(frame.status),
+    holdOn: !s.armed && frame.speaking,
+    askListen: kind !== "none" && s.listens === 0 && !s.speaking && s.attempts.length === 0,
+  };
 
   return (
-    <div className="kid-screen kid-screen--world">
-      <div className="world-main" inert={blocked ? true : undefined}>
-        <div className="world-frame">
-          <div className={`stage stage--world stage--gate${is3d ? " stage--3d" : ""}${frozen ? " is-frozen" : ""}${s.open ? " is-open" : ""}`}>
-            {is3d ? (
-              <World3D
-                kind="gate"
-                door={door.id}
-                tier={mode.tier}
-                active={rt.paused === null}
-                reduced={reduced}
-                gameRef={rt.gameRef}
-                frameRef={rt.frameRef}
-                outfit={outfit}
-                species={species}
-              />
-            ) : (
-              <Gate2D s={s} door={door} />
-            )}
-            <header className="world-bar">
-              <button type="button" className="world-btn" onClick={() => rt.pause("user")} aria-label="พักเกม">
-                <Icon name="pause" size={22} />
-              </button>
-              <LockBeads progress={s.progress} open={s.open} />
-              <span className="world-stars" aria-label={`ดาวรอบนี้ ${stars} ดวง`}>
-                <StarShape size={20} />
-                <span aria-hidden="true">{stars}</span>
-              </span>
-            </header>
-          </div>
-
-          <section className="world-dock world-dock--garden gate-dock" aria-label="คำที่ใช้เปิดประตู">
-            <button type="button" className="dock-glyph gate-glyph" onClick={listen} disabled={playing || s.open} aria-label={`ฟังคำ “${word}”`}>
-              <DoorArt door={door} open={s.open} />
-              <span className="dock-pic__speaker" aria-hidden="true">
-                <Icon name="speaker" size={16} />
-              </span>
-            </button>
-            <div className="dock-text">
-              <p className={`dock-word${word.length > 8 ? " dock-word--long" : ""}`} lang="th">
-                {word}
-              </p>
-              <p className={`dock-state dock-state--${line.tone}`} role="status">
-                <span className={`dock-state__icon${s.speaking ? " is-live" : ""}`} aria-hidden="true">
-                  <Icon name={line.icon} size={18} />
-                </span>
-                <span>
-                  <strong>{line.text}</strong>
-                  {line.sub ? <small>{line.sub}</small> : null}
-                </span>
-              </p>
-            </div>
-            <div className="dock-actions">
-              <button type="button" className="btn btn--primary btn--lg dock-main" onClick={primary.onClick} disabled={primary.disabled}>
-                <Icon name={primary.icon} size={22} />
-                {primary.label}
-              </button>
-              <div className="dock-quiet">
-                {adultModelling ? (
-                  <button type="button" className="quiet-btn" onClick={listen}>
-                    <Icon name="speaker" size={18} /> ฟังซ้ำ
-                  </button>
-                ) : null}
-                <button type="button" className="quiet-btn" onClick={retry} disabled={s.open}>
-                  <Icon name="refresh" size={18} /> ลองใหม่
-                </button>
-                {canSkip ? (
-                  <button type="button" className="quiet-btn" onClick={() => finish(true, "result")}>
-                    <Icon name="skip" size={18} /> ข้ามไปก่อน
-                  </button>
-                ) : null}
-                <DemoTag onOpen={care.open} />
-              </div>
-            </div>
-          </section>
-        </div>
-        <StageNote mode={mode} />
-      </div>
-
-      <aside className="world-side" aria-label="ประตูและผู้ดูแล" inert={blocked ? true : undefined}>
-        <section className="side-card world-side__info" aria-labelledby="door-title">
-          <h2 id="door-title" className="side-card__title">
-            ประตูที่หนูเลือก
-          </h2>
-          <ol className="side-list">
-            {pending ? (
-              <li>
-                <div className="side-item is-done">
-                  <span className="side-item__pic">
-                    <Bunny size={40} />
-                  </span>
-                  <span className="side-item__name">วิ่งหนี</span>
-                  <span className="side-item__state">{runNoteLine(pending.stars, ROUTE_LEGS, pending.completed)}</span>
-                </div>
-              </li>
-            ) : null}
-            <li>
-              <div className={`side-item${s.open ? " is-done" : " is-current"}`}>
-                <span className="side-item__pic gate-side__pic">
-                  <DoorArt door={door} open={s.open} />
-                </span>
-                <span className="side-item__name" lang="th">
-                  {door.name}
-                </span>
-                <span className="side-item__state">{s.open ? "เปิดแล้ว" : `เปิดแล้ว ${pct}%`}</span>
-              </div>
-            </li>
-            <li>
-              <div className={`side-item${s.open ? " is-current is-done" : ""}`}>
-                <span className="side-item__pic gate-side__pic">
-                  {s.open ? (
-                    <DoorArt door={door} open />
-                  ) : (
-                    <span className="gate-side__mystery" aria-hidden="true">
-                      ?
-                    </span>
-                  )}
-                </span>
-                <span className="side-item__name" lang="th">
-                  {s.open ? door.behind.name : "ข้างหลังประตู"}
-                </span>
-                <span className="side-item__state">{s.open ? "มาถึงแล้ว!" : "เปิดแล้วจะได้เห็น"}</span>
-              </div>
-            </li>
-          </ol>
-        </section>
-        <CareDrawer
-          careRef={care.ref}
-          frame={frame}
-          conn={conn}
-          demo={{
-            target: { kind: "nasal", threshold: thr },
-            hint: "ด่านนี้ใช้ค่าออกจมูก: ลากแถบไปทางซ้าย (ออกปากน้อยลง = ออกจมูกมากขึ้น) แล้วกดค้าง “กดค้างเพื่อพูด” · ตัวเลือกทดสอบเพิ่มมีเสียงลำโพงรั่วเข้าไมค์ (ต้องไม่นับ) และอุปกรณ์หลุด",
-          }}
-        >
-          <p className="gate-explain">
-            <Icon name="info" size={18} />
-            <span>
+    <GameScene
+      title={`เปิด${door.name}`}
+      stageClass={`stage--gate${s.open ? " is-open" : ""}`}
+      mode={mode}
+      reduced={reduced}
+      frozen={frozen}
+      scene={
+        is3d ? (
+          <World3D kind="gate" door={door.id} tier={mode.tier} active={rt.paused === null} reduced={reduced} gameRef={rt.gameRef} frameRef={rt.frameRef} outfit={outfit} species={species} />
+        ) : null
+      }
+      over={is3d ? null : <Gate2D s={s} door={door} />}
+      moment={moment}
+      count={s.open ? "เปิดแล้ว" : `ลูกบิดที่ ${lit + 1}`}
+      countLabel={`ประตูเปิดแล้ว ${pct}%`}
+      steps={Array.from({ length: DOTS }, (_, i) => ({ state: i < lit ? "done" : i === lit ? "now" : "next", label: `ลูกบิดที่ ${i + 1} ${i < lit ? "ติดแล้ว" : "ยังไม่ติด"}` }))}
+      listen={{ label: s.listens > 0 ? "ฟังอีกครั้ง" : "ฟังคำ", icon: "speaker", onClick: listen, disabled: playing || s.open }}
+      main={primary}
+      skip={canSkip ? { label: "ข้าม", icon: "skip", onClick: () => finish(true, "result") } : null}
+      rt={rt}
+      onRetry={s.open ? null : retry}
+      onRestart={restart}
+      onFinish={() => finish(!s.open, "result")}
+      onHome={() => navigate("home")}
+      source={sourceNow}
+      adult={{
+        target,
+        last: lastTry(s.attempts, target),
+        facts: [
+          ["ลองพูดที่สัญญาณใช้ได้", `${said.attempts} ครั้ง`],
+          ["ถึงเกณฑ์ออกจมูกตามแผน", `${said.passed} ครั้ง`],
+          ["ออกจมูกเฉลี่ย", fmtPct(said.meanNasal)],
+          ...(pending ? [["รอบวิ่งก่อนหน้า", runNoteLine(pending.stars, ROUTE_LEGS, pending.completed)] as [string, string]] : []),
+        ],
+        notes: (
+          <>
+            <p className="check-sheet__why">
               คำอย่าง “มา” “นา” มีเสียงออกจมูกเป็นส่วนหนึ่งของการพูดอยู่แล้ว ด่านนี้จึงตั้งเป้าให้เสียงจมูก<strong>ถึงเกณฑ์</strong> ไม่ได้ให้ลดเสียงจมูกในทุกคำ
-            </span>
-          </p>
-          <Meter primary="nasal" frame={frame} threshold={thr} thresholdLabel={`เกณฑ์ ≥ ${thr}%`} status={meterStatus(s, frame, thr)} />
-          <h3 className="care__title">รอบนี้</h3>
-          <ul className="gate-facts">
-            <li>
-              คำ “{word}” · ฟังตัวอย่าง {s.listens} ครั้ง · ลองพูด {said.attempts} ครั้ง · ถึงเกณฑ์ {said.passed} ครั้ง · ออกจมูกเฉลี่ย {fmtPct(said.meanNasal)}
-            </li>
-            <li>
-              ประตูเปิดเมื่อพูดอยู่ในเกณฑ์รวม {GATE_OPEN_MS / 1000} วินาที (สะสม ไม่ลดลง) · {door.name} เปลี่ยนแค่ภาพและสิ่งที่อยู่ข้างหลัง คำและเกณฑ์มาจากแผน
-            </li>
-            <li>
-              “ลองใหม่” เริ่มฟังใหม่โดยไม่นับคำที่ค้างอยู่ และไม่ลดความคืบหน้า · “ข้ามไปก่อน” ขึ้นเมื่อลองพูดครบ {GATE_SKIP_AFTER} ครั้ง · อุปกรณ์หลุดหรือข้อมูลค้าง ประตูหยุดรอ ไม่นับเป็นความผิดของเด็ก
-            </li>
-          </ul>
-          <p className="call-note">
-            เสียงตัวอย่าง:{" "}
-            {kind === "recording"
-              ? "ไฟล์เสียงที่อัดไว้"
-              : kind === "tts"
-                ? "เสียงสังเคราะห์ภาษาไทยของเครื่อง (ชั่วคราว ควรแทนด้วยเสียงที่นักแก้ไขการพูดอัด)"
-                : "เครื่องนี้ไม่มีเสียงภาษาไทย ให้ผู้ใหญ่พูดตัวอย่างแทน"}{" "}
-            · ระหว่างเล่นและอีกครู่หลังจบ เกมไม่ฟังไมค์
-          </p>
-        </CareDrawer>
-      </aside>
-
-      {rt.paused !== null ? (
-        <PauseOverlay reason={rt.paused} onResume={rt.resume} onRestart={restart} onFinish={() => finish(!s.open, "result")} onHome={() => navigate("home")} />
-      ) : null}
-      {showDone && rt.paused === null ? <DoorDone door={door} onAgain={() => finish(false, "again")} onResult={() => finish(false, "result")} /> : null}
-    </div>
+            </p>
+            <p className="check-sheet__why">
+              ประตูเปิดเมื่อพูดอยู่ในเกณฑ์รวม {GATE_OPEN_MS / 1000} วินาที (สะสม ไม่ลดลง) {door.name}เปลี่ยนแค่ภาพและสิ่งที่อยู่ข้างหลัง คำและเกณฑ์มาจากแผน ปุ่ม “ข้าม” ขึ้นเมื่อลองพูดครบ {GATE_SKIP_AFTER} ครั้ง อุปกรณ์หลุดหรือข้อมูลค้าง ประตูหยุดรอ ไม่นับเป็นความผิดของเด็ก
+            </p>
+          <p className="check-sheet__why">
+              เสียงตัวอย่าง:{" "}
+              {kind === "recording" ? "ไฟล์เสียงที่อัดไว้" : kind === "tts" ? "เสียงสังเคราะห์ภาษาไทยของเครื่อง (ชั่วคราว ควรแทนด้วยเสียงที่นักแก้ไขการพูดอัด)" : "เครื่องนี้ไม่มีเสียงภาษาไทย ให้ผู้ใหญ่พูดตัวอย่างแทน"}
+            </p>
+          </>
+        ),
+      }}
+      done={
+        showDone
+          ? {
+              pic: <RenderImg name={`door-${door.id}-open`} fallback={<DoorArt door={door} open />} />,
+              title: "ประตูเปิดแล้ว!",
+              text: `เสียงของหนูพามาถึง${door.behind.name}`,
+              stars,
+              actions: [
+                { label: "เลือกประตูอีกบาน", icon: "refresh", onClick: () => finish(false, "again") },
+                { label: "ดูสรุปรอบ", icon: "next", onClick: () => finish(false, "result") },
+              ],
+            }
+          : null
+      }
+    />
   );
 }
 

@@ -1,4 +1,4 @@
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { bump, CALM, clamp01, damp, easeInOutSine, easeOutCubic, frameDt, lerp, seeded } from "../anim";
@@ -12,6 +12,7 @@ import { C } from "../palette";
 import { Burst, FitCamera, Lights, type BurstFire } from "../parts";
 import * as S from "../shapes";
 import type { PlaneSpec } from "../spec";
+import { useFrameAspect } from "../viewFrame";
 
 /* ---------- Layout (world units; side view, flying towards +x) ---------- */
 const PLANE_Y = 1.75;
@@ -72,7 +73,7 @@ function decor(low: boolean) {
 export function PlaneWorld({ gameRef, outfit, species, reduced, tier }: PlaneSpec) {
   const kit = useKit();
   const low = tier === "low";
-  const narrow = useThree((st) => st.size.width / Math.max(1, st.size.height) < 1.15);
+  const narrow = useFrameAspect() < 1.15;
   const lay = narrow ? NARROW : WIDE;
   const PLANE_X = lay.planeX;
   const FOE_X = lay.foeX;

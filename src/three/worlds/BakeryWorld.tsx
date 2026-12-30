@@ -1,4 +1,4 @@
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { TOPPINGS } from "../../logic/bakery";
@@ -11,6 +11,7 @@ import { Friend, type FriendKind, type FriendPose } from "../models/Friends";
 import { C } from "../palette";
 import { BlobShadow, Burst, FitCamera, Lights, type BurstFire } from "../parts";
 import type { BakerySpec } from "../spec";
+import { useFrameAspect } from "../viewFrame";
 
 /* ---------- Layout (world units; front view of the counter) ---------- */
 /** Wide stage and narrow stage (phone): the baker, the cake and the friend stand closer together on a phone. */
@@ -43,7 +44,7 @@ const kindIndex = (t: string) => Math.max(0, TOPPINGS.indexOf(t as (typeof TOPPI
  */
 export function BakeryWorld({ gameRef, customers, outfit, species, reduced, tier }: BakerySpec) {
   const low = tier === "low";
-  const narrow = useThree((st) => st.size.width / Math.max(1, st.size.height) < 1.15);
+  const narrow = useFrameAspect() < 1.15;
   const lay = narrow ? NARROW : WIDE;
   const CAKE_X = lay.cakeX;
   const CUSTOMER_X = lay.customerX;

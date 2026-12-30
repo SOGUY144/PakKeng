@@ -1,11 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type Ref } from "react";
-import { StarShape } from "../components/Art";
-import { PauseOverlay } from "../components/GameParts";
-import { Icon, type IconName } from "../components/Icon";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { GameScene, type PadButton } from "../components/GameScene";
+import { Icon } from "../components/Icon";
 import { PetArt, SpeciesArt } from "../components/IslandArt";
 import { RenderImg } from "../components/RenderImg";
-import { StageNote } from "../components/StageNote";
-import { CareDrawer, DemoTag, useCareDrawer } from "../components/WorldParts";
 import { promptFor } from "../data/plan";
 import { chooseTowerPath, ledgerOf, outfitOf, rewardsOf, speciesName, towerPathOf } from "../data/rewards";
 import { finishRound } from "../data/rounds";
@@ -20,11 +17,11 @@ import { showToast } from "../lib/toast";
 import type { CallIssue, CallItem } from "../logic/call";
 import { towerCue } from "../logic/hapticCues";
 import { climbView, TOWER_FLOORS, TowerClimb, type ClimbView } from "../logic/tower";
-import { useConnection } from "../signal/mock";
 import { stageMode, useGfx } from "../three/gfx";
 import { World3D } from "../three/World3D";
 import { callStatusLine, type Line } from "./callStatus";
 import { playCue, tapCue } from "./hapticCue";
+import { callMoment, lastTry } from "./gameView";
 import { useGameRuntime } from "./useGameRuntime";
 import { useSourceGuard } from "./useSourceGuard";
 import { useRewardDB } from "./useRewardDB";
@@ -72,17 +69,16 @@ function PathArt({ path, size = 120 }: { path: TowerPath; size?: number }) {
  * round's own 3D models. The two ways differ only in the view and the keepsake on each floor (same floors, words, timing
  * and rewards), so not picking loses nothing: the next climb keeps the way they had.
  */
-function PathReward({ species, picked, onPick, firstRef }: { species: AvatarSpecies; picked: TowerPathId | null; onPick: (id: TowerPathId) => void; firstRef: Ref<HTMLButtonElement> }) {
+function PathReward({ species, picked, onPick }: { species: AvatarSpecies; picked: TowerPathId | null; onPick: (id: TowerPathId) => void }) {
   return (
     <div className="tower-reward" role="group" aria-labelledby="tower-reward-title">
       <p id="tower-reward-title" className="tower-reward__title">
         รอบหน้าอยากปีนทางไหน?
       </p>
       <ul className="tower-reward__list">
-        {TOWER_PATHS.map((p, i) => (
+        {TOWER_PATHS.map((p) => (
           <li key={p.id}>
             <button
-              ref={i === 0 ? firstRef : undefined}
               type="button"
               className={`route-card tower-card tower-card--${p.id}${picked === p.id ? " is-picked" : ""}`}
               aria-pressed={picked === p.id}
@@ -163,8 +159,6 @@ function TowerRound({ path, chosen, onPlayAgain }: { path: TowerPath; chosen: bo
   const plan = child.plan;
   const reduced = useReducedMotion();
   const mode = stageMode(useGfx());
-  const conn = useConnection();
-  const care = useCareDrawer();
   const startedAt = useRef(new Date().toISOString());
   const [adultModel, setAdultModel] = useState(false);
   const [picked, setPicked] = useState<TowerPathId | null>(null);
@@ -323,183 +317,80 @@ function TowerRound({ path, chosen, onPlayAgain }: { path: TowerPath; chosen: bo
   };
 
   const is3d = mode.kind === "3d";
-  const blocked = rt.paused !== null || rt.ended;
-
-  let primary: { label: string; icon: IconName; onClick: () => void; disabled?: boolean };
-  if (adultModelling) primary = { label: "ผู้ใหญ่พูดแล้ว ถึงตาหนู", icon: "ear", onClick: adultDone };
-  else if (game.phase === "land") primary = { label: game.at >= TOWER_FLOORS ? "ไปต่อ" : "ชั้นต่อไป", icon: "next", onClick: nextFloor };
-  else if (game.phase === "jump") primary = { label: "กำลังกระโดด…", icon: "next", onClick: () => {}, disabled: true };
-  else if (game.phase === "lift") primary = { label: "ลิฟต์เมฆกำลังขึ้น…", icon: "skip", onClick: () => {}, disabled: true };
-  else if (playing) primary = { label: "กำลังเล่นเสียง…", icon: "speaker", onClick: () => {}, disabled: true };
-  else primary = { label: stat.listens > 0 ? "ฟังอีกครั้ง" : "ฟังคำ", icon: "speaker", onClick: listen };
+  const primary: PadButton | null = adultModelling
+    ? { label: "ผู้ใหญ่พูดแล้ว ถึงตาหนู", icon: "ear", onClick: adultDone }
+    : game.phase === "land"
+      ? { label: game.at >= TOWER_FLOORS ? "ไปต่อ" : "ชั้นต่อไป", icon: "next", onClick: nextFloor }
+      : null;
   const busy = game.done || game.busy;
-  const usable = game.attempts.length;
+  const target = { kind: "oral" as const, threshold: plan.oralThreshold };
+  const moment = callMoment({ s, status: frame.status, valid: frame.valid, line, word: stat.word, kind, adultModelling, busy: game.phase === "jump" || game.phase === "lift", good: game.done || game.phase === "land" });
+  const top = game.at >= game.floors;
 
   return (
-    <div className="kid-screen kid-screen--world">
-      <div className="world-main" inert={blocked ? true : undefined}>
-        <div className="world-frame">
-          <div className={`stage stage--world stage--tower stage--tower-${path.id}${is3d ? " stage--3d" : ""}${frozen ? " is-frozen" : ""}`}>
-            {is3d ? (
-              <World3D
-                kind="tower"
-                path={path.id}
-                tier={mode.tier}
-                active={rt.paused === null}
-                reduced={reduced}
-                gameRef={rt.gameRef}
-                frameRef={rt.frameRef}
-                outfit={look.outfit}
-                species={look.species}
-                buddy={look.buddy ?? ""}
-              />
-            ) : (
-              <Tower2D view={view} path={path} species={look.species} buddy={look.buddy} reduced={reduced} />
-            )}
-            <header className="world-bar">
-              <button type="button" className="world-btn" onClick={() => rt.pause("user")} aria-label="พักเกม">
-                <Icon name="pause" size={22} />
-              </button>
-              <p className="tower-floor" aria-live="polite">
-                <span className="tower-floor__pips" aria-hidden="true">
-                  {game.results.map((r, i) => (
-                    <span key={i} className={`tower-floor__pip${r === "jump" ? " is-jump" : r === "skip" ? " is-skip" : i === game.at && !game.done ? " is-current" : ""}`} />
-                  ))}
-                </span>
-                <span className="tower-floor__text">
-                  ชั้น {floorNo} จาก {TOWER_FLOORS}
-                </span>
-              </p>
-              <span className="world-stars" aria-label={`ดาวรอบนี้ ${game.voiced} ดวง`}>
-                <StarShape size={20} />
-                <span aria-hidden="true">{game.voiced}</span>
-              </span>
-            </header>
-          </div>
-
-          <section className="world-dock world-dock--tower" aria-label="คำของชั้นนี้">
-            <button type="button" className="dock-pic dock-pic--cloud" onClick={listen} disabled={busy || playing} aria-label={`ฟังคำ “${stat.word}”`}>
-              <span className="dock-pic__cloud" aria-hidden="true" />
-              <span className="dock-pic__speaker" aria-hidden="true">
-                <Icon name="speaker" size={16} />
-              </span>
-            </button>
-            <div className="dock-text">
-              <p className="dock-goal">{game.done ? path.name : `${path.name} · ชั้น ${floorNo} จาก ${TOWER_FLOORS}`}</p>
-              <p className="dock-word" lang="th">
-                {stat.word}
-              </p>
-              <p className={`dock-state dock-state--${line.tone}`} role="status">
-                <span className={`dock-state__icon${s.inAttempt ? " is-live" : ""}`} aria-hidden="true">
-                  <Icon name={line.icon} size={18} />
-                </span>
-                <span>
-                  <strong>{line.text}</strong>
-                  {line.sub ? <small>{line.sub}</small> : null}
-                </span>
-              </p>
-            </div>
-            <div className="dock-actions">
-              <button type="button" className="btn btn--primary btn--lg dock-main" onClick={primary.onClick} disabled={primary.disabled || game.done}>
-                <Icon name={primary.icon} size={22} />
-                {primary.label}
-              </button>
-              <div className="dock-quiet">
-                <button type="button" className="quiet-btn" onClick={retry} disabled={busy}>
-                  <Icon name="refresh" size={18} /> ลองใหม่
-                </button>
-                <button type="button" className="quiet-btn" onClick={skip} disabled={busy}>
-                  <Icon name="skip" size={18} /> ข้ามชั้นนี้
-                </button>
-                <DemoTag onOpen={care.open} />
-              </div>
-            </div>
-          </section>
-        </div>
-        <StageNote mode={mode} />
-      </div>
-
-      <aside className="world-side" aria-label="ชั้นในรอบนี้และผู้ดูแล" inert={blocked ? true : undefined}>
-        <section className="side-card world-side__info" aria-labelledby="tower-title">
-          <h2 id="tower-title" className="side-card__title">
-            ปีน{path.name}
-          </h2>
-          <ol className="side-list tower-side">
-            {game.results.map((r, i) => {
-              const now = r === null && i === game.at && !game.done;
-              const w = s.words[i];
-              const moving = game.phase === "jump" || game.phase === "lift";
-              const state =
-                r === "jump" ? "กระโดดถึงแล้ว" : r === "skip" ? "ลิฟต์เมฆ (ข้าม)" : now ? (moving ? "กำลังขึ้น" : game.phase === "land" ? "ต่อไป" : `พูด “${w?.word ?? ""}”`) : "รอก่อน";
-              return (
-                <li key={i}>
-                  <div className={`side-item${now ? " is-current" : ""}${r === "jump" ? " is-done" : ""}`}>
-                    <span className="side-item__pic" aria-hidden="true">
-                      <span className={`tower-side__cloud${r === "jump" ? " is-jump" : ""}`} />
-                    </span>
-                    <span className="side-item__name" lang="th">
-                      ชั้น {i + 1}
-                    </span>
-                    <span className="side-item__state">{state}</span>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-        <CareDrawer
-          careRef={care.ref}
-          frame={frame}
-          conn={conn}
-          issue={s.issue}
-          demo={{
-            target: { kind: "oral", threshold: plan.oralThreshold },
-            hint: "กดค้าง “กดค้างเพื่อพูด” แล้วปล่อย = ลองพูดหนึ่งครั้ง กระโดดหนึ่งชั้น",
-          }}
-        >
-          <p className="call-note">
-            กระโดดหนึ่งชั้นทุกครั้งที่ตรวจพบการลองพูดที่สัญญาณใช้ได้ ความสูง ระยะ และเวลาของการกระโดดเท่ากันทุกครั้ง ไม่ขึ้นกับความดังหรือค่าเสียงจมูก
-            ข้ามชั้น = ลิฟต์เมฆพาขึ้นไป ไม่นับเป็นการพูดและไม่ได้ดาว · ทางซ้ายและขวาต่างกันแค่วิวกับของประดับ
-            เกณฑ์ออกปาก {plan.oralThreshold}% ของผู้เชี่ยวชาญใช้บันทึกในหน้าผู้ดูแลเท่านั้น ไม่ได้ใช้ตัดสินในฉาก
-          </p>
-          <p className="call-note">
-            ตรวจพบการลองพูด (สัญญาณใช้ได้) {usable} ครั้ง · ถึงเกณฑ์ออกปากตามแผน {game.attempts.filter((a) => a.passed).length} ครั้ง · ข้าม {game.skipped} ชั้น ·
-            แหล่งสัญญาณ: {source === "device" ? "อุปกรณ์จริง" : "โหมดสาธิต (สัญญาณจำลอง)"}
-          </p>
-        </CareDrawer>
-      </aside>
-
-      {rt.paused !== null ? (
-        <PauseOverlay reason={rt.paused} onResume={rt.resume} onRestart={restart} onFinish={finishEarly} onHome={() => navigate("home")} />
-      ) : null}
-      {rt.ended && rt.paused === null ? (
-        <TowerDone path={path} species={look.species} voiced={game.voiced} reached={game.at} floors={game.floors} picked={picked} onPick={pick} onResult={() => navigate("result")} onAgain={onPlayAgain} />
-      ) : null}
-    </div>
-  );
-}
-
-/** The top: what happened, the reward (the way up for the next climb), then the summary or another climb. */
-function TowerDone({ path, species, voiced, reached, floors, picked, onPick, onResult, onAgain }: { path: TowerPath; species: AvatarSpecies; voiced: number; reached: number; floors: number; picked: TowerPathId | null; onPick: (id: TowerPathId) => void; onResult: () => void; onAgain: () => void }) {
-  const first = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    first.current?.focus();
-  }, []);
-  const top = reached >= floors;
-  return (
-    <div className="overlay overlay--soft" role="dialog" aria-modal="true" aria-labelledby="tower-done-title">
-      <div className="overlay__card overlay__card--done tower-done">
-        <h2 id="tower-done-title">{top ? (voiced > 0 ? "ถึงยอดเมฆแล้ว!" : "ถึงยอดเมฆแล้ว") : `ปีนได้ ${reached} ชั้น`}</h2>
-        <p className="overlay__text">{voiced > 0 ? `กระโดดด้วยเสียง ${voiced} ชั้น · ${path.name}` : `ลิฟต์เมฆพาขึ้นมา · ${path.name}`}</p>
-        <PathReward species={species} picked={picked} onPick={onPick} firstRef={first} />
-        <button type="button" className="btn btn--primary btn--lg btn--block" onClick={onResult}>
-          ดูสรุปรอบ <Icon name="next" size={20} />
-        </button>
-        <button type="button" className="quiet-btn" onClick={onAgain}>
-          <Icon name="refresh" size={18} /> ปีนอีกรอบ
-        </button>
-      </div>
-    </div>
+    <GameScene
+      title={`ปีน${path.name}`}
+      stageClass={`stage--tower stage--tower-${path.id}`}
+      mode={mode}
+      reduced={reduced}
+      frozen={frozen}
+      scene={
+        is3d ? (
+          <World3D
+            kind="tower"
+            path={path.id}
+            tier={mode.tier}
+            active={rt.paused === null}
+            reduced={reduced}
+            gameRef={rt.gameRef}
+            frameRef={rt.frameRef}
+            outfit={look.outfit}
+            species={look.species}
+            buddy={look.buddy ?? ""}
+          />
+        ) : null
+      }
+      over={is3d ? null : <Tower2D view={view} path={path} species={look.species} buddy={look.buddy} reduced={reduced} />}
+      moment={moment}
+      count={`ชั้นที่ ${floorNo}`}
+      countLabel={`ชั้น ${floorNo} จาก ${TOWER_FLOORS}`}
+      steps={game.results.map((r, i) => ({
+        state: r === "jump" ? "done" : r === "skip" ? "skip" : i === game.at && !game.done ? "now" : "next",
+        label: `ชั้น ${i + 1} ${r === "jump" ? "กระโดดถึงแล้ว" : r === "skip" ? "ลิฟต์เมฆ (ข้าม)" : "ยังไม่ถึง"}`,
+      }))}
+      listen={{ label: stat.listens > 0 ? "ฟังอีกครั้ง" : "ฟังคำ", icon: "speaker", onClick: listen, disabled: busy || playing }}
+      main={primary}
+      skip={{ label: "ข้าม", icon: "skip", onClick: skip, disabled: busy }}
+      rt={rt}
+      onRetry={busy ? null : retry}
+      onRestart={restart}
+      onFinish={finishEarly}
+      onHome={() => navigate("home")}
+      source={source}
+      adult={{
+        target,
+        issue: s.issue,
+        last: lastTry(game.attempts, target),
+        facts: [
+          ["ลองพูดที่สัญญาณใช้ได้", `${game.attempts.length} ครั้ง`],
+          ["ถึงเกณฑ์ออกปากตามแผน", `${game.attempts.filter((a) => a.passed).length} ครั้ง`],
+          ["ข้าม (ลิฟต์เมฆ)", `${game.skipped} ชั้น`],
+        ],
+        notes: <p className="check-sheet__why">
+          กระโดดหนึ่งชั้นทุกครั้งที่ตรวจพบการลองพูดที่สัญญาณใช้ได้ ความสูง ระยะ และเวลาของการกระโดดเท่ากันทุกครั้ง ไม่ขึ้นกับความดังหรือค่าเสียงจมูก ชั้นที่ข้ามไม่นับเป็นการพูดและไม่ได้ดาว ทางซ้ายและขวาต่างกันแค่วิวกับของประดับ เกณฑ์ออกปาก {plan.oralThreshold}% ของผู้เชี่ยวชาญใช้บันทึกในหน้าผู้ดูแลเท่านั้น ไม่ได้ใช้ตัดสินในฉาก
+        </p>,
+      }}
+      done={{
+        title: top ? `ถึงยอดเมฆแล้ว${game.voiced > 0 ? "!" : ""}` : `ปีนได้ ${game.at} ชั้น`,
+        text: game.voiced > 0 ? `กระโดดด้วยเสียง ${game.voiced} ชั้น` : "ลิฟต์เมฆพาขึ้นมา",
+        stars: game.voiced,
+        extra: <PathReward species={look.species} picked={picked} onPick={pick} />,
+        actions: [
+          { label: "ดูสรุปรอบ", icon: "next", onClick: () => navigate("result") },
+          { label: "ปีนอีกรอบ", icon: "refresh", onClick: onPlayAgain },
+        ],
+      }}
+    />
   );
 }
 

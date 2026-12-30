@@ -16,6 +16,7 @@ import { BlobShadow, Burst, Field, Lights, type BurstFire, type Placement } from
 import * as S from "../shapes";
 import type { TrainSpec } from "../spec";
 import { StopFlag } from "./RunnerWorld";
+import { useFrameAspect } from "../viewFrame";
 
 /* ---------- Layout (world units, y up; the track runs away from the camera towards −z; same stops as the 2D track) ---------- */
 const WAGON_GAP = 1.2;
@@ -72,6 +73,7 @@ function decor(low: boolean) {
  */
 export function TrainWorld({ gameRef, cargo: cargoId, outfit, species, reduced, tier }: TrainSpec) {
   const kit = useKit();
+  const aspect = useFrameAspect();
   const cargo = cargoById(cargoId);
   const low = tier === "low";
   const L = useMemo(() => decor(low), [low]);
@@ -264,7 +266,6 @@ export function TrainWorld({ gameRef, cargo: cargoId, outfit, species, reduced, 
 
     // ---- camera: no turning, no zoom; it glides along with the train (reduced motion: a still view per leg, cut between legs) ----
     const cam = state.camera as THREE.PerspectiveCamera;
-    const aspect = state.size.width / Math.max(1, state.size.height);
     const tn = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
     let tx: number;
     let tz: number;

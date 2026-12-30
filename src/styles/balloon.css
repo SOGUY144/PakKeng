@@ -268,7 +268,7 @@
   border-top: 3px solid var(--grass-deep);
 }
 
-.kid-screen--balloon[data-trip="lighthouse"] .sky2d__ground {
+.sky2d[data-trip="lighthouse"] .sky2d__ground {
   background: var(--path);
   border-top-color: var(--path-edge);
 }

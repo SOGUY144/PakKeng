@@ -1,4 +1,4 @@
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { teamById } from "../../data/teams";
@@ -29,6 +29,7 @@ import { C } from "../palette";
 import { BlobShadow, Burst, Field, FitCamera, Lights, type BurstFire, type Placement } from "../parts";
 import * as S from "../shapes";
 import type { KickSpec } from "../spec";
+import { useFrameAspect } from "../viewFrame";
 
 type V3 = [number, number, number];
 
@@ -405,9 +406,8 @@ export function KickWorld({ gameRef, frameRef, outfit, species, buddy, reduced, 
   const tune = KEEPER[keeperKind];
   const low = tier === "low";
   const L = useMemo(() => decor(low), [low]);
-  const width = useThree((s) => s.size.width);
-  const height = useThree((s) => s.size.height);
-  const view = useMemo(() => kickView(width / Math.max(1, height)), [width, height]);
+  const aspect = useFrameAspect();
+  const view = useMemo(() => kickView(aspect), [aspect]);
   const geo = useMemo(
     () => ({
       tree: kit.geo("tree", S.tree),
