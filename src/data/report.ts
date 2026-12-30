@@ -3,8 +3,9 @@
  * แสดงเฉพาะสิ่งที่รอบนั้นบันทึกไว้จริง: จำนวนช่วงเสียงที่ตรวจพบ ค่าเฉลี่ยเชิงพรรณนา และผลในเกม
  * ไม่มีคำว่าพูดถูก/ผิด หรือการวินิจฉัย (เครื่องไม่รู้จำคำ และค่ายังไม่ได้ตรวจสอบเทียบ Nasometer)
  */
+import { weeklyBuckets, type WeekBucket } from "./analytics";
 import { callGroupNasal } from "./callWords";
-import { fmtDayMonth, fmtPct } from "./format";
+import { fmtDayMonth } from "./format";
 import { roundDid } from "./resultCards";
 import { sessionAttempts } from "./rewards";
 import type { Session } from "./schema";
@@ -61,8 +62,8 @@ export function gameRows(s: Session): ReportRow[] {
     if (p.nasalAttempts > 0)
       rows.push({
         label: "คำนาสิก (ลูกเห็บ)",
-        value: `ลอง ${p.nasalAttempts} ครั้ง · ถึงเกณฑ์ ${p.nasalPassed} ครั้ง · ออกจมูกเฉลี่ย ${fmtPct(p.nasalMean)}`,
-        note: "แยกจากค่าของคำด้านปาก",
+        value: `${p.nasalAttempts} ครั้ง`,
+        note: `ถึงเกณฑ์ ${p.nasalPassed} ครั้ง แยกจากคำด้านปาก`,
       });
   } else if (s.game === "bakery" && s.bakery) {
     const b = s.bakery;
@@ -97,14 +98,34 @@ export function gameRows(s: Session): ReportRow[] {
   if (s.gate) {
     const g = s.gate;
     rows.push({
-      label: "ด่านประตู (คำนาสิก)",
-      value: g.skipped ? "ข้าม" : `ลอง ${g.attempts} ครั้ง · ถึงเกณฑ์ ${g.passed} ครั้ง · ออกจมูกเฉลี่ย ${fmtPct(g.meanNasal)}`,
-      note: g.opened ? "ประตูเปิด" : undefined,
+      label: "คำนาสิก ที่ประตู",
+      value: g.skipped ? "ข้าม" : `${g.attempts} ครั้ง`,
+      note: g.skipped ? undefined : `ถึงเกณฑ์ ${g.passed} ครั้ง`,
     });
   }
-  rows.push({ label: "ดาวที่ได้", value: `${s.stars} ดวง` });
+  rows.push({ label: "ดาวที่ได้", value: `${s.stars} ดวง`, note: "นับจากการฝึก ไม่ใช่คะแนนการพูด" });
   if (s.endedEarly) rows.push({ label: "จบก่อนครบรอบ", value: "ใช่ (กดจบรอบเอง)" });
   return rows;
+}
+
+/** How much was said in the round, above what happened in the game. A listening round measured nothing, so it has no such rows. */
+export function speechRows(s: Session): ReportRow[] {
+  if (s.measured === false) return [];
+  const k = reportKpis(s);
+  const rows: ReportRow[] = [{ label: "ลองพูดทั้งหมด", value: `${k.tries} ครั้ง`, note: `สัญญาณใช้ได้ ${k.usable} ครั้ง` }];
+  // call-a-friend applies no oral criterion: its words have their own table
+  if (!s.call && s.attempts > 0) rows.push({ label: "คำด้านปาก", value: `${s.attempts} ครั้ง`, note: `ถึงเกณฑ์ ${s.passed} ครั้ง` });
+  return rows;
+}
+
+/** The report's weekly charts and rules: this child's rounds up to this one, from the same source as this round only. */
+export function reportWeeks(all: Session[], s: Session): WeekBucket[] {
+  return weeklyBuckets(
+    all.filter((x) => x.childId === s.childId && x.startedAt <= s.startedAt),
+    new Date(s.startedAt),
+    8,
+    s.source,
+  );
 }
 
 /** This child's rounds up to and including `s`, oldest first, at most `n` (this round last). */

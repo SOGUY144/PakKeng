@@ -1,23 +1,31 @@
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
-import { GameThumb } from "../components/Art";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BarChart, type ChartBar } from "../components/BarChart";
 import { Icon } from "../components/Icon";
-import { RenderImg } from "../components/RenderImg";
-import { childSessions, reviewStatus, weeklyBuckets, type RuleState, type WeekBucket } from "../data/analytics";
-import { callGroupNasal, RESONANCE_LABEL } from "../data/callWords";
+import { childSessions, reviewStatus, type RuleState, type WeekBucket } from "../data/analytics";
+import { RESONANCE_LABEL } from "../data/callWords";
 import { GAME_NAME, POSITIONING, RESEARCH_NOTE, VALIDATION_NOTE } from "../data/copy";
 import { fmtDayMonth, fmtDuration, fmtPct, fmtRange, fmtTime } from "../data/format";
-import { fmtThaiDate, gameRows, reportKpis, reportTitle, trendSessions } from "../data/report";
 import { isMeasured } from "../data/listenRound";
-import { rewardsOf } from "../data/rewards";
+import { fmtThaiDate, gameRows, reportKpis, reportTitle, reportWeeks, speechRows, trendSessions } from "../data/report";
 import { GAME_LABEL, LEVEL_LABEL, type Session } from "../data/schema";
 import { findChild, useDB } from "../data/store";
 import { navigate, reportTarget } from "../lib/router";
 import "../styles/report.css";
 
 const SOURCE_LABEL: Record<Session["source"], string> = { sample: "ข้อมูลตัวอย่าง", demo: "โหมดสาธิต (สัญญาณจำลอง)", device: "อุปกรณ์จริง (ESP32)" };
+const SOURCE_SHORT: Record<Session["source"], string> = { sample: "ตัวอย่าง", demo: "โหมดสาธิต", device: "อุปกรณ์จริง" };
 const RULE_BADGE: Record<RuleState, string> = { flag: "ควรทบทวน", clear: "ไม่มีแจ้งเตือน", insufficient: "ข้อมูลยังไม่พอ" };
 const PAGES = 2;
+
+const HOW_TO_READ = (
+  <ul className="rp-read">
+    <li>“ครั้ง” คือช่วงเสียงที่เครื่องจับได้ ไม่ใช่จำนวนคำที่พูดถูก เพราะเครื่องไม่รู้จำคำ</li>
+    <li>คำด้านปากไม่ได้แปลว่ายิ่งต่ำยิ่งดี และคำนาสิกควรมีเสียงออกจมูก</li>
+    <li>ค่าเหล่านี้ใช้ประกอบกับการฟังของนักแก้ไขการพูด</li>
+  </ul>
+);
+/** The A4 sheet on screen, in CSS px (210 × 297 mm at 96 dpi). */
+const SHEET_W = 794;
 
 function weekBars(weeks: WeekBucket[], pick: (w: WeekBucket) => number | null): ChartBar[] {
   return weeks.map((w, i) => {
@@ -32,106 +40,86 @@ function weekBars(weeks: WeekBucket[], pick: (w: WeekBucket) => number | null): 
   });
 }
 
-function gamePicture(game: Session["game"]): ReactNode {
-  // the newest games have no rendered picture yet: draw them directly
-  if (game === "plane" || game === "bakery" || game === "kick" || game === "tower" || game === "train" || game === "listen") return <GameThumb game={game} />;
-  return <RenderImg name={`thumb-${game}`} fallback={null} />;
+/** How much the sheets shrink to fit a narrow screen (1 = paper size). Printing ignores it. */
+function useFit() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(1);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setFit(Math.min(1, (el.clientWidth - 32) / SHEET_W));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, fit] as const;
 }
 
-/** One A4 sheet: the same header and footer on every page (as the printed clinic file). */
+/** One A4 sheet: the same head and foot on both pages. */
 function Sheet({ s, page, children }: { s: Session; page: number; children: ReactNode }) {
-  const d = new Date(s.startedAt);
   return (
-    <section className="rp-sheet" aria-label={`หน้า ${page} จาก ${PAGES}`}>
-      <header className="rp-head">
-        <div className="rp-brand">
-          <span className="rp-brand__mark" aria-hidden="true">
-            <RenderImg name="avatar-bunny" fallback={null} />
-          </span>
-          <span>
-            <b>{GAME_NAME}</b>
-            <small>ต้นแบบเครื่องมือฝึกพูดที่บ้าน</small>
-          </span>
-        </div>
-        <dl className="rp-meta">
-          <div>
-            <dt>รหัสเด็ก</dt>
-            <dd>{s.childId}</dd>
-          </div>
-          <div>
-            <dt>วันที่ฝึก</dt>
-            <dd>
-              {fmtThaiDate(d)} {fmtTime(d)}
-            </dd>
-          </div>
-          <div>
-            <dt>เอกสาร</dt>
-            <dd>บันทึกการฝึกรายครั้ง</dd>
-          </div>
-        </dl>
-      </header>
-      <div className="rp-body">{children}</div>
-      <footer className="rp-foot">
-        <span>
-          <strong className="rp-foot__note">{RESEARCH_NOTE}</strong> ·{" "}
-          <b>{GAME_NAME}</b> · {POSITIONING}
-        </span>
-        <span>
-          {page} / {PAGES}
-        </span>
-      </footer>
-    </section>
-  );
-}
-
-function Kpi({ label, value, sub, tone }: { label: string; value: string; sub: string; tone?: "oral" | "nasal" }) {
-  return (
-    <div className={`rp-kpi${tone ? ` rp-kpi--${tone}` : ""}`}>
-      <span className="rp-kpi__label">{label}</span>
-      <span className="rp-kpi__value">{value}</span>
-      <span className="rp-kpi__sub">{sub}</span>
+    <div className="rp-fit">
+      <section className="rp-sheet" aria-label={`หน้า ${page} จาก ${PAGES}`}>
+        <header className="rp-head">
+          <p>
+            <b>{GAME_NAME}</b> บันทึกการฝึกที่บ้าน
+          </p>
+          <p>
+            {page > 1 ? <span>{`${s.childId} รอบวันที่ ${fmtThaiDate(new Date(s.startedAt))}`}</span> : null}
+            หน้า {page} จาก {PAGES}
+          </p>
+        </header>
+        <div className="rp-body">{children}</div>
+        <footer className="rp-foot">
+          <strong>{RESEARCH_NOTE}</strong> {POSITIONING} {VALIDATION_NOTE}
+        </footer>
+      </section>
     </div>
   );
 }
 
-function Section({ n, title, aside, children }: { n: string; title: string; aside?: string; children: ReactNode }) {
+function Section({ title, aside, grow, children }: { title: string; aside?: string; grow?: boolean; children: ReactNode }) {
   return (
-    <section className="rp-sec">
-      <div className="rp-sec__head">
-        <h2>
-          <span className="rp-sec__n">{n}</span> {title}
-        </h2>
-        {aside ? <span className="rp-sec__aside">{aside}</span> : null}
-      </div>
+    <section className={`rp-sec${grow ? " rp-sec--grow" : ""}`}>
+      <h2>
+        {title}
+        {aside ? <small>{aside}</small> : null}
+      </h2>
       {children}
     </section>
   );
 }
 
-function Note({ title, children }: { title: string; children: ReactNode }) {
+/** One main number with its bar; the upright mark is the plan. */
+function Measure({ title, value, unit, share, mark, line, tone }: { title: string; value: string; unit: string; share: number | null; mark?: number; line: string; tone: "oral" | "nasal" }) {
   return (
-    <div className="rp-note">
-      <span className="rp-note__icon" aria-hidden="true">
-        <Icon name="info" size={16} />
-      </span>
-      <div>
-        <h3>{title}</h3>
-        {children}
+    <div className={`rp-meas rp-meas--${tone}`}>
+      <h2>{title}</h2>
+      <p className="rp-meas__value">
+        <b className={share === null ? "is-none" : undefined}>{value}</b> {unit}
+      </p>
+      <div className="rp-meas__bar" aria-hidden="true">
+        {share !== null ? <i style={{ width: `${Math.min(100, share)}%` }} /> : null}
+        {mark !== undefined ? <u style={{ left: `${mark}%` }} /> : null}
       </div>
+      <p>{line}</p>
     </div>
   );
 }
 
 /**
- * รายงานรอบฝึกรายครั้ง (A4 สองหน้า): หน้า 1 สรุปรอบ หน้า 2 ติดตามผลเทียบรอบก่อนหน้าและบันทึกของนักแก้ไขการพูด
+ * รายงานรอบฝึกรายครั้ง (A4 สองหน้า): หน้า 1 คือรอบนี้และที่จดของนักแก้ไขการพูด หน้า 2 เทียบกับรอบก่อน ๆ
  * เปิดจากปุ่ม PDF ในประวัติของแดชบอร์ด (แท็บใหม่) แล้วเปิดหน้าต่างพิมพ์ / บันทึกเป็น PDF ของเบราว์เซอร์ให้เอง
- * ข้อมูลทั้งหมดมาจากรอบที่บันทึกในเบราว์เซอร์นี้ ไม่มีการส่งออกไปที่ไหน
+ * จอแคบ: กระดาษย่อพอดีจอ กดขยายอ่านได้ · ข้อมูลทั้งหมดมาจากรอบที่บันทึกในเบราว์เซอร์นี้ ไม่มีการส่งออกไปที่ไหน
  */
 export function ReportScreen() {
   const db = useDB();
   const target = useMemo(() => reportTarget(), []);
   const s = target.id ? db.sessions.find((x) => x.id === target.id) ?? null : null;
   const printed = useRef(false);
+  const [viewer, fit] = useFit();
+  const [large, setLarge] = useState(false);
 
   useEffect(() => {
     if (!s) return;
@@ -152,12 +140,12 @@ export function ReportScreen() {
 
   if (!s) {
     return (
-      <div className="rp-viewer">
+      <div className="rp-viewer" ref={viewer}>
         <div className="rp-missing">
           <h1>ไม่พบรอบฝึกนี้ในเบราว์เซอร์นี้</h1>
           <p>รายงานสร้างจากข้อมูลที่เก็บในเบราว์เซอร์เครื่องนี้เท่านั้น อาจถูกลบหรือรีเซ็ตไปแล้ว</p>
-          <button type="button" className="btn btn--primary" onClick={() => navigate("dashboard")}>
-            กลับไปแดชบอร์ด
+          <button type="button" className="rp-save" onClick={() => navigate("dashboard")}>
+            กลับหน้าครู
           </button>
         </div>
       </div>
@@ -167,107 +155,120 @@ export function ReportScreen() {
   const child = findChild(db, s.childId);
   const d = new Date(s.startedAt);
   const k = reportKpis(s);
-  const rows = gameRows(s);
   const measured = isMeasured(s);
   const all = childSessions(db, s.childId);
-  const trend = trendSessions(all, s, 7);
-  const weeks = weeklyBuckets(
-    all.filter((x) => x.startedAt <= s.startedAt),
-    d,
-  );
+  // this round on top, then the ones before it
+  const trend = trendSessions(all, s, 7).reverse();
+  const weeks = reportWeeks(all, s);
   const review = reviewStatus(weeks, child.plan);
   const oralCeiling = 100 - s.oralThreshold;
-  const species = rewardsOf(db, s.childId).species;
-  // sections are numbered straight through both pages (the per-word table only exists on call-a-friend rounds)
-  const N = s.call
-    ? { game: "01", words: "02", facts: "03", trend: "04", chart: "05", rules: "06", notes: "07" }
-    : { game: "01", words: "", facts: "02", trend: "03", chart: "04", rules: "05", notes: "06" };
+  // the friends who turned round already have their own number and word table
+  const rows = [...speechRows(s), ...gameRows(s).filter((r) => !(s.call && r.label === "เพื่อนที่ได้ยิน"))];
+  // a round with much to list explains its numbers on page 2, so page 1 keeps room for the clinician's notes
+  const crowded = measured && rows.length + (s.call?.words.length ?? 0) > 7;
+  const none = "ไม่มีค่า";
 
   return (
-    <div className="rp-viewer">
-      <div className="rp-toolbar" role="toolbar" aria-label="รายงาน">
-        <button type="button" className="btn btn--secondary btn--sm" onClick={() => navigate("dashboard")}>
-          <Icon name="back" size={16} /> แดชบอร์ด
+    <div className={`rp-viewer${large ? " is-large" : ""}`} ref={viewer} style={{ "--fit": large ? 1 : fit } as CSSProperties}>
+      <div className="rp-toolbar">
+        <button type="button" className="rp-back" onClick={() => navigate("dashboard")}>
+          <Icon name="back" size={20} /> กลับหน้าครู
         </button>
-        <p className="rp-toolbar__hint">กด “บันทึกเป็น PDF” แล้วเลือกปลายทาง “Save as PDF / บันทึกเป็น PDF” ในหน้าต่างพิมพ์</p>
-        <button type="button" className="btn btn--primary btn--sm" onClick={() => window.print()}>
-          <Icon name="save" size={16} /> บันทึกเป็น PDF
+        <div className="rp-toolbar__text">
+          <p>รายงานรอบฝึก {PAGES} หน้า</p>
+          <p>ในหน้าต่างพิมพ์ ให้เลือกปลายทางเป็น “บันทึกเป็น PDF”</p>
+        </div>
+        {fit < 1 ? (
+          <button type="button" className="rp-back rp-zoom" aria-pressed={large} onClick={() => setLarge((v) => !v)}>
+            {large ? "ย่อพอดีจอ" : "ขยายอ่าน"}
+          </button>
+        ) : null}
+        <button type="button" className="rp-save" onClick={() => window.print()}>
+          <Icon name="save" size={20} /> บันทึกเป็น PDF
         </button>
       </div>
 
-      {/* ---------- page 1: the round ---------- */}
+      {/* ---------- page 1: this round, and the clinician's own notes ---------- */}
       <Sheet s={s} page={1}>
-        <div className="rp-title">
-          <h1>{measured ? "บันทึกการฝึกพูดรายครั้ง" : "บันทึกการฝึกฟังรายครั้ง"}</h1>
+        <div className="rp-who">
+          <h1>{s.childId}</h1>
           <p>
-            {GAME_LABEL[s.game]}
-            {s.gate ? " + ประตู" : ""} · {fmtThaiDate(d)} เวลา {fmtTime(d)} · {fmtDuration(s.durationSec)}
-            {s.rounds > 1 ? ` · ${s.rounds} รอบย่อย` : ""}
+            {fmtThaiDate(d)} เวลา {fmtTime(d)}
           </p>
         </div>
-
-        <div className="rp-who">
-          <span className="rp-who__face" aria-hidden="true">
-            <RenderImg name={`avatar-${species}`} fallback={<RenderImg name="avatar-bunny" fallback={null} />} />
-          </span>
-          <dl>
+        <dl className="rp-facts">
+          <div>
+            <dt>เกม</dt>
+            <dd>
+              {GAME_LABEL[s.game]}
+              {s.gate ? " และเปิดประตู" : ""}
+            </dd>
+          </div>
+          <div>
+            <dt>เวลาฝึก</dt>
+            <dd>
+              {fmtDuration(s.durationSec)}
+              {s.rounds > 1 ? ` (${s.rounds} รอบย่อย)` : ""}
+            </dd>
+          </div>
+          {measured ? (
             <div>
-              <dt>รหัสเด็ก</dt>
-              <dd>{s.childId}</dd>
+              <dt>
+                คำที่ฝึก ด่าน {s.level} {LEVEL_LABEL[s.level]}
+              </dt>
+              <dd>{s.words.join(" ") || "ไม่ได้บันทึกคำ"}</dd>
             </div>
-            <div>
-              <dt>เกม</dt>
-              <dd>{GAME_LABEL[s.game]}</dd>
-            </div>
-            <div>
-              <dt>แหล่งสัญญาณ</dt>
-              <dd>{SOURCE_LABEL[s.source]}</dd>
-            </div>
-            {measured ? (
-            <div>
-              <dt>ระดับคำ</dt>
-              <dd>
-                ด่าน {s.level} {LEVEL_LABEL[s.level]}
-              </dd>
-            </div>
-            ) : null}
-          </dl>
-          <span className={`rp-who__game rp-game--${s.game}`} aria-hidden="true">
-            {gamePicture(s.game)}
-          </span>
-        </div>
+          ) : null}
+          <div>
+            <dt>แหล่งสัญญาณ</dt>
+            <dd>{SOURCE_LABEL[s.source]}</dd>
+          </div>
+        </dl>
 
         {/* a listening round measured nothing: no thresholds and no empty values that look like a bad result */}
         {measured ? (
-        <div className="rp-kpis">
-          <Kpi label="ลองพูด" value={`${k.tries} ครั้ง`} sub={`สัญญาณใช้ได้ ${k.usable} ครั้ง`} />
-          <Kpi
-            label="ผ่านเกณฑ์ด้านปาก"
-            value={k.passRate === null ? "—" : fmtPct(k.passRate)}
-            sub={s.call ? "ด่านเรียกเพื่อนไม่ใช้เกณฑ์" : `เกณฑ์ออกปากอย่างน้อย ${s.oralThreshold}%`}
-            tone="oral"
-          />
-          <Kpi label="ออกจมูกเฉลี่ย · คำด้านปาก" value={fmtPct(k.oralNasal)} sub={`แผนไม่เกิน ${oralCeiling}%`} tone="nasal" />
-          <Kpi label="ออกจมูกเฉลี่ย · คำนาสิก" value={fmtPct(k.nasalNasal)} sub={k.nasalNasal === null ? "รอบนี้ไม่มีคำนาสิก" : `ควรถึง ${s.gateThreshold}% ขึ้นไป`} tone="nasal" />
-        </div>
+          <div className="rp-three">
+            <Measure
+              title="เสียงออกจมูก คำด้านปาก"
+              value={k.oralNasal === null ? none : fmtPct(k.oralNasal)}
+              unit={k.oralNasal === null ? "" : "เฉลี่ย"}
+              share={k.oralNasal}
+              mark={oralCeiling}
+              line={`ขีดคือแผน ไม่เกิน ${oralCeiling}%`}
+              tone="nasal"
+            />
+            <Measure
+              title="เสียงออกจมูก คำนาสิก"
+              value={k.nasalNasal === null ? none : fmtPct(k.nasalNasal)}
+              unit={k.nasalNasal === null ? "" : "เฉลี่ย"}
+              share={k.nasalNasal}
+              mark={s.gateThreshold}
+              line={k.nasalNasal === null ? "รอบนี้ไม่มีค่าของคำนาสิก" : `ขีดคือแผน ควรถึง ${s.gateThreshold}%`}
+              tone="nasal"
+            />
+            {s.call ? (
+              <div className="rp-meas">
+                <h2>เพื่อนหันมาหา</h2>
+                <p className="rp-meas__value">
+                  <b>{s.call.heard}</b> จาก {s.call.target} ตัว
+                </p>
+                <p>เกมนี้ไม่ใช้เกณฑ์ เพื่อนหันมาเมื่อเครื่องจับเสียงของเด็กได้ ไม่ใช่เพราะรู้จำคำ</p>
+              </div>
+            ) : (
+              <Measure
+                title="ออกปากถึงเกณฑ์"
+                value={k.passRate === null ? none : fmtPct(k.passRate)}
+                unit={k.passRate === null ? "" : `${s.passed} จาก ${s.attempts} ครั้ง`}
+                share={k.passRate}
+                line={`เกณฑ์คือออกปากอย่างน้อย ${s.oralThreshold}%`}
+                tone="oral"
+              />
+            )}
+          </div>
         ) : null}
 
-        <Section n={N.game} title="ผลในเกม" aside="บันทึกจากรอบนี้">
-          <table className="rp-table rp-table--rows">
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.label}>
-                  <th scope="row">{r.label}</th>
-                  <td className="rp-strong">{r.value}</td>
-                  <td className="rp-muted">{r.note ?? ""}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Section>
-
         {s.call ? (
-          <Section n={N.words} title="รายคำ (ด่านเรียกเพื่อน)" aside={`คำนาสิกเฉลี่ย ${fmtPct(callGroupNasal(s.call, "nasal").mean)}`}>
+          <Section title="ทีละคำ">
             <table className="rp-table">
               <thead>
                 <tr>
@@ -275,29 +276,39 @@ export function ReportScreen() {
                   <th scope="col">ชนิดคำ</th>
                   <th scope="col" className="num">
                     ฟังตัวอย่าง
+                    <br />
+                    (ครั้ง)
                   </th>
                   <th scope="col" className="num">
                     ลองพูด
+                    <br />
+                    (ครั้ง)
                   </th>
                   <th scope="col" className="num">
                     สัญญาณใช้ได้
+                    <br />
+                    (ครั้ง)
                   </th>
                   <th scope="col" className="num">
-                    ออกจมูกเฉลี่ย
+                    ออกจมูก
+                    <br />
+                    เฉลี่ย
                   </th>
-                  <th scope="col">เพื่อน</th>
+                  <th scope="col" className="num">
+                    เพื่อน
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {s.call.words.map((w) => (
                   <tr key={w.id}>
-                    <td className="rp-strong">{w.word}</td>
+                    <th scope="row">{w.word}</th>
                     <td>{RESONANCE_LABEL[w.resonance]}</td>
                     <td className="num">{w.listens}</td>
                     <td className="num">{w.attempts}</td>
                     <td className="num">{w.usable}</td>
-                    <td className="num rp-nasal">{fmtPct(w.meanNasal)}</td>
-                    <td>{w.heard ? "ได้ยินแล้ว" : w.skipped ? "ข้าม" : "ยังไม่ได้ยิน"}</td>
+                    <td className="num">{w.meanNasal === null ? none : <span className="rp-nasal">{fmtPct(w.meanNasal)}</span>}</td>
+                    <td className="num">{w.heard ? "หันมาแล้ว" : w.skipped ? "ข้าม" : "ยังไม่หันมา"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -305,72 +316,73 @@ export function ReportScreen() {
           </Section>
         ) : null}
 
-        <Section n={N.facts} title={measured ? "ชุดคำและเกณฑ์ของรอบนี้" : "ข้อมูลของรอบนี้"} aside={measured ? "ค่าตามแผนตอนที่เล่น" : "ไม่วัดเสียง จึงไม่มีเกณฑ์"}>
-          <dl className="rp-facts">
-            {measured ? (
-              <>
-            <div>
-              <dt>คำที่ฝึก</dt>
-              <dd>{s.words.join(" ") || "—"}</dd>
-            </div>
-            <div>
-              <dt>เกณฑ์ด้านปาก</dt>
-              <dd>ออกปากอย่างน้อย {s.oralThreshold}%</dd>
-            </div>
-            <div>
-              <dt>เกณฑ์คำนาสิก</dt>
-              <dd>ออกจมูกอย่างน้อย {s.gateThreshold}%</dd>
-            </div>
-              </>
-            ) : null}
-            <div>
-              <dt>ระยะเวลา</dt>
-              <dd>{fmtDuration(s.durationSec)}</dd>
-            </div>
-          </dl>
+        <Section title="รอบนี้ทำอะไรบ้าง">
+          <table className="rp-table rp-table--rows">
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.label}>
+                  <th scope="row">{r.label}</th>
+                  <td>{r.value}</td>
+                  <td>{r.note ?? ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </Section>
 
-        <Note title="อ่านผลอย่างไร">
-          {measured ? (
-          <ul>
-            <li>“ครั้ง” คือช่วงเสียงที่เครื่องตรวจพบ ไม่ใช่จำนวนคำที่พูดถูก เพราะเครื่องไม่รู้จำคำ</li>
-            <li>ค่าออกจมูกเป็นค่าเฉลี่ยเชิงพรรณนาจากอุปกรณ์ต้นแบบ {VALIDATION_NOTE.replace("ต้นแบบนี้", "")}</li>
-            <li>คำด้านปากไม่ได้แปลว่ายิ่งต่ำยิ่งดี และคำนาสิกควรมีเสียงออกจมูก ให้นักแก้ไขการพูดตีความร่วมกับการฟัง</li>
-          </ul>
-          ) : (
-            <p>รอบนี้เป็นเกมฟังแล้วแตะ แอปไม่ได้วัดเสียงของเด็ก จึงนับเป็นวันที่ฝึกเท่านั้น ไม่มีค่าให้แปลผล</p>
-          )}
-        </Note>
+        {crowded ? null : (
+          <Section title="อ่านตัวเลขอย่างไร">
+            {measured ? HOW_TO_READ : <p className="rp-read">รอบนี้เป็นเกมฟังแล้วแตะ แอปไม่ได้วัดเสียงของเด็ก จึงนับเป็นวันที่ฝึกเท่านั้น ไม่มีค่าให้แปลผล</p>}
+          </Section>
+        )}
+
+        <Section title="บันทึกของนักแก้ไขการพูด" grow>
+          {/* as many writing lines as the page has room for */}
+          <div className="rp-lines" aria-hidden="true">
+            {Array.from({ length: 12 }, (_, i) => (
+              <span key={i} />
+            ))}
+          </div>
+          <div className="rp-sign">
+            <span>ลงชื่อ</span>
+            <span>วันที่</span>
+          </div>
+        </Section>
       </Sheet>
 
-      {/* ---------- page 2: tracking ---------- */}
+      {/* ---------- page 2: this round next to the ones before it ---------- */}
       <Sheet s={s} page={2}>
-        <div className="rp-title">
-          <h1>ติดตามผลการฝึก</h1>
-          <p>
-            รอบนี้เทียบกับรอบก่อนหน้าของ {s.childId} · ข้อมูลถึง {fmtThaiDate(d)}
-          </p>
-        </div>
+        <h1 className="rp-title">เทียบกับรอบก่อน ๆ</h1>
 
-        <Section n={N.trend} title="รอบล่าสุดถึงรอบนี้" aside={`${trend.length} รอบล่าสุด`}>
+        <Section title={trend.length > 1 ? `${trend.length} รอบล่าสุด` : "รอบล่าสุด"}>
           <table className="rp-table">
             <thead>
               <tr>
                 <th scope="col">วันที่</th>
                 <th scope="col">เกม</th>
                 <th scope="col" className="num">
-                  ครั้ง
+                  ลองพูด
+                  <br />
+                  (ครั้ง)
                 </th>
                 <th scope="col" className="num">
-                  ผ่านเกณฑ์ปาก
+                  ออกจมูก
+                  <br />
+                  คำด้านปาก
                 </th>
                 <th scope="col" className="num">
-                  ออกจมูก · คำปาก
+                  ออกจมูก
+                  <br />
+                  คำนาสิก
                 </th>
                 <th scope="col" className="num">
-                  ออกจมูก · คำนาสิก
+                  ออกปาก
+                  <br />
+                  ถึงเกณฑ์
                 </th>
-                <th scope="col">ที่มา</th>
+                <th scope="col" className="num">
+                  ที่มา
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -378,18 +390,19 @@ export function ReportScreen() {
                 const xk = reportKpis(x);
                 const xd = new Date(x.startedAt);
                 const me = x.id === s.id;
+                const pct = (v: number | null, tone: string) => (v === null ? "ไม่มี" : <span className={tone}>{fmtPct(v)}</span>);
                 return (
                   <tr key={x.id} className={me ? "is-this" : undefined}>
                     <td>
                       {fmtDayMonth(xd)} {fmtTime(xd)}
-                      {me ? <b className="rp-this">รอบนี้</b> : null}
+                      {me ? " รอบนี้" : ""}
                     </td>
                     <td>{GAME_LABEL[x.game]}</td>
-                    <td className="num">{isMeasured(x) ? xk.tries : "—"}</td>
-                    <td className="num rp-oral">{xk.passRate === null ? "—" : fmtPct(xk.passRate)}</td>
-                    <td className="num rp-nasal">{fmtPct(xk.oralNasal)}</td>
-                    <td className="num rp-nasal">{fmtPct(xk.nasalNasal)}</td>
-                    <td>{x.source === "sample" ? "ตัวอย่าง" : x.source === "device" ? "อุปกรณ์จริง" : "โหมดสาธิต"}</td>
+                    <td className="num">{isMeasured(x) ? xk.tries : "ไม่วัด"}</td>
+                    <td className="num">{pct(xk.oralNasal, "rp-nasal")}</td>
+                    <td className="num">{pct(xk.nasalNasal, "rp-nasal")}</td>
+                    <td className="num">{pct(xk.passRate, "rp-oral")}</td>
+                    <td className="num">{SOURCE_SHORT[x.source]}</td>
                   </tr>
                 );
               })}
@@ -397,67 +410,56 @@ export function ReportScreen() {
           </table>
         </Section>
 
-        <Section n={N.chart} title="ค่าออกจมูกรายสัปดาห์" aside="8 สัปดาห์ถึงวันของรอบนี้">
+        <Section title="เสียงออกจมูกแต่ละสัปดาห์ (%)" aside="ส.8 คือ 7 วันจนถึงวันของรอบนี้">
           <div className="rp-charts">
-            <figure>
-              <figcaption>คำด้านปาก</figcaption>
-              <BarChart
-                bars={weekBars(weeks, (w) => w.nasalOral)}
-                max={60}
-                unit="%"
-                color="nasal"
-                refLine={{ value: oralCeiling, label: `แผนไม่เกิน ${oralCeiling}%` }}
-                ariaLabel={`ค่าออกจมูกรายสัปดาห์ คำด้านปาก ของ ${s.childId}`}
-                valueLabels="ends"
-                height={124}
-              />
-            </figure>
-            <figure>
-              <figcaption>คำนาสิก</figcaption>
-              <BarChart
-                bars={weekBars(weeks, (w) => w.nasalNasal)}
-                max={60}
-                unit="%"
-                color="nasal"
-                refLine={{ value: s.gateThreshold, label: `ควรถึง ${s.gateThreshold}%` }}
-                ariaLabel={`ค่าออกจมูกรายสัปดาห์ คำนาสิก ของ ${s.childId}`}
-                valueLabels="ends"
-                height={124}
-              />
-            </figure>
-          </div>
-        </Section>
-
-        <Section n={N.rules} title="กฎแจ้งเตือน ณ วันของรอบนี้" aside="กฎตัวอย่างของเดโม · ใช้แผนปัจจุบัน">
-          <ul className="rp-rules">
-            {review.rules.map((r) => (
-              <li key={r.id}>
-                <span className={`rp-badge rp-badge--${r.state}`}>{RULE_BADGE[r.state]}</span>
-                <span>
-                  <b>{r.title}</b> <span className="rp-muted">{r.detail}</span>
-                </span>
-              </li>
+            {(
+              [
+                ["คำด้านปาก", `ไม่เกิน ${oralCeiling}%`, oralCeiling, (w: WeekBucket) => w.nasalOral],
+                ["คำนาสิก", `ควรถึง ${s.gateThreshold}%`, s.gateThreshold, (w: WeekBucket) => w.nasalNasal],
+              ] as const
+            ).map(([name, plan, line, pick]) => (
+              <figure key={name}>
+                <figcaption>
+                  <b>{name}</b> เส้นประคือแผน {plan}
+                </figcaption>
+                <BarChart
+                  bars={weekBars(weeks, pick)}
+                  max={60}
+                  unit="%"
+                  color="nasal"
+                  refLine={{ value: line }}
+                  ariaLabel={`ค่าออกจมูกรายสัปดาห์ ${name} ของ ${s.childId}`}
+                  valueLabels="inside"
+                  formatValue={(v) => String(Math.round(v))}
+                  height={166}
+                />
+              </figure>
             ))}
-          </ul>
-        </Section>
-
-        <Section n={N.notes} title="บันทึกของนักแก้ไขการพูด">
-          <div className="rp-lines" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </div>
-          <div className="rp-sign">
-            <span>ลงชื่อ ……………………………………………</span>
-            <span>วันที่ ……………………………</span>
           </div>
         </Section>
 
-        <Note title="ขอบเขตการใช้ข้อมูล">
-          <p>
-            {POSITIONING} · {VALIDATION_NOTE} · ใช้รหัสเด็กแทนชื่อจริง ไม่เก็บเสียงดิบ ข้อมูลอยู่ในเบราว์เซอร์เครื่องนี้เท่านั้น
+        <Section title="กฎแจ้งเตือน (เดโม)" aside="กฎตัวอย่าง ควรปรับร่วมกับนักแก้ไขการพูด ใช้แผนปัจจุบัน">
+          <table className="rp-table rp-table--rules">
+            <tbody>
+              {review.rules.map((r) => (
+                <tr key={r.id}>
+                  <th scope="row">{r.title}</th>
+                  <td>{r.detail}</td>
+                  <td className="num">
+                    <span className={`rp-badge rp-badge--${r.state}`}>{RULE_BADGE[r.state]}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Section>
+
+        <Section title={crowded ? "อ่านตัวเลขอย่างไร และข้อมูลมาจากไหน" : "ข้อมูลในรายงานนี้มาจากไหน"}>
+          {crowded ? HOW_TO_READ : null}
+          <p className="rp-read">
+            ใช้รหัสเด็กแทนชื่อจริง ไม่เก็บเสียงดิบ ข้อมูลอยู่ในเบราว์เซอร์เครื่องนี้เท่านั้น ตาราง กราฟ และกฎแจ้งเตือนใช้เฉพาะรอบที่มาจากแหล่งเดียวกับรอบนี้ คือ{SOURCE_LABEL[s.source]}
           </p>
-        </Note>
+        </Section>
       </Sheet>
     </div>
   );

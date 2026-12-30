@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fmtThaiDate, gameRows, reportKpis, reportTitle, trendSessions } from "./report";
+import { fmtThaiDate, gameRows, reportKpis, reportTitle, reportWeeks, speechRows, trendSessions } from "./report";
 import type { Session } from "./schema";
 
 /** Smallest saved round the report reads; each test overrides what its game records. */
@@ -77,7 +77,7 @@ describe("game section — what happened in the game, as recorded", () => {
     expect(rows).toContainEqual({ label: "เด็กเลือก", value: "คำเดียว" });
     expect(rows).toContainEqual({ label: "เพื่อนที่อิ่ม", value: "4/5 ตัว" });
     expect(rows).toContainEqual(expect.objectContaining({ label: "หน้าขนมที่ใส่", value: "9 ชิ้น" }));
-    expect(rows).toContainEqual({ label: "ดาวที่ได้", value: "4 ดวง" });
+    expect(rows).toContainEqual(expect.objectContaining({ label: "ดาวที่ได้", value: "4 ดวง" }));
   });
 
   it("plane: clouds passed, drifted and skipped kept apart, and the hail (nasal words) on its own row", () => {
@@ -89,7 +89,7 @@ describe("game section — what happened in the game, as recorded", () => {
     expect(rows).toContainEqual(expect.objectContaining({ label: "เมฆ/ลูกเห็บที่ผ่าน", value: "3/5 ก้อน" }));
     expect(rows).toContainEqual(expect.objectContaining({ label: "ลอยไปเองหลังลอง 3 ครั้ง", value: "1 ก้อน" }));
     expect(rows).toContainEqual(expect.objectContaining({ label: "ข้าม", value: "1 ก้อน" }));
-    expect(rows).toContainEqual(expect.objectContaining({ label: "คำนาสิก (ลูกเห็บ)", value: "ลอง 2 ครั้ง · ถึงเกณฑ์ 1 ครั้ง · ออกจมูกเฉลี่ย 46%" }));
+    expect(rows).toContainEqual(expect.objectContaining({ label: "คำนาสิก (ลูกเห็บ)", value: "2 ครั้ง", note: expect.stringContaining("ถึงเกณฑ์ 1 ครั้ง") }));
   });
 
   it("a round ended early says so; nothing in any game is called right, wrong or a diagnosis", () => {
@@ -112,6 +112,30 @@ describe("trend — this round with the ones before it", () => {
     const all = [at(1), at(2), at(3, { childId: "C-022" }), at(4), at(5), at(6), at(7)];
     const t = trendSessions(all, all[4], 3);
     expect(t.map((s) => s.id)).toEqual(["r2", "r4", "r5"]);
+  });
+});
+
+describe("weekly charts — the same source as this round", () => {
+  it("a demo round's charts stay on demo rounds even when the child also has device rounds", () => {
+    const demo = session({ id: "a", attempts: 4, meanNasalOral: 20, startedAt: "2026-11-12T08:00:00.000Z" });
+    const device = session({ id: "b", source: "device", attempts: 4, meanNasalOral: 60, startedAt: "2026-11-12T07:00:00.000Z" });
+    const later = session({ id: "c", attempts: 4, meanNasalOral: 90, startedAt: "2026-11-12T09:00:00.000Z" });
+    const last = (s: Session) => reportWeeks([device, demo, later], s)[7];
+    expect(last(demo).nasalOral).toBe(20);
+    expect(last(demo).sessions).toBe(1);
+    expect(last(device).nasalOral).toBe(60);
+  });
+});
+
+describe("speech rows — how much was said", () => {
+  it("counts all tries, then the oral words against the plan", () => {
+    const s = session({ attempts: 33, passed: 13, usableAttempts: 43, gate: { attempts: 10, usable: 10, passed: 5, meanNasal: 40, opened: true, skipped: false } });
+    expect(speechRows(s).map((r) => `${r.label} ${r.value} ${r.note}`)).toEqual(["ลองพูดทั้งหมด 43 ครั้ง สัญญาณใช้ได้ 43 ครั้ง", "คำด้านปาก 33 ครั้ง ถึงเกณฑ์ 13 ครั้ง"]);
+    expect(gameRows(s)).toContainEqual({ label: "คำนาสิก ที่ประตู", value: "10 ครั้ง", note: "ถึงเกณฑ์ 5 ครั้ง" });
+  });
+
+  it("a listening round has none", () => {
+    expect(speechRows(session({ measured: false }))).toEqual([]);
   });
 });
 
