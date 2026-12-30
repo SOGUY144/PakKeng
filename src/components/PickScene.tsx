@@ -71,6 +71,10 @@ export function PickScene<T extends string>({ title, ask, how, choices, onPick, 
     return () => el.removeEventListener("placed", on);
   }, []);
   const is3d = mode.kind === "3d";
+  const closeSheet = () => {
+    setSheet(false);
+    requestAnimationFrame(() => adultBtn.current?.focus());
+  };
 
   return (
     <main className={`scene-b gs gs--pick gs--pick-${world.game}${reduced ? " is-reduced" : ""}`}>
@@ -91,12 +95,12 @@ export function PickScene<T extends string>({ title, ask, how, choices, onPick, 
           />
         ) : null}
       </div>
-      <header className="gs__bar" inert={sheet}>
-        <button type="button" className="scene-b__back" onClick={onBack ?? (() => navigate("home"))} aria-label={onBack ? "กลับ" : "กลับหน้าหลัก"}>
+      <header className="gs__bar">
+        <button type="button" className="scene-b__back" onClick={sheet ? closeSheet : (onBack ?? (() => navigate("home")))} aria-label={sheet ? "ปิดหน้าผู้ใหญ่" : onBack ? "กลับ" : "กลับหน้าหลัก"}>
           <Icon name="back" size={24} />
         </button>
         <h1>{title}</h1>
-        <button ref={adultBtn} type="button" className="scene-b__adult" onClick={() => setSheet(true)} aria-label={demo ? "สำหรับผู้ใหญ่ (โหมดสาธิต)" : "สำหรับผู้ใหญ่"}>
+        <button ref={adultBtn} type="button" className="scene-b__adult" onClick={sheet ? closeSheet : () => setSheet(true)} aria-expanded={sheet} aria-label={sheet ? "ปิดหน้าผู้ใหญ่" : demo ? "สำหรับผู้ใหญ่ (โหมดสาธิต)" : "สำหรับผู้ใหญ่"}>
           <span>
             <Icon name="user" size={22} />
           </span>
@@ -132,14 +136,10 @@ export function PickScene<T extends string>({ title, ask, how, choices, onPick, 
         <div className="gs__sheet">
           <Sheet
             title={title}
-            modal
-            onClose={() => {
-              setSheet(false);
-              requestAnimationFrame(() => adultBtn.current?.focus());
-            }}
+            onClose={closeSheet}
           >
             <p className="check-sheet__why">{demo ? "โหมดสาธิต · สัญญาณจำลอง (ไม่ใช่ข้อมูลจริง)" : "อุปกรณ์จริง"} · ยังไม่เริ่มเล่น จึงยังไม่มีอะไรถูกฟังหรือนับ</p>
-            <button type="button" className="pad__go" onClick={() => setSheet(false)}>
+            <button type="button" className="pad__go" onClick={closeSheet}>
               กลับไปเลือก
             </button>
             <SourceSwitch />

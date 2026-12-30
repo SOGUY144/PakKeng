@@ -37,6 +37,8 @@ export function BuddyScene(p: {
   sheet?: ReactNode;
   /** The header cannot be reached either (pause, the adult's own sheet). */
   modal?: boolean;
+  /** While the adult's sheet is open the arrow goes back one step: it closes the sheet, it does not leave the page. */
+  onCloseSheet?: () => void;
   /** A wider notepad (picture cards). */
   wide?: boolean;
   children?: ReactNode;
@@ -44,8 +46,8 @@ export function BuddyScene(p: {
   const adult = Boolean(p.sheet);
   return (
     <main className={`scene-b${adult ? " has-sheet" : ""}${adult && p.modal ? " is-modal" : ""}${p.wide || adult ? " is-wide" : ""}${p.reduced ? " is-reduced" : ""}`}>
-      <header className="scene-b__bar" inert={p.modal}>
-        <button type="button" className="scene-b__back" onClick={p.onBack} aria-label="กลับหน้าหลัก">
+      <header className="scene-b__bar" inert={p.modal && !p.onCloseSheet}>
+        <button type="button" className="scene-b__back" onClick={p.onCloseSheet ?? p.onBack} aria-label={p.onCloseSheet ? "ปิดหน้าผู้ใหญ่" : "กลับหน้าหลัก"}>
           <Icon name="back" size={24} />
         </button>
         <h1>{p.title}</h1>

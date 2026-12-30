@@ -162,9 +162,10 @@ export function CheckScreen() {
       title="เช็กไมค์"
       onBack={() => navigate("home")}
       modal={adult}
+      onCloseSheet={adult ? closeAdult : undefined}
       say={scene.say}
       right={
-        <button ref={adultBtn} type="button" className="scene-b__adult" onClick={openAdult} aria-label="ผู้ใหญ่ (พักการเช็ก)">
+        <button ref={adultBtn} type="button" className="scene-b__adult" onClick={adult ? closeAdult : openAdult} aria-expanded={adult} aria-label={adult ? "ปิดหน้าผู้ใหญ่" : "ผู้ใหญ่ (พักการเช็ก)"}>
           <span aria-hidden="true">
             <Icon name="user" size={20} />
           </span>

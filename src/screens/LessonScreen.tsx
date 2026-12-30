@@ -198,18 +198,21 @@ export function LessonScreen() {
       title="ครูพาพูด"
       onBack={() => navigate("home")}
       modal={adult}
+      onCloseSheet={adult ? closeAdult : undefined}
       say={`${scene.label} ${scene.say}`}
       right={
         <>
-          <button ref={adultBtn} type="button" className="scene-b__adult" onClick={openAdult} aria-label="ผู้ใหญ่ (พักบทเรียน)">
+          <button ref={adultBtn} type="button" className="scene-b__adult" onClick={adult ? closeAdult : openAdult} aria-expanded={adult} aria-label={adult ? "ปิดหน้าผู้ใหญ่" : "ผู้ใหญ่ (พักบทเรียน)"}>
             <span aria-hidden="true">
               <Icon name="user" size={20} />
             </span>
             ผู้ใหญ่
           </button>
-          <button type="button" className="scene-b__back" onClick={() => runtime.pause()} aria-label="พัก">
-            <Icon name="pause" size={22} />
-          </button>
+          {adult ? null : (
+            <button type="button" className="scene-b__back" onClick={() => runtime.pause()} aria-label="พัก">
+              <Icon name="pause" size={22} />
+            </button>
+          )}
         </>
       }
       beside={<AirCircle picture={scene.picture} share={scene.picture === "smile" ? null : 1} tone={adult ? "calm" : scene.tone} badge={adult ? null : scene.badge} hint={scene.hint} label={scene.hint ?? scene.label} />}

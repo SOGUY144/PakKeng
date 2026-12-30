@@ -50,6 +50,11 @@
   background: #eef7fa;
 }
 
+/* the adult's button stays lit while its sheet is open: press it again, or the arrow, to go back */
+.scene-b__adult[aria-expanded="true"] {
+  background: #fff3c4;
+}
+
 .scene-b__back {
   display: grid;
   place-items: center;

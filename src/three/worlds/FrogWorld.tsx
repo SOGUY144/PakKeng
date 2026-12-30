@@ -8,6 +8,7 @@ import { Frog, type FrogPose } from "../models/Frog";
 import { Friend, type FriendPose } from "../models/Friends";
 import { C } from "../palette";
 import { BlobShadow, Burst, Field, Lights, type BurstFire, type Placement } from "../parts";
+import { bankPlace } from "../bankSpots";
 import * as S from "../shapes";
 import type { FrogSpec } from "../spec";
 import { useFrameAspect } from "../viewFrame";
@@ -26,10 +27,10 @@ const CAM_DIR = new THREE.Vector3(0.18, 0.62, 0.77).normalize();
 const bankZ = (n: number) => -(n + 1) * STEP_Z - 0.9;
 const padPos = (i: number, n: number): THREE.Vector3 =>
   i > n ? new THREE.Vector3(0, 0.2, bankZ(n) - 0.2) : new THREE.Vector3(PAD_X[i % PAD_X.length], 0.06, -i * STEP_Z);
-/** End of the round: the friends that heard the child stand in a row on the far bank (the fish waits in the water in front). */
-const bankSpot = (slot: number, count: number, id: FriendId, n: number): THREE.Vector3 => {
-  const x = (slot - (count - 1) / 2) * 0.78;
-  return id === "fish" ? new THREE.Vector3(x, 0, bankZ(n) + 0.7) : new THREE.Vector3(x, 0.26, bankZ(n) - 0.75);
+/** End of the round: the friends that heard the child stand round the frog on the far bank (the fish waits in the water in front). */
+const bankSpot = (slot: number, ids: readonly FriendId[], n: number): THREE.Vector3 => {
+  const p = bankPlace(slot, ids);
+  return new THREE.Vector3(p.x, ids[slot] === "fish" ? 0 : 0.26, bankZ(n) - 0.2 + p.z);
 };
 
 /** Friend k waits on a small islet beside pad k + 1 (the fish swims in the water instead). */
@@ -239,7 +240,7 @@ export function FrogWorld({ gameRef, frameRef, reduced, tier, friends: friendLis
       const shown = done || k <= s.index ? 1 : 0;
       w.show[k] = damp(w.show[k], shown, reduced ? 4 : 7, dt);
       const slot = heardIds.indexOf(ids[k]);
-      const home = gathering && slot >= 0 ? bankSpot(slot, heardIds.length, ids[k], n) : friendPos(k, ids[k]);
+      const home = gathering && slot >= 0 ? bankSpot(slot, heardIds, n) : friendPos(k, ids[k]);
       const sp = w.spot[k];
       const glide = reduced ? 1.8 : 3;
       sp.x = damp(sp.x, home.x, glide, dt);
@@ -347,7 +348,7 @@ export function FrogWorld({ gameRef, frameRef, reduced, tier, friends: friendLis
     // close enough that the friend being called reads clearly on a phone; wide screens see more of the pond around it
     const dist = Math.max(5.6, 3.4 / aspect + 2.5);
     // looks a bit down from above, centred nearer the friend than the frog, so the frog does not crowd the friend
-    const want = new THREE.Vector3(focus.x * 0.3 + 0.05, 0.3, focus.z - (done ? 0.5 : 1.6)).add(CAM_DIR.clone().multiplyScalar(dist));
+    const want = new THREE.Vector3(focus.x * 0.3 + 0.05, 0.3, focus.z - (done ? 0.05 : 1.6)).add(CAM_DIR.clone().multiplyScalar(dist));
     if (!w.cam) w.cam = want.clone();
     else if (settled) {
       // reduced motion: the same glide, slower (no cut)

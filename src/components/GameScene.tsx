@@ -14,6 +14,7 @@ import { DeviceCard } from "./CallParts";
 import { CompareLegend, CompareRow, Sheet } from "./CheckParts";
 import { DemoPanel, DemoVoice } from "./DemoPanel";
 import { PauseOverlay } from "./GameParts";
+import { keepScene, worldIn } from "./lastScene";
 import { HapticsSetting } from "./HapticsSetting";
 import { Icon, type IconName } from "./Icon";
 import { DemoPresets, Fact, type DemoTarget } from "./LessonParts";
@@ -127,6 +128,9 @@ export function GameScene(p: GameSceneProps) {
     if (sheet && paused === null && !ended) pause("user");
   }, [sheet, paused, ended, pause]);
 
+  // the round's summary goes on in the same place
+  useEffect(() => keepScene({ stageClass: p.stageClass, stageStyle: p.stageStyle, style: p.style, world: worldIn(p.scene), flat: p.mode.kind === "3d" ? null : p.over }));
+
   const openSheet = () => {
     if (!rt.ended) rt.pause("user");
     setSheet(true);
@@ -145,20 +149,26 @@ export function GameScene(p: GameSceneProps) {
       </div>
       {edge ? <div className={`gs__edge gs__edge--${edge}`} aria-hidden="true" /> : null}
 
-      <header className="gs__bar" inert={card || sheet}>
-        {rt.ended ? null : (
-          <button type="button" className="scene-b__back" onClick={() => rt.pause("user")} aria-label="ออกจากเกม (พักเกมไว้ก่อน)">
+      <header className="gs__bar" inert={card}>
+        {/* one step back: out of the adult's sheet first, then out of the game */}
+        {rt.ended && !sheet ? null : (
+          <button
+            type="button"
+            className="scene-b__back"
+            onClick={sheet ? closeSheet : () => rt.pause("user")}
+            aria-label={sheet ? "ปิดหน้าผู้ใหญ่ กลับไปที่เกม" : "ออกจากเกม (พักเกมไว้ก่อน)"}
+          >
             <Icon name="back" size={24} />
           </button>
         )}
         <h1>{p.title}</h1>
-        <button ref={adultBtn} type="button" className="scene-b__adult" onClick={openSheet} aria-label={p.source === "demo" ? "สำหรับผู้ใหญ่ (โหมดสาธิต)" : "สำหรับผู้ใหญ่"}>
+        <button ref={adultBtn} type="button" className="scene-b__adult" onClick={sheet ? closeSheet : openSheet} aria-expanded={sheet} aria-label={sheet ? "ปิดหน้าผู้ใหญ่" : p.source === "demo" ? "สำหรับผู้ใหญ่ (โหมดสาธิต)" : "สำหรับผู้ใหญ่"}>
           <span>
             <Icon name="user" size={22} />
           </span>
           <b>ผู้ใหญ่</b>
         </button>
-        {rt.ended ? null : (
+        {rt.ended || sheet ? null : (
           <button type="button" className="scene-b__back" onClick={() => rt.pause("user")} aria-label="พักเกม">
             <Icon name="pause" size={24} />
           </button>
@@ -283,7 +293,7 @@ function AdultSheet({ p, word, onClose, onLeave }: { p: GameSceneProps; word: st
   const { last, facts, notes, issue = null, target } = p.adult;
   return (
     <div className="gs__sheet">
-      <Sheet title={p.title} modal onClose={onClose}>
+      <Sheet title={p.title} onClose={onClose}>
         <p className="check-sheet__why">
           {mock ? "โหมดสาธิต · สัญญาณจำลอง (ไม่ใช่ข้อมูลจริง)" : "อุปกรณ์จริง"} · ตอนนี้พักอยู่ ไมค์ไม่ฟัง และไม่มีอะไรถูกนับ
         </p>

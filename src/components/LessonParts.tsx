@@ -118,7 +118,7 @@ export function LessonAdultSheet({ v, mock, target, onClose }: { v: LessonView; 
   const goal = max < 100 ? max : null;
   const nasal = v.lastValues?.nasalance != null && v.lastOutcome !== "unusable" ? Math.round(v.lastValues.nasalance) : null;
   return (
-    <Sheet title={`คำว่า “${v.word}”`} modal onClose={onClose}>
+    <Sheet title={`คำว่า “${v.word}”`} onClose={onClose}>
       <p className="check-sheet__why">{mock ? "โหมดสาธิต · สัญญาณจำลอง (ไม่ใช่ข้อมูลจริง)" : "อุปกรณ์จริง"} · ตอนนี้พักอยู่ ไมค์ไม่ฟัง และไม่มีอะไรถูกนับ</p>
       {nasal !== null ? (
         <div className="check-compare">

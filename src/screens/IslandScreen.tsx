@@ -43,6 +43,7 @@ import { haptics } from "../lib/haptics";
 import { showToast } from "../lib/toast";
 import { signalKind, useSignalSource } from "../signal/mock";
 import { stageMode, useGfx } from "../three/gfx";
+import { firstIslandTab, forgetIslandTab } from "./islandTab";
 import { ISLAND_LABELS, ISLAND_VIEW, PET_SPOTS, SPOT, stagePoint, type IslandTab } from "../three/islandLayout";
 import { World3D } from "../three/World3D";
 import "../styles/island.css";
@@ -448,7 +449,8 @@ export function IslandScreen() {
   const child = useActiveChild();
   useSignalSource();
   const source = signalKind();
-  const [tab, setTab] = useState<IslandTab>("pets");
+  const [tab, setTab] = useState<IslandTab>(firstIslandTab);
+  useEffect(forgetIslandTab, []);
   const [, setTick] = useState(0);
   const [collect, setCollect] = useState(false);
   const collectRef = useRef<HTMLButtonElement>(null);

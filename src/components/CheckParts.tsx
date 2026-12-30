@@ -49,20 +49,28 @@ export function CheckSteps({ marks }: { marks: CheckScene["steps"] }) {
 }
 
 /** A sheet for the adult. Focus moves into it when it opens. */
-export function Sheet({ title, modal, children, onClose }: { title: string; modal?: boolean; children: ReactNode; onClose?: () => void }) {
+export function Sheet({ title, children, onClose }: { title: string; children: ReactNode; onClose?: () => void }) {
   const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     ref.current?.focus({ preventScroll: true });
+  }, []);
+  // Escape closes it wherever the focus is (a button that was just switched off drops it)
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  }, [onClose]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close.current?.();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
   }, []);
   return (
     <section
       className="pad check-sheet"
       role="dialog"
-      aria-modal={modal}
       aria-labelledby="check-sheet-title"
-      onKeyDown={(e) => {
-        if (e.key === "Escape") onClose?.();
-      }}
     >
       <PadRings />
       <p className="check-sheet__tag">
@@ -159,7 +167,7 @@ export function AdviceSheet({ advice, onRetry, onListen }: { advice: CheckAdvice
 /** Behind the adult button: how to fit the device, which source is on, and (demo only) which result to show. */
 export function AdultSheet({ mock, demo, onDemo, onClose }: { mock: boolean; demo: DemoCheck; onDemo: (d: DemoCheck) => void; onClose: () => void }) {
   return (
-    <Sheet title="เช็กเครื่องก่อนเล่น" modal onClose={onClose}>
+    <Sheet title="เช็กเครื่องก่อนเล่น" onClose={onClose}>
       <p className="check-sheet__why">{mock ? "โหมดสาธิต · สัญญาณจำลอง (ไม่ใช่ข้อมูลจริง)" : "อุปกรณ์จริง"} · ตอนนี้พักอยู่ ไม่มีอะไรถูกนับ</p>
       <BaffleDiagram />
       <ul className="check-sheet__tips">
